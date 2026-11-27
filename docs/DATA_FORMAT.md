@@ -1,6 +1,6 @@
 # Data format
 
-> Status: **planned** (Phase 0). Each item becomes binding when its phase ships; after that it changes only by version bump + migration (see `AI_RULES.md`).
+> Binding since Phase 1: registry, snapshot, events. Collections become binding when their phase ships. Changes only by version bump + migration (see `AI_RULES.md`).
 
 ## Versions
 | Document | `schema` | `version` |
@@ -17,13 +17,17 @@
 My Drive/Research Library/
   _app/registry.json                 { schema:"rl-registry", version, databases:[{id,name,folderId,created,lastOpened,color,icon}], settings }
   <Database name>/
-    database.json                    { schema:"research-library-web", version, dbId, name, created, saved, lastEventId, collections:{…} }
+    database.json                    { schema:"research-library-web", version, dbId, name, created, saved, lastEventId,
+                                       eventCount, log:{chunks:[{index,count}]}, collections:{…} }
     history/events-000001.jsonl      append-only event log in chunks (~1 MB / 2000 events per chunk)
     pdfs/{year}_{title}.pdf          PDFs, named by pattern
     trash/                           PDFs removed by delete / undo, until Empty trash
     backups/database-YYYY-MM-DD.json daily snapshot, newest 30 kept
 ```
-- Files are found by `appProperties` (`rl_kind`, `rl_db`, `rl_schema`), never by name. Renaming in Drive is safe.
+- Files are found by `appProperties`, never by name. Renaming in Drive is safe.
+  `rl_kind` ∈ `root, appdir, registry, dbfolder, snapshot, history, chunk, pdfs, trash, backups, backup, pdf`; `rl_db` = database id; `rl_index` = chunk number; `rl_schema` on JSON documents.
+- `eventCount` = number of log lines already contained in `collections`. Lines after it are replayed on load (crash safety: the log is written before the snapshot).
+- Registry entries also carry `archived` and `stats:{papers, notes}`.
 
 ## Event (one line in `events-*.jsonl`)
 ```jsonc
@@ -51,7 +55,7 @@ Document id = paper id (`pid`) unless stated otherwise. Ids are kept from the de
 | `files/{pid}` | `{driveId, path, sha256, size, orig, added, title}` |
 | `annotations/{annId}` | `{pid, page, rects:[[x,y,w,h] 0..1], quote, color, comment, created, updated}` |
 | `autotagdefs/{idx}` | `{name}`: labels for `papers.autoTags` |
-| `conflicts/{id}` | text conflicts from sync, for review |
+| `conflicts/{id}` | `{col, docId, path[], local, remote, t}`: a text field changed on two devices; local kept, remote saved here for review |
 | `settings/db` | per-database settings |
 
 Modules may add new collections.

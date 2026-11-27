@@ -1,6 +1,6 @@
 # Architecture
 
-> Skeleton (Phase 0). Each phase fills in its section. ✅ = built, ⏳ = planned.
+> ✅ = built, ⏳ = planned. Updated for Phase 1.
 
 ## Big picture
 ```
@@ -8,15 +8,17 @@ UI (React views, Radix primitives, tokens.css)
   │  reads state (Zustand stores)      writes only via apply(ops, meta)
   ▼
 Core
-  ├─ apply / undo / redo / revert / trash      (port of desktop library.js)   ⏳ P1/P5
-  ├─ sync engine: IndexedDB working copy + outbox → push/pull                 ⏳ P1
-  ├─ migrations: MIGRATIONS[n]                                                ⏳ P1
-  └─ module registry (hooks)                                                  ⏳ P2
+  ├─ Engine.apply / undo / redo / revert      core/engine.ts   (port of desktop library.js)  ✅  (trash views ⏳ P5)
+  ├─ DbSession: sync engine                    core/sync.ts     IndexedDB base + outbox → push/pull  ✅
+  ├─ merge3                                    core/merge.ts                                       ✅
+  ├─ migrations: MIGRATIONS[n]                 core/migrations.ts                                  ✅
+  ├─ Library: registry + sessions              state/library.ts                                    ✅
+  └─ module registry (hooks)                                                                       ⏳ P2
   │
   ▼
 StorageAdapter (interface)
-  ├─ DriveAdapter     Google Drive REST v3 (fetch), drive.file scope           ⏳ P1
-  ├─ MemoryAdapter    in-memory, for unit + e2e tests                          ⏳ P1
+  ├─ DriveAdapter     storage/drive.ts   Google Drive REST v3 (fetch), drive.file scope   ✅
+  ├─ MemoryAdapter    storage/memory.ts  in-memory (optionally in localStorage), tests + e2e ✅
   └─ LocalFolderAdapter (File System Access API)                               later
 ```
 
@@ -24,11 +26,15 @@ StorageAdapter (interface)
 ```
 src/
   config.ts            public config (Client ID, scopes, version)                       ✅
-  main.tsx, App.tsx    entry + router (hash routes: #/db/<id>/list)                     ✅ (hello)
+  main.tsx, App.tsx    entry + app frame                                                ✅
   theme/               tokens.css, base.css, themes/*.css                               ✅
-  core/                apply, history, sync, migrations, schemas (Zod), registry        ⏳
-  storage/             StorageAdapter, DriveAdapter, MemoryAdapter, IndexedDB (Dexie)   ⏳
-  auth/                Google Identity Services token client; fake auth for tests       ⏳
+  core/                engine (apply/undo), sync, merge, migrations, schemas (Zod), ids, stats ✅
+  storage/             StorageAdapter, DriveAdapter, MemoryAdapter, local.ts (Dexie)    ✅
+  auth/                Google Identity Services token client; FakeAuth               ✅
+  state/               app.ts (Zustand: sign-in, library), library.ts (registry)     ✅
+  views/               Landing, Home, DatabaseShell, SyncChip, DbSettings            ✅
+  ui/                  Radix wrappers (Dialog, Menu, Tip), shared CSS                ✅
+  router.ts            hash routes                                                   ✅
   modules/<name>/      features: list, editor, columns, history, add_paper, pdf, ai…    ⏳
   importers/<id>/      one folder per import format                                     ⏳
   exporters/<id>/      one folder per export format                                     ⏳
@@ -40,9 +46,21 @@ e2e/                   Playwright, against `vite preview`
 ## Key rules
 - **One write path:** every change is `apply(ops, meta)`. Ops: `set` / `del` / `file`. Meta `by`: `user | undo | redo | restore | revert | import | ai`.
 - **Local-first:** the UI reads and writes IndexedDB instantly. The sync engine pushes to Drive (debounced 2 s) and pulls (on open, on focus, every 60 s).
-- **Drive is the source of truth.** On load, any events newer than the snapshot's `lastEventId` are replayed.
+- **Drive is the source of truth.** On load, log lines after the snapshot's `eventCount` are replayed.
 - **No direct Drive calls from UI.** Everything goes through `StorageAdapter`.
 - **Modules extend through hooks.** The core changes only to add a hook.
+
+## Sync in one picture
+```
+edit → Engine.apply → events → outbox (memory + IndexedDB) ──2 s / tab hide──▶ push:
+          1. pull if the snapshot version changed (merge remote events)
+          2. rewrite current history chunk(s) with the new lines   (log first)
+          3. write database.json {eventCount, log.chunks, collections} (snapshot second)
+open / focus / 60 s ──▶ pull: read log lines after our syncedCount → replay on base
+          → re-apply outbox → merge3 for docs changed on both sides → conflicts/{id}
+```
+- Session states (`SyncChip`): saved · saving · offline · auth · error (backoff 2 s … 60 s) · missing (Recreate) · readonly.
+- `Library.acquire/release` keep one session per database (React StrictMode safe).
 
 ## Module hooks (⏳ Phase 2)
 `collections`, `routes/views`, `toolbarButtons`, `rowBadges`, `filters`, `searchFields`, `editorPanels`, `settingsSections`, `importers`, `exporters`, `commands`, `aiTasks`.

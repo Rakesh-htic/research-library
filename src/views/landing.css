@@ -1,0 +1,13 @@
+.landing { min-height: 100%; display: grid; place-items: center; padding: var(--space-5) var(--space-4); }
+.landing-card {
+  width: min(420px, 100%); background: var(--surface); border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-lg); box-shadow: var(--shadow-md); padding: var(--space-6) var(--space-5); text-align: center;
+}
+.landing-logo { font-size: 40px; line-height: 1; margin-bottom: var(--space-3); }
+.landing-card h1 { font-family: var(--font-reading); font-size: var(--text-2xl); margin-bottom: var(--space-2); }
+.landing-sub { color: var(--fg-muted); margin: 0 0 var(--space-4); }
+.landing-points { list-style: none; padding: 0; margin: 0 0 var(--space-5); color: var(--fg-muted); font-size: var(--text-sm); display: grid; gap: var(--space-1); }
+.landing-points li::before { content: '✓ '; color: var(--success); }
+.landing-btn { width: 100%; min-height: 44px; }
+.landing-fine { margin: var(--space-4) 0 0; font-size: var(--text-xs); color: var(--fg-subtle); }
+.landing .form-error { margin-top: var(--space-3); }

@@ -1,0 +1,129 @@
+// App-level state (Zustand): sign-in, the Library service, session-expired banner.
+// Mode "e2e" (vite --mode e2e) swaps in fake auth + an in-memory Drive kept in localStorage.
+import { create } from 'zustand';
+import { FakeAuth, GoogleAuth, lastEmail, type AuthProvider, type Profile } from '../auth/google';
+import type { Registry } from '../core/schemas';
+import { DriveAdapter } from '../storage/drive';
+import { DexieStore } from '../storage/local';
+import { MemoryAdapter } from '../storage/memory';
+import type { StorageAdapter } from '../storage/types';
+import { Library } from './library';
+
+export const FAKE_BACKEND = import.meta.env.MODE === 'e2e';
+export const FAKE_DRIVE_KEY = 'rl-fake-drive';
+
+type AuthStatus = 'booting' | 'signedOut' | 'signingIn' | 'signedIn';
+
+type AppState = {
+  auth: AuthStatus;
+  profile: Profile | null;
+  authError: string;
+  sessionExpired: boolean;
+  library: Library | null;
+  registry: Registry | null;
+  libError: string;
+  boot(): Promise<void>;
+  signIn(interactive: boolean): Promise<void>;
+  reauth(): Promise<void>;
+  signOut(): Promise<void>;
+  reloadLibrary(): Promise<void>;
+};
+
+const auth: AuthProvider = FAKE_BACKEND ? new FakeAuth() : new GoogleAuth();
+let adapter: StorageAdapter | null = null;
+let booted = false;
+
+export const useApp = create<AppState>((set, get) => {
+  auth.onExpired(() => set({ sessionExpired: true }));
+
+  async function startLibrary(profile: Profile) {
+    adapter = FAKE_BACKEND ? new MemoryAdapter(FAKE_DRIVE_KEY) : new DriveAdapter(auth);
+    const library = new Library(adapter, new DexieStore(profile.email || 'default'));
+    library.subscribe(() => set({ registry: library.registry }));
+    set({ library, registry: library.registry, libError: '' });
+    exposeDevApi(library);
+    try {
+      await library.load();
+    } catch (e) {
+      set({ libError: e instanceof Error ? e.message : String(e) });
+    }
+  }
+
+  return {
+    auth: 'booting',
+    profile: null,
+    authError: '',
+    sessionExpired: false,
+    library: null,
+    registry: null,
+    libError: '',
+
+    async boot() {
+      if (booted) return;
+      booted = true;
+      if (!lastEmail()) return set({ auth: 'signedOut' });
+      try {
+        await get().signIn(false);
+      } catch {
+        /* signIn already set signedOut */
+      }
+    },
+
+    async signIn(interactive) {
+      set({ auth: 'signingIn', authError: '' });
+      try {
+        const profile = await auth.signIn(interactive);
+        set({ auth: 'signedIn', profile, sessionExpired: false });
+        await startLibrary(profile);
+      } catch (e) {
+        const msg = e instanceof Error ? e.message : String(e);
+        set({ auth: 'signedOut', authError: interactive ? (msg === 'popup_blocked' ? 'The sign-in window was blocked. Allow pop-ups for this site.' : msg) : '' });
+        throw e;
+      }
+    },
+
+    async reauth() {
+      try {
+        await auth.signIn(true);
+        set({ sessionExpired: false });
+        await get().library?.flushAll(); // push what waited while signed out
+        await get().reloadLibrary();
+      } catch (e) {
+        set({ authError: e instanceof Error ? e.message : String(e) });
+      }
+    },
+
+    async signOut() {
+      await get().library?.closeAll().catch(() => undefined);
+      auth.signOut();
+      adapter = null;
+      set({ auth: 'signedOut', profile: null, library: null, registry: null, sessionExpired: false });
+      location.hash = '#/';
+    },
+
+    async reloadLibrary() {
+      const lib = get().library;
+      if (!lib) return;
+      try {
+        set({ libError: '' });
+        await lib.load();
+      } catch (e) {
+        set({ libError: e instanceof Error ? e.message : String(e) });
+      }
+    },
+  };
+});
+
+/** window.RLAPI in dev / e2e builds: automation hooks (never in the production build). */
+function exposeDevApi(library: Library) {
+  if (!import.meta.env.DEV && !FAKE_BACKEND) return;
+  const w = window as unknown as { RLAPI?: Record<string, unknown> };
+  w.RLAPI = {
+    ...(w.RLAPI ?? {}),
+    library,
+    auth,
+    setOffline(v: boolean) {
+      if (adapter instanceof MemoryAdapter) adapter.offline = v;
+    },
+  };
+}

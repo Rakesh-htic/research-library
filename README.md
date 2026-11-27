@@ -4,7 +4,7 @@ Research-paper databases in your browser. Sign in with Google; all data and PDFs
 
 **App:** <https://rakesh-htic.github.io/research-library/>
 
-> Status: **Phase 0** (skeleton + deploy). See [CHANGELOG](CHANGELOG.md).
+> Status: **Phase 1**: sign-in, Drive storage, databases, sync. See [CHANGELOG](CHANGELOG.md).
 
 ## Use
 1. Open the app → **Sign in with Google**.
@@ -35,7 +35,8 @@ npm run check        # typecheck → lint → unit → build → e2e
 | `npm run dev` | dev server |
 | `npm run build` | production build into `dist/` |
 | `npm test` | unit tests (Vitest) |
-| `npm run e2e` | end-to-end tests (Playwright, against the build) |
+| `npm run e2e` | end-to-end tests (Playwright, against a build with fake sign-in + in-memory Drive) |
+| `npm run dev:fake` | dev server with fake sign-in + in-memory Drive (no Google needed) |
 | `npm run lint` / `typecheck` | ESLint / `tsc` |
 
 Every push to `main` runs CI and deploys to GitHub Pages (`.github/workflows/ci.yml`).

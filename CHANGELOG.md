@@ -4,6 +4,18 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/); ve
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-11-27
+### Added
+- Phase 1: Sign in with Google (token model, `drive.file` only, token in memory; silent re-sign-in with the last email, "Continue as …" when the browser blocks it; non-blocking "Session expired" banner).
+- Storage: `StorageAdapter` with `DriveAdapter` (REST v3, appProperties lookup, multipart JSON, resumable PDF upload, backoff on 403/429/5xx, re-auth on 401) and `MemoryAdapter` (tests / e2e).
+- Local-first: IndexedDB (Dexie) working copy + outbox per database.
+- Core: `apply(ops, meta)` with before/after, all-or-nothing, 600 ms grouping, undo/redo/revert; ULID+device event ids; Zod schemas; `MIGRATIONS` tables with read-only for newer data.
+- Sync engine: debounced push (2 s, and on tab hide), pull on open/focus/60 s, chunked history log (2000 events / 1 MB), crash replay, 3-way merge (last writer wins; text conflicts kept local + stored in `conflicts`), daily backups (30), "Deleted in Drive → Recreate".
+- Registry (`_app/registry.json`), rebuilt from Drive folders if lost.
+- Home: database cards (papers, notes, last opened), New (Empty / Tags + columns from / Full copy), Rename, Duplicate, Archive, Delete (Drive trash, two-step).
+- Database shell: sidebar (switcher, views, sync chip), top bar (Undo/Redo, Ctrl+Z / Ctrl+Shift+Z), stats header, Settings (name, colour, icon, version, sign out).
+- e2e build mode (`--mode e2e`): fake sign-in + in-memory Drive.
+
 ## [0.1.0] - 2026-11-27
 ### Added
 - Phase 0 skeleton: Vite + React + TypeScript (strict), hello page with version + build date.

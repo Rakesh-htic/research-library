@@ -1,0 +1,182 @@
+// Zod schemas for every stored document. `.passthrough()` keeps unknown fields so newer
+// modules can add fields without older code dropping them (never break saved data).
+import { z } from 'zod';
+
+export const REGISTRY_SCHEMA = 'rl-registry';
+export const REGISTRY_VERSION = 1;
+export const SNAPSHOT_SCHEMA = 'research-library-web';
+export const SNAPSHOT_VERSION = 1;
+
+// ---------- registry (_app/registry.json) ----------
+export const DbEntry = z
+  .object({
+    id: z.string(),
+    name: z.string(),
+    folderId: z.string(),
+    created: z.string(),
+    lastOpened: z.string().nullable().default(null),
+    color: z.number().int().min(0).max(7).default(0),
+    icon: z.string().default('📚'),
+    archived: z.boolean().default(false),
+    stats: z.object({ papers: z.number(), notes: z.number() }).passthrough().default({ papers: 0, notes: 0 }),
+  })
+  .passthrough();
+export type DbEntry = z.infer<typeof DbEntry>;
+
+export const Registry = z
+  .object({
+    schema: z.literal(REGISTRY_SCHEMA),
+    version: z.number().int(),
+    databases: z.array(DbEntry),
+    settings: z.record(z.unknown()).default({}),
+  })
+  .passthrough();
+export type Registry = z.infer<typeof Registry>;
+
+export const emptyRegistry = (): Registry => ({ schema: REGISTRY_SCHEMA, version: REGISTRY_VERSION, databases: [], settings: {} });
+
+// ---------- documents & collections ----------
+export type Doc = Record<string, unknown>;
+export type Collections = Record<string, Record<string, Doc>>;
+
+export const KINDS = ['Journal', 'Conference', 'Preprint', 'Thesis', 'Other'] as const;
+
+export const PaperDoc = z
+  .object({
+    title: z.string(),
+    date: z.string().default(''),
+    year: z.number().int().nullable().default(null),
+    venue: z.string().default(''),
+    kind: z.enum(KINDS).default('Other'),
+    doi: z.string().default(''),
+    arxiv: z.string().default(''),
+    openalexId: z.string().default(''),
+    s2Id: z.string().default(''),
+    link: z.string().default(''),
+    authors: z.array(z.string()).default([]),
+    abstract: z.string().optional(),
+    autoTags: z.array(z.number().int()).default([]),
+    origin: z.enum(['seed', 'lookup', 'manual', 'pdf', 'import']).default('manual'),
+    source: z.string().default(''),
+    addedAt: z.string().default(''),
+  })
+  .passthrough();
+
+export const ExcludedDoc = z.object({ title: z.string().default(''), date: z.string().default(''), ref: z.string().default('') }).passthrough();
+export const PaperTagsDoc = z.object({ tags: z.array(z.string()) }).passthrough();
+export const TagDefDoc = z.object({ name: z.string(), color: z.number().int().min(0).max(7) }).passthrough();
+export const NoteDoc = z.object({ text: z.string(), updated: z.string().default('') }).passthrough();
+export const COL_TYPES = ['text', 'number', 'yesno', 'choice', 'date', 'link', 'template'] as const;
+export const FieldDef = z.object({ id: z.string(), label: z.string(), type: z.enum(COL_TYPES), options: z.array(z.string()).default([]) }).passthrough();
+export const ColDefDoc = z
+  .object({
+    name: z.string(),
+    type: z.enum(COL_TYPES),
+    options: z.array(z.string()).default([]),
+    fields: z.array(FieldDef).default([]),
+    order: z.number().default(0),
+    hidden: z.boolean().default(false),
+  })
+  .passthrough();
+export const ColValsDoc = z.object({ vals: z.record(z.unknown()) }).passthrough();
+export const FileDoc = z
+  .object({ driveId: z.string().default(''), path: z.string(), sha256: z.string(), size: z.number(), orig: z.string().default(''), added: z.string().default(''), title: z.string().default('') })
+  .passthrough();
+export const AnnotationDoc = z
+  .object({
+    pid: z.string(),
+    page: z.number().int(),
+    rects: z.array(z.tuple([z.number(), z.number(), z.number(), z.number()])),
+    quote: z.string().default(''),
+    color: z.string().default('yellow'),
+    comment: z.string().default(''),
+    created: z.string().default(''),
+    updated: z.string().default(''),
+  })
+  .passthrough();
+export const AutoTagDefDoc = z.object({ name: z.string() }).passthrough();
+
+/** Known collections → schema. Unknown collections (from new modules) are accepted as plain objects. */
+export const COLLECTION_SCHEMAS: Record<string, z.ZodTypeAny> = {
+  papers: PaperDoc,
+  excluded: ExcludedDoc,
+  papertags: PaperTagsDoc,
+  tagdefs: TagDefDoc,
+  notes: NoteDoc,
+  coldefs: ColDefDoc,
+  colvals: ColValsDoc,
+  files: FileDoc,
+  annotations: AnnotationDoc,
+  autotagdefs: AutoTagDefDoc,
+};
+
+/** Validate one document before it is written. Returns the parsed doc (defaults filled). */
+export function validateDoc(col: string, doc: unknown): Doc {
+  const s = COLLECTION_SCHEMAS[col];
+  if (!s) {
+    if (doc === null || typeof doc !== 'object' || Array.isArray(doc)) throw new Error(`${col}: document must be an object`);
+    return doc as Doc;
+  }
+  const r = s.safeParse(doc);
+  if (!r.success) throw new Error(`${col}: invalid document: ${r.error.issues.map(i => i.path.join('.') + ' ' + i.message).join('; ')}`);
+  return r.data as Doc;
+}
+
+// ---------- snapshot (database.json) ----------
+export const Snapshot = z
+  .object({
+    schema: z.literal(SNAPSHOT_SCHEMA),
+    version: z.number().int(),
+    dbId: z.string(),
+    name: z.string(),
+    created: z.string(),
+    saved: z.string(),
+    lastEventId: z.string().nullable(),
+    eventCount: z.number().int().default(0),
+    collections: z.record(z.record(z.record(z.unknown()))),
+  })
+  .passthrough();
+export type Snapshot = z.infer<typeof Snapshot>;
+
+// ---------- events (history/events-NNNNNN.jsonl) ----------
+export const BY = ['user', 'undo', 'redo', 'restore', 'revert', 'import', 'ai'] as const;
+export type By = (typeof BY)[number];
+
+export const DocEvent = z
+  .object({
+    id: z.string(),
+    t: z.string(),
+    act: z.string(),
+    by: z.enum(BY),
+    label: z.string().optional(),
+    ref: z.string().optional(),
+    op: z.enum(['set', 'del']),
+    col: z.string(),
+    docId: z.string(),
+    before: z.record(z.unknown()).nullable(),
+    after: z.record(z.unknown()).nullable(),
+  })
+  .passthrough();
+export const FileEvent = z
+  .object({
+    id: z.string(),
+    t: z.string(),
+    act: z.string(),
+    by: z.enum(BY),
+    label: z.string().optional(),
+    ref: z.string().optional(),
+    op: z.literal('file'),
+    kind: z.enum(['upload', 'move', 'trash', 'rename']),
+    from: z.string().optional(),
+    to: z.string().optional(),
+    driveId: z.string().optional(),
+  })
+  .passthrough();
+export const PurgeEvent = z
+  .object({ id: z.string(), t: z.string(), act: z.string(), by: z.enum(BY), op: z.literal('purge'), acts: z.array(z.string()) })
+  .passthrough();
+export const RLEvent = z.union([DocEvent, FileEvent, PurgeEvent]);
+export type DocEvent = z.infer<typeof DocEvent>;
+export type FileEvent = z.infer<typeof FileEvent>;
+export type PurgeEvent = z.infer<typeof PurgeEvent>;
+export type RLEvent = z.infer<typeof RLEvent>;
