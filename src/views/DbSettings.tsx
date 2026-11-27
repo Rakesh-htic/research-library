@@ -20,7 +20,7 @@ export function DbSettings({ entry, session }: { entry: DbEntry; session: DbSess
       .catch(e => setMsg(e instanceof Error ? e.message : String(e)));
 
   return (
-    <div className="settings">
+    <>
       <section className="set-card">
         <h2>Database</h2>
         <form
@@ -95,6 +95,6 @@ export function DbSettings({ entry, session }: { entry: DbEntry; session: DbSess
         </p>
       )}
       {del && <DeleteDialog entry={entry} onClose={() => setDel(false)} />}
-    </div>
+    </>
   );
 }

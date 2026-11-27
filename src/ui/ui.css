@@ -69,3 +69,16 @@
 @keyframes fade { from { opacity: 0; } }
 @keyframes pop { from { opacity: 0; transform: translateX(-50%) translateY(6px) scale(0.98); } }
 @media (prefers-reduced-motion: reduce) { .dlg, .dlg-overlay { animation: none; } }
+.pop { background: var(--surface); color: var(--fg); border: var(--border-width) solid var(--border); border-radius: var(--radius-md); box-shadow: var(--shadow-md); padding: var(--space-3) var(--space-4); z-index: 50; max-width: min(460px, calc(100vw - 2 * var(--space-4))); font-size: var(--text-sm); }
+.chip {
+  display: inline-flex; align-items: center; gap: var(--space-1); padding: 2px var(--space-3); min-height: 26px;
+  border-radius: var(--radius-pill); border: var(--border-width) solid var(--border-strong); background: var(--surface);
+  color: var(--fg-muted); font-size: var(--text-sm); cursor: pointer;
+}
+.chip:hover { border-color: var(--fg-subtle); color: var(--fg); }
+.chip[aria-pressed='true'] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.chip.off { text-decoration: line-through; opacity: 0.6; }
+.tag { display: inline-flex; align-items: center; gap: 2px; padding: 1px var(--space-2); border-radius: var(--radius-pill); font-size: var(--text-xs); font-weight: var(--weight-medium); line-height: 1.6; white-space: nowrap; }
+.tag button { border: 0; background: none; color: inherit; cursor: pointer; padding: 0 2px; opacity: 0.6; font-size: var(--text-sm); line-height: 1; }
+.tag button:hover { opacity: 1; }
+.tag-auto { background: var(--surface-3); color: var(--fg-muted); font-weight: var(--weight-normal); }

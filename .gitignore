@@ -29,3 +29,6 @@ seed*.json
 !.vscode/extensions.json
 .idea/
 .DS_Store
+
+# local tooling
+.claude/

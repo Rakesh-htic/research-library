@@ -2,6 +2,7 @@
 import * as RDialog from '@radix-ui/react-dialog';
 import * as RMenu from '@radix-ui/react-dropdown-menu';
 import * as RTip from '@radix-ui/react-tooltip';
+import * as RPop from '@radix-ui/react-popover';
 import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import './ui.css';
 
@@ -78,4 +79,17 @@ export function ago(iso: string | null | undefined): string {
   if (s < 86400) return `${Math.round(s / 3600)} h ago`;
   if (s < 86400 * 14) return `${Math.round(s / 86400)} days ago`;
   return new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+export function Popover(props: { trigger: ReactNode; children: ReactNode; label: string; align?: 'start' | 'center' | 'end'; open?: boolean; onOpenChange?: (o: boolean) => void }) {
+  return (
+    <RPop.Root {...(props.open !== undefined ? { open: props.open } : {})} {...(props.onOpenChange ? { onOpenChange: props.onOpenChange } : {})}>
+      <RPop.Trigger asChild>{props.trigger}</RPop.Trigger>
+      <RPop.Portal>
+        <RPop.Content className="pop" align={props.align ?? 'start'} sideOffset={6} aria-label={props.label}>
+          {props.children}
+        </RPop.Content>
+      </RPop.Portal>
+    </RPop.Root>
+  );
 }

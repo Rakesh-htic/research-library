@@ -4,6 +4,19 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/); ve
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-11-27
+### Added
+- Phase 2: paper list. Table with sticky header that scrolls in its own box; sort by any header (date newest first, empty column values last); pages (rows per page in Settings, default 100).
+- Search over title, venue, DOI/IDs, authors, abstract, my tag names, auto tags, notes and all column values (template labels too). Advanced syntax: `"phrase"`, `AND`/`OR`/`NOT`/`-term`, `( )`, `title: venue: author: tag: note: abstract: id: kind:`, `year:2025`, `year:2023..2025`, `year:>2023`, `col:"Robot"=UR5e`, `col:DOF>6`, `col:Robot~ur`, `has:notes|pdf|tags|abstract|highlights|cols`, `is:added|excluded|tagged`. Help popover; `/` focuses search.
+- Filters: my tags (+ No tags), notes, column (filled/empty/contains/equals/>/<), auto tags, year chips from the data, kind, Added by me; Clear filters.
+- Tick → Not required and back; Delete for good (added papers, two clicks).
+- Tags column: + Tag (creates a tag in the next of 8 colours), × to remove. My tags view: create, rename, recolour, usage, Show papers, delete with confirm.
+- Bulk: Tick all on this page, Tag this page, Copy shown rows (TSV, desktop column order).
+- Module registry (`src/modules/registry.ts`): views, settings sections, toolbar buttons, row badges, search fields, filters. AI module stub (disabled "✦ AI").
+- "Load 50 sample papers" (made-up, DOI prefix 10.5555).
+### Changed
+- Ctrl+Z / Ctrl+Shift+Z also work when a checkbox or button has focus (only text boxes keep their own undo).
+
 ## [0.2.1] - 2026-11-27
 ### Fixed
 - Sign-in without the Google Drive checkbox ticked (granular consent) gave a raw "403 insufficient scopes" error. The app now detects it, explains which box to tick, and asks Google for consent again. A 403 scope error from Drive shows the "Sign in again" bar.

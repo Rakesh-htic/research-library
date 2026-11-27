@@ -6,25 +6,35 @@ import { dbHref, navigate, rememberView } from '../router';
 import { Button, Menu, Tip } from '../ui/ui';
 import { SyncChip } from './SyncChip';
 import { DbSettings } from './DbSettings';
+import { moduleSettings, moduleToolbar, moduleViews } from '../modules/registry';
+import { SearchBox } from '../modules/list/SearchBox';
+import { useList } from '../modules/list/store';
+import type { Collections } from '../core/schemas';
 import './shell.css';
 
-const NAV: { id: string; label: string; phase?: number }[] = [
-  { id: 'list', label: 'List' },
-  { id: 'out', label: 'Not required' },
-  { id: 'tags', label: 'My tags' },
-  { id: 'columns', label: 'My columns' },
-  { id: 'history', label: 'History' },
-  { id: 'trash', label: 'Trash' },
-  { id: 'settings', label: 'Settings' },
-];
+/** Sidebar: module views first (by order), then the shell's own views. */
+function navItems(): { id: string; label: string; order: number; count?: (c: Collections) => number }[] {
+  const shell = [
+    { id: 'columns', label: 'My columns', order: 40, count: (c: Collections) => Object.keys(c.coldefs ?? {}).length },
+    { id: 'history', label: 'History', order: 80 },
+    { id: 'trash', label: 'Trash', order: 85 },
+    { id: 'settings', label: 'Settings', order: 99 },
+  ];
+  const mods = moduleViews();
+  return [...mods, ...shell.filter(s => !mods.some(m => m.id === s.id))].sort((a, b) => a.order - b.order);
+}
 const COMING: Record<string, { text: string; phase: number }> = {
-  list: { text: 'The paper table, search and filters', phase: 2 },
-  out: { text: 'Papers ticked “Not required”', phase: 2 },
-  tags: { text: 'Rename, recolour and delete your tags', phase: 2 },
   columns: { text: 'Your columns and templates', phase: 4 },
   history: { text: 'Every change, with Revert', phase: 5 },
   trash: { text: 'Deleted items, with Restore', phase: 5 },
 };
+
+/** Inside a text box Ctrl+Z undoes typing; checkboxes and buttons use the app's undo. */
+export function isTextBox(t: HTMLElement | null): boolean {
+  if (!t) return false;
+  if (t.isContentEditable || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT') return true;
+  return t.tagName === 'INPUT' && !/^(checkbox|radio|button|submit|reset|range|color|file)$/i.test((t as HTMLInputElement).type);
+}
 
 /** Opens the database session, keeps it running while the view is mounted. */
 function useSession(id: string): { session: DbSession | null; error: string } {
@@ -64,13 +74,14 @@ export function DatabaseShell({ id, view }: { id: string; view: string }) {
   const { session, error } = useSession(id);
 
   useEffect(() => rememberView(id, view), [id, view]);
+  useEffect(() => useList.getState().reset(id), [id]);
 
   // Ctrl+Z / Ctrl+Shift+Z outside text boxes (inside a text box they undo typing)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!session || !(e.ctrlKey || e.metaKey)) return;
       const t = e.target as HTMLElement | null;
-      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      if (isTextBox(t)) return;
       const k = e.key.toLowerCase();
       if (k === 'z' && !e.shiftKey) {
         e.preventDefault();
@@ -94,7 +105,8 @@ export function DatabaseShell({ id, view }: { id: string; view: string }) {
 
   const c = session?.engine.collections ?? {};
   const st = headerStats(c);
-  const counts: Record<string, number | undefined> = { list: st.inList, out: st.notRequired, tags: st.tags, columns: st.columns };
+  const NAV = navItems();
+  const modView = moduleViews().find(v => v.id === view);
   const undo = session?.engine.canUndo() ?? { undo: 0, redo: 0 };
   const others = (registry?.databases ?? []).filter(d => !d.archived && d.id !== id);
 
@@ -120,7 +132,7 @@ export function DatabaseShell({ id, view }: { id: string; view: string }) {
           {NAV.map(n => (
             <a key={n.id} href={dbHref(id, n.id)} className="side-link" aria-current={view === n.id ? 'page' : undefined}>
               <span>{n.label}</span>
-              {counts[n.id] !== undefined && <span className="side-count">{counts[n.id]!.toLocaleString()}</span>}
+              {n.count && <span className="side-count">{n.count(c).toLocaleString()}</span>}
             </a>
           ))}
         </nav>
@@ -129,7 +141,7 @@ export function DatabaseShell({ id, view }: { id: string; view: string }) {
 
       <div className="main">
         <header className="topbar">
-          <input className="input topbar-search" placeholder="Search… (Phase 2)" disabled aria-label="Search" />
+          <SearchBox onType={() => view !== 'list' && view !== 'out' && navigate(dbHref(id, 'list'))} />
           <div className="topbar-actions">
             <Tip text="Undo (Ctrl+Z)">
               <Button variant="ghost" size="sm" aria-label="Undo" disabled={!undo.undo || session?.engine.readOnly} onClick={() => session?.engine.undo()}>
@@ -141,6 +153,9 @@ export function DatabaseShell({ id, view }: { id: string; view: string }) {
                 ↷
               </Button>
             </Tip>
+            {moduleToolbar().map(b => (
+              <span key={b.id}>{b.render({ session, dbId: id })}</span>
+            ))}
             <Button size="sm" disabled title="Phase 6">
               + Add paper
             </Button>
@@ -185,8 +200,17 @@ export function DatabaseShell({ id, view }: { id: string; view: string }) {
         <main className="content" data-testid="view">
           {!session ? (
             <p className="muted">Opening…</p>
+          ) : modView ? (
+            <modView.component session={session} dbId={id} />
           ) : view === 'settings' ? (
-            entry && <DbSettings entry={entry} session={session} />
+            entry && (
+              <div className="settings">
+                {moduleSettings().map(S => (
+                  <S.component key={S.id} session={session} dbId={id} />
+                ))}
+                <DbSettings entry={entry} session={session} />
+              </div>
+            )
           ) : (
             <div className="coming">
               <h2>{NAV.find(n => n.id === view)?.label ?? 'View'}</h2>

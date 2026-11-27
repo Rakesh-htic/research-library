@@ -56,7 +56,7 @@ Document id = paper id (`pid`) unless stated otherwise. Ids are kept from the de
 | `annotations/{annId}` | `{pid, page, rects:[[x,y,w,h] 0..1], quote, color, comment, created, updated}` |
 | `autotagdefs/{idx}` | `{name}`: labels for `papers.autoTags` |
 | `conflicts/{id}` | `{col, docId, path[], local, remote, t}`: a text field changed on two devices; local kept, remote saved here for review |
-| `settings/db` | per-database settings |
+| `settings/db` | per-database settings: `{rowsPerPage}` (more keys added by later phases) |
 
 Modules may add new collections.
 

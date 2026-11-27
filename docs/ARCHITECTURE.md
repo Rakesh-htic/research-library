@@ -13,7 +13,7 @@ Core
   ├─ merge3                                    core/merge.ts                                       ✅
   ├─ migrations: MIGRATIONS[n]                 core/migrations.ts                                  ✅
   ├─ Library: registry + sessions              state/library.ts                                    ✅
-  └─ module registry (hooks)                                                                       ⏳ P2
+  └─ module registry (hooks)                  modules/registry.ts                                 ✅
   │
   ▼
 StorageAdapter (interface)
@@ -35,7 +35,12 @@ src/
   views/               Landing, Home, DatabaseShell, SyncChip, DbSettings            ✅
   ui/                  Radix wrappers (Dialog, Menu, Tip), shared CSS                ✅
   router.ts            hash routes                                                   ✅
-  modules/<name>/      features: list, editor, columns, history, add_paper, pdf, ai…    ⏳
+  core/model.ts        read helpers: toPaper, paperRef/Link, tags, columns, valText    ✅
+  modules/list/        List + Not required: query.ts (search syntax), searchIndex, filters, ops, tsv ✅
+  modules/tags/        My tags view                                                  ✅
+  modules/sample/      made-up sample papers                                         ✅
+  modules/ai/          AIProvider interface stub (disabled)                          ✅
+  modules/<name>/      editor, columns, history, add_paper, pdf…                     ⏳
   importers/<id>/      one folder per import format                                     ⏳
   exporters/<id>/      one folder per export format                                     ⏳
 tests/unit/            Vitest
@@ -62,8 +67,21 @@ open / focus / 60 s ──▶ pull: read log lines after our syncedCount → rep
 - Session states (`SyncChip`): saved · saving · offline · auth · error (backoff 2 s … 60 s) · missing (Recreate) · readonly.
 - `Library.acquire/release` keep one session per database (React StrictMode safe).
 
-## Module hooks (⏳ Phase 2)
-`collections`, `routes/views`, `toolbarButtons`, `rowBadges`, `filters`, `searchFields`, `editorPanels`, `settingsSections`, `importers`, `exporters`, `commands`, `aiTasks`.
+## Module hooks
+A module exports one `ModuleDef` (`src/modules/types.ts`) and is listed in `src/modules/registry.ts`.
+
+| Hook | Used by | Shape |
+|---|---|---|
+| `views` | sidebar + router | `{id, label, order, component, count?(c)}` |
+| `settingsSections` | Settings view | `{id, order, component}` |
+| `toolbarButtons` | top bar | `{id, order, render(ctx)}` |
+| `rowBadges` | title cell of each row | `{id, render(paper, ctx)}` |
+| `searchFields` | search index (`all` text) | `{id, text(paper, c)}` |
+| `filters` | list filter (AND) | `{id, test(paper, c)}` |
+| `collections` | docs | owned collection names |
+| `commands`, `editorPanels`, `importers`, `exporters`, `aiTasks` | later phases | declared, not used yet |
+
+Writes: modules build ops (e.g. `modules/list/ops.ts`) and call `session.engine.apply(ops, {label})`, never write storage directly.
 
 `window.RLAPI` exposes the API in dev builds, for automation.
 
