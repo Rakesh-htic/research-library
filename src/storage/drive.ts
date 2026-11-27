@@ -17,6 +17,8 @@ export type TokenSource = {
   token(): Promise<string>;
   /** Called on 401: try to get a fresh token silently; null = user must sign in again. */
   refresh(): Promise<string | null>;
+  /** Called on 403 "insufficient scopes": the Drive permission was not granted. */
+  scopeMissing?(): void;
 };
 
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
@@ -46,6 +48,11 @@ export class DriveAdapter implements StorageAdapter {
       return this.req(method, url, init, attempt, true);
     }
     const text = await res.text().catch(() => '');
+    if (res.status === 403 && /insufficient.{0,20}scopes|insufficientPermissions|ACCESS_TOKEN_SCOPE_INSUFFICIENT/i.test(text))
+    {
+      this.auth.scopeMissing?.();
+      throw new StorageError('Google Drive access was not allowed. Use “Sign in again” and tick the Google Drive checkbox.', 'auth', 403);
+    }
     const rate = res.status === 429 || (res.status === 403 && /rateLimit|userRateLimit|quotaExceeded/i.test(text));
     if ((rate || res.status >= 500) && attempt < this.maxRetries) {
       await sleep(Math.min(32000, 500 * 2 ** attempt) + Math.random() * 300);

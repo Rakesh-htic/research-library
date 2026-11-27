@@ -1,7 +1,7 @@
 // App-level state (Zustand): sign-in, the Library service, session-expired banner.
 // Mode "e2e" (vite --mode e2e) swaps in fake auth + an in-memory Drive kept in localStorage.
 import { create } from 'zustand';
-import { FakeAuth, GoogleAuth, lastEmail, type AuthProvider, type Profile } from '../auth/google';
+import { DRIVE_NOT_GRANTED, DRIVE_NOT_GRANTED_TEXT, FakeAuth, GoogleAuth, lastEmail, type AuthProvider, type Profile } from '../auth/google';
 import type { Registry } from '../core/schemas';
 import { DriveAdapter } from '../storage/drive';
 import { DexieStore } from '../storage/local';
@@ -77,7 +77,9 @@ export const useApp = create<AppState>((set, get) => {
         await startLibrary(profile);
       } catch (e) {
         const msg = e instanceof Error ? e.message : String(e);
-        set({ auth: 'signedOut', authError: interactive ? (msg === 'popup_blocked' ? 'The sign-in window was blocked. Allow pop-ups for this site.' : msg) : '' });
+        const text =
+          msg === DRIVE_NOT_GRANTED ? DRIVE_NOT_GRANTED_TEXT : msg === 'popup_blocked' ? 'The sign-in window was blocked. Allow pop-ups for this site.' : msg;
+        set({ auth: 'signedOut', authError: interactive || msg === DRIVE_NOT_GRANTED ? text : '' });
         throw e;
       }
     },
@@ -89,7 +91,8 @@ export const useApp = create<AppState>((set, get) => {
         await get().library?.flushAll(); // push what waited while signed out
         await get().reloadLibrary();
       } catch (e) {
-        set({ authError: e instanceof Error ? e.message : String(e) });
+        const msg = e instanceof Error ? e.message : String(e);
+        set({ libError: msg === DRIVE_NOT_GRANTED ? DRIVE_NOT_GRANTED_TEXT : msg });
       }
     },
 

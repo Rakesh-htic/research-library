@@ -26,6 +26,7 @@ type GoogleNs = {
         error_callback?: (e: { type: string; message?: string }) => void;
       }): TokenClient;
       revoke(token: string, done?: () => void): void;
+      hasGrantedAllScopes(r: TokenResponse, first: string, ...rest: string[]): boolean;
     };
   };
 };
@@ -36,6 +37,10 @@ declare global {
 }
 
 const LAST_EMAIL = 'rl-last-email';
+const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
+/** Thrown when the user signed in but left the Google Drive checkbox unticked. */
+export const DRIVE_NOT_GRANTED = 'drive_not_granted';
+export const DRIVE_NOT_GRANTED_TEXT = 'Google Drive access was not allowed. Sign in again and tick “See, edit, create and delete only the specific Google Drive files you use with this app”.';
 export const lastEmail = (): string => {
   try {
     return localStorage.getItem(LAST_EMAIL) ?? '';
@@ -71,6 +76,8 @@ export class GoogleAuth implements AuthProvider {
   private pending: { resolve: (t: string) => void; reject: (e: Error) => void } | null = null;
   private expiredFns: (() => void)[] = [];
   private refreshing: Promise<string | null> | null = null;
+  /** True after a token came back without drive.file: ask with prompt 'consent' next time. */
+  driveMissing = false;
 
   private async ensureClient(): Promise<TokenClient> {
     if (this.client) return this.client;
@@ -86,6 +93,12 @@ export class GoogleAuth implements AuthProvider {
         this.pending = null;
         if (!p) return;
         if (r.error || !r.access_token) return p.reject(new Error(r.error_description || r.error || 'Sign-in failed'));
+        if (!g.accounts.oauth2.hasGrantedAllScopes(r, DRIVE_SCOPE)) {
+          // granular consent: the Drive checkbox was left unticked. Next request shows the consent screen again.
+          this.driveMissing = true;
+          return p.reject(new Error(DRIVE_NOT_GRANTED));
+        }
+        this.driveMissing = false;
         this.accessToken = r.access_token;
         this.expiresAt = Date.now() + (Number(r.expires_in) || 3600) * 1000;
         p.resolve(r.access_token);
@@ -125,7 +138,8 @@ export class GoogleAuth implements AuthProvider {
 
   async signIn(interactive: boolean): Promise<Profile> {
     // interactive: user clicked; let them pick an account / consent. Silent: no prompt, short timeout.
-    await this.requestToken(interactive ? (lastEmail() ? '' : 'select_account') : '', interactive ? 5 * 60000 : 15000);
+    const prompt = this.driveMissing ? 'consent' : interactive ? (lastEmail() ? '' : 'select_account') : '';
+    await this.requestToken(prompt, interactive ? 5 * 60000 : 15000);
     const res = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', { headers: { Authorization: `Bearer ${this.accessToken}` } });
     if (!res.ok) throw new Error('Could not read your Google profile');
     const u = (await res.json()) as { email?: string; name?: string; picture?: string };
@@ -158,6 +172,11 @@ export class GoogleAuth implements AuthProvider {
         });
     }
     return this.refreshing;
+  }
+
+  scopeMissing() {
+    this.driveMissing = true;
+    this.expiredFns.forEach(f => f());
   }
 
   signOut() {

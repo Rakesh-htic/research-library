@@ -4,6 +4,10 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/); ve
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-11-27
+### Fixed
+- Sign-in without the Google Drive checkbox ticked (granular consent) gave a raw "403 insufficient scopes" error. The app now detects it, explains which box to tick, and asks Google for consent again. A 403 scope error from Drive shows the "Sign in again" bar.
+
 ## [0.2.0] - 2026-11-27
 ### Added
 - Phase 1: Sign in with Google (token model, `drive.file` only, token in memory; silent re-sign-in with the last email, "Continue as …" when the browser blocks it; non-blocking "Session expired" banner).

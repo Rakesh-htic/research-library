@@ -68,12 +68,14 @@ The Client ID is public, not a secret: Google only accepts it from the two origi
 ## 6. Check
 1. `npm run dev` → <http://localhost:5173/research-library/> → **Sign in with Google**.
 2. Google shows "Google hasn't verified this app". This is expected for Testing mode: **Continue**.
-3. Allow access. **Research Library** should appear in My Drive.
+3. On “Research Library wants access”, **tick the Google Drive box** (“See, edit, create and delete only the specific Google Drive files you use with this app”), or click **Select all**, then **Continue**.
+4. **Research Library** should appear in My Drive.
 
 ## Troubleshooting
 | Message | Fix |
 |---|---|
 | `Error 400: redirect_uri_mismatch` / `origin_mismatch` | The page origin is not in *Authorised JavaScript origins*. Check for typos, `http` vs `https`, or a trailing `/`. Changes can take about 5 minutes. |
 | `Error 403: access_denied` | Your Gmail is not in **Test users**. |
+| “Google Drive access was not allowed” / `insufficient authentication scopes` | The Drive checkbox was unticked on the consent screen. Sign in again and tick it. |
 | Popup closes, nothing happens | Allow pop-ups for the site. |
 | `idpiframe_initialization_failed` | Third-party cookies blocked for `accounts.google.com`. Allow them for this site. |

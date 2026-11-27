@@ -11,7 +11,7 @@ export function SessionBanner() {
     <>
       {expired && (
         <div className="banner banner-warn" role="alert">
-          <span>Session expired. Your changes are safe on this device.</span>
+          <span>Sign in again to keep saving to Google Drive. Your changes are safe on this device.</span>
           <Button size="sm" variant="secondary" onClick={() => void reauth()}>
             Sign in again
           </Button>
