@@ -1,0 +1,35 @@
+/* Rendered notes. Colours and highlights come from tokens. */
+.md { font-size: var(--text-sm); line-height: 1.55; overflow-wrap: anywhere; }
+.md > :first-child { margin-top: 0; }
+.md > :last-child { margin-bottom: 0; }
+.md p, .md ul, .md ol, .md blockquote, .md pre { margin: 0 0 var(--space-2); }
+.md ul, .md ol { padding-left: 1.3em; }
+.md li > input[type='checkbox'] { margin: 0 0.35em 0 0; vertical-align: middle; accent-color: var(--accent); }
+.md ul:has(> li > input[type='checkbox']) { list-style: none; padding-left: 0.2em; }
+.md h1, .md h2, .md h3, .md h4 { font-family: var(--font-reading); margin: var(--space-2) 0 var(--space-1); line-height: var(--leading-tight); }
+.md h1 { font-size: 1.35em; } .md h2 { font-size: 1.2em; } .md h3 { font-size: 1.08em; } .md h4 { font-size: 1em; }
+.md blockquote { border-left: 3px solid var(--border-strong); padding-left: var(--space-3); color: var(--fg-muted); }
+.md code { font-family: var(--font-mono); font-size: 0.92em; background: var(--surface-3); padding: 0 0.25em; border-radius: var(--radius-sm); }
+.md pre { background: var(--surface-3); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); overflow: auto; }
+.md pre code { background: none; padding: 0; }
+.md hr { border: 0; border-top: var(--border-width) solid var(--border); margin: var(--space-3) 0; }
+.md a { color: var(--accent); }
+.md table { border-collapse: collapse; margin-bottom: var(--space-2); }
+.md th, .md td { border: var(--border-width) solid var(--border); padding: 2px var(--space-2); }
+.md mark { background: var(--h-yellow); color: inherit; padding: 0 0.1em; border-radius: 2px; }
+.md mark.h-yellow { background: var(--h-yellow); }
+.md mark.h-green { background: var(--h-green); }
+.md mark.h-blue { background: var(--h-blue); }
+.md mark.h-pink { background: var(--h-pink); }
+.md mark.h-orange { background: var(--h-orange); }
+.md .c-red { color: var(--c-red); }
+.md .c-orange { color: var(--c-orange); }
+.md .c-green { color: var(--c-green); }
+.md .c-blue { color: var(--c-blue); }
+.md .c-purple { color: var(--c-purple); }
+.md .c-teal { color: var(--c-teal); }
+.md .c-gray { color: var(--c-gray); }
+.md .math-d { overflow-x: auto; overflow-y: hidden; margin: var(--space-2) 0; text-align: center; }
+.md .math-raw { font-family: var(--font-mono); color: var(--danger); font-size: 0.9em; }
+.md .katex { font-size: 1.05em; }
+.md .math-mj svg { max-width: 100%; }

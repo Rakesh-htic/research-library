@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useState } from 'react';
+import { Suspense, lazy, useEffect, useReducer, useState } from 'react';
 import { useApp } from '../state/app';
 import type { DbSession } from '../core/sync';
 import { headerStats } from '../core/stats';
@@ -9,6 +9,10 @@ import { DbSettings } from './DbSettings';
 import { moduleSettings, moduleToolbar, moduleViews } from '../modules/registry';
 import { SearchBox } from '../modules/list/SearchBox';
 import { useList } from '../modules/list/store';
+import { useEditor } from '../modules/editor/store';
+
+// the editor (CodeMirror) loads on first use
+const Editor = lazy(() => import('../modules/editor/Editor').then(m => ({ default: m.Editor })));
 import type { Collections } from '../core/schemas';
 import './shell.css';
 
@@ -72,9 +76,13 @@ export function DatabaseShell({ id, view }: { id: string; view: string }) {
   const registry = useApp(s => s.registry);
   const entry = registry?.databases.find(d => d.id === id);
   const { session, error } = useSession(id);
+  const editorOpen = useEditor(s => !!s.pid);
 
   useEffect(() => rememberView(id, view), [id, view]);
-  useEffect(() => useList.getState().reset(id), [id]);
+  useEffect(() => {
+    useList.getState().reset(id);
+    useEditor.getState().close();
+  }, [id]);
 
   // Ctrl+Z / Ctrl+Shift+Z outside text boxes (inside a text box they undo typing)
   useEffect(() => {
@@ -220,6 +228,11 @@ export function DatabaseShell({ id, view }: { id: string; view: string }) {
           )}
         </main>
       </div>
+      {session && editorOpen && (
+        <Suspense fallback={null}>
+          <Editor session={session} />
+        </Suspense>
+      )}
     </div>
   );
 }

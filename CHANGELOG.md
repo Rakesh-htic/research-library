@@ -4,6 +4,16 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/); ve
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-11-27
+### Added
+- Phase 3: rich-text pipeline (`src/rich/markdown.ts`), a port of the desktop `mdToHtml`: math placeholders → colours/highlights/underline → marked 12 (GFM, breaks) → DOMPurify → math back. Same syntax and regexes as the desktop app.
+- Math: KaTeX (bundled), lazy-loaded self-hosted MathJax 3 for anything KaTeX can't render, raw `$…$` text if both fail (never crashes). Rendered HTML cached per `pid::field`.
+- Notes and text columns render as Markdown + LaTeX in the table (click to edit, Show all for long text).
+- Editor: large slide-over, CodeMirror 6 source | live preview; Prev/Next through the filtered list; Not required checkbox; writing tabs (My notes, text columns, `Template › Label` text labels); toolbar (B, I, U, S, text colour, highlight, heading, bullet, numbered, to-do, quote, code, link, rule, `$x$`, `$$ Eq $$`, help); shortcuts Ctrl+B/I/U/K, Ctrl+Shift+H, Ctrl+M, Ctrl+Shift+M; abstract (collapsible); "My columns for this paper" (read-only until Phase 4). Saves 0.5 s after typing and when moving away.
+- Optional local test `RL_REAL_LIBRARY=… npm test` renders every note and formula of a real library (skipped in CI).
+### Changed
+- The editor (CodeMirror) is loaded on first use; main bundle 813 kB (252 kB gzip).
+
 ## [0.3.0] - 2026-11-27
 ### Added
 - Phase 2: paper list. Table with sticky header that scrolls in its own box; sort by any header (date newest first, empty column values last); pages (rows per page in Settings, default 100).

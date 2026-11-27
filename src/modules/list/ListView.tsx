@@ -10,6 +10,9 @@ import { TagCell } from './TagCell';
 import { allModules } from '../registry';
 import { Button } from '../../ui/ui';
 import { makeSamplePapers } from '../sample/sample';
+import { RichText } from '../../rich/RichText';
+import { useEditor } from '../editor/store';
+import '../editor/editor.css';
 import './list.css';
 
 const KINDS = ['Journal', 'Conference', 'Preprint', 'Thesis', 'Other'];
@@ -360,25 +363,44 @@ export function ListView({ session, view }: { session: DbSession; view: 'list' |
         </td>
         {props.cols.map(d => (
           <td key={d.id} className="c-col">
-            {valText(d, colVal(c, p.id, d.id))}
+            {d.type === 'text' ? <RichCell pid={p.id} field={d.id} text={String(colVal(c, p.id, d.id) ?? '')} readOnly={props.readOnly} /> : valText(d, colVal(c, p.id, d.id))}
           </td>
         ))}
         <td className="c-notes">
-          <NotePreview text={note} />
+          <RichCell pid={p.id} field="n" text={note} readOnly={props.readOnly} />
         </td>
       </tr>
     );
   }
 }
 
-/** Plain preview until the rich-text pipeline lands (Phase 3). */
-function NotePreview({ text }: { text: string }) {
+/** Rendered Markdown + LaTeX; click to open the editor on this field; "Show all" for long text. */
+function RichCell({ pid, field, text, readOnly }: { pid: string; field: string; text: string; readOnly: boolean }) {
   const [all, setAll] = useState(false);
-  if (!text.trim()) return <span className="muted small">—</span>;
-  const long = text.length > 220;
+  const openEd = () => useEditor.getState().open(pid, field);
+  if (!text.trim())
+    return readOnly ? (
+      <span className="muted small">—</span>
+    ) : (
+      <button type="button" className="rcell rcell-empty linkish" onClick={openEd}>
+        + Write
+      </button>
+    );
+  const long = text.length > 280 || text.split('\n').length > 6;
   return (
-    <div className="note-prev">
-      <div className={all ? '' : 'clamp'}>{all || !long ? text : text.slice(0, 220) + '…'}</div>
+    <div>
+      <div
+        className="rcell"
+        role="button"
+        tabIndex={0}
+        title="Click to edit"
+        onClick={e => !(e.target as HTMLElement).closest('a') && openEd()}
+        onKeyDown={e => e.key === 'Enter' && openEd()}
+      >
+        <div className={all || !long ? '' : 'clamp'}>
+          <RichText text={text} cacheKey={`${pid}::${field}`} />
+        </div>
+      </div>
       {long && (
         <button type="button" className="linkbtn" onClick={() => setAll(!all)}>
           {all ? 'Show less' : 'Show all'}
