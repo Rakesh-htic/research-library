@@ -1,0 +1,39 @@
+# Theming
+
+All look-and-feel lives in **tokens**. Components never hard-code a colour, font, radius, spacing or shadow.
+
+## Files
+| File | What |
+|---|---|
+| `src/theme/tokens.css` | every token, with light values; dark values in `@media (prefers-color-scheme: dark)` **and** `[data-theme='dark']` (keep both in sync) |
+| `src/theme/themes/<name>.css` | a **preset**: overrides only some tokens under `:root[data-preset='<name>']` |
+| `src/theme/base.css` | element defaults, font imports (self-hosted via `@fontsource-variable/*`) |
+
+## Mode and preset
+- `<html data-theme="light">`, `"dark"` or no attribute (= follow the system).
+- `<html data-preset="teal">` applies a preset. Settings will switch these in Phase 10.
+
+## Token groups
+- **Typography:** `--font-ui`, `--font-reading`, `--font-mono`, `--text-xs…2xl`, `--weight-*`, `--leading-*`
+- **Spacing:** `--space-1…7` (4 px grid)
+- **Shape:** `--radius-sm|md|lg|pill`, `--border-width`
+- **Surfaces / text:** `--bg`, `--surface`, `--surface-2|3`, `--overlay`, `--fg`, `--fg-muted`, `--fg-subtle`, `--border`, `--border-strong`
+- **Accent / state:** `--accent`, `--accent-hover`, `--accent-soft`, `--focus-ring`, `--success|warning|danger|info` (+ `-soft`)
+- **Shadows:** `--shadow-sm|md|lg`
+- **Tag colours (0–7):** `--tag-N-bg`, `--tag-N-fg`
+- **Note text colours:** `--c-red|orange|green|blue|purple|teal|gray`
+- **Note highlights:** `--h-yellow|green|blue|pink|orange`
+
+## Restyle with a prompt
+Example: *"Make it look like Linear: darker sidebar, violet accent, tighter spacing."*
+
+The AI should:
+1. Add `src/theme/themes/<name>.css` with overrides for light **and** dark.
+2. Import it in `base.css`.
+3. Never edit component CSS for colours; add a new token if one is missing.
+4. Check contrast: text vs background ≥ 4.5 : 1 (AA).
+
+## Add a token
+1. Define it in `tokens.css` (light) and in **both** dark blocks.
+2. Use it in components as `var(--name)`.
+3. List it above.

@@ -1,0 +1,83 @@
+# Data format
+
+> Status: **planned** (Phase 0). Each item becomes binding when its phase ships; after that it changes only by version bump + migration (see `AI_RULES.md`).
+
+## Versions
+| Document | `schema` | `version` |
+|---|---|---|
+| Registry | `rl-registry` | 1 |
+| Database snapshot | `research-library-web` | 1 |
+| Export bundle | `rl-interchange` | 1 |
+
+- Upgrades go through `MIGRATIONS[n]` (`n-1 → n`), with a backup first.
+- If the data has a **newer** version than the app, the app is read-only and shows an "Update the app" banner.
+
+## Drive layout
+```
+My Drive/Research Library/
+  _app/registry.json                 { schema:"rl-registry", version, databases:[{id,name,folderId,created,lastOpened,color,icon}], settings }
+  <Database name>/
+    database.json                    { schema:"research-library-web", version, dbId, name, created, saved, lastEventId, collections:{…} }
+    history/events-000001.jsonl      append-only event log in chunks (~1 MB / 2000 events per chunk)
+    pdfs/{year}_{title}.pdf          PDFs, named by pattern
+    trash/                           PDFs removed by delete / undo, until Empty trash
+    backups/database-YYYY-MM-DD.json daily snapshot, newest 30 kept
+```
+- Files are found by `appProperties` (`rl_kind`, `rl_db`, `rl_schema`), never by name. Renaming in Drive is safe.
+
+## Event (one line in `events-*.jsonl`)
+```jsonc
+{ "id": "<ULID>-<deviceId>", "t": "ISO time", "act": "<action id>", "by": "user|undo|redo|restore|revert|import|ai",
+  "label": "optional", "ref": "optional act id",
+  "op": "set|del", "col": "notes", "docId": "W123", "before": {…}|null, "after": {…}|null }
+// file ops:  { …, "op": "file", "kind": "upload|move|trash|rename", "from": "...", "to": "..." }
+// purge:     { …, "op": "purge", "acts": ["…"] }   (Empty trash; the log keeps everything)
+```
+
+## Collections
+Document id = paper id (`pid`) unless stated otherwise. Ids are kept from the desktop app:
+- paper ids: `W…` (OpenAlex), `S2:…`, `DOI:<doi with / → ~>`, `M:<time>` (typed in)
+- tag ids `t…`, column ids `c…`, template field ids `f…`
+
+| Collection | Doc |
+|---|---|
+| `papers/{pid}` | `{title, date, year, venue, kind: Journal\|Conference\|Preprint\|Thesis\|Other, doi, arxiv, openalexId, s2Id, link, authors[], abstract?, autoTags[], origin: seed\|lookup\|manual\|pdf\|import, source, addedAt}` |
+| `excluded/{pid}` | `{title, date, ref}`: in *Not required* |
+| `papertags/{pid}` | `{tags:[tagId]}` |
+| `tagdefs/{tagId}` | `{name, color: 0..7}` |
+| `notes/{pid}` | `{text, updated}` |
+| `coldefs/{colId}` | `{name, type: text\|number\|yesno\|choice\|date\|link\|template, options[], fields[{id,label,type,options[]}], order, hidden}` |
+| `colvals/{pid}` | `{vals:{colId: value}}`; a template value is `{fieldId: value}` |
+| `files/{pid}` | `{driveId, path, sha256, size, orig, added, title}` |
+| `annotations/{annId}` | `{pid, page, rects:[[x,y,w,h] 0..1], quote, color, comment, created, updated}` |
+| `autotagdefs/{idx}` | `{name}`: labels for `papers.autoTags` |
+| `conflicts/{id}` | text conflicts from sync, for review |
+| `settings/db` | per-database settings |
+
+Modules may add new collections.
+
+## Rich text (must stay 100 % compatible with existing notes)
+| Write | Result |
+|---|---|
+| `**b**` `*i*` `~~s~~` `` `c` `` | Markdown (GFM, line breaks on) |
+| `++u++` | underline |
+| `{red\|text}` | colour: red, orange, green, blue, purple, teal, gray |
+| `==text==` | yellow highlight |
+| `{hl-green\|text}` | highlight: yellow, green, blue, pink, orange |
+| `$…$` / `$$…$$` | LaTeX (inline / display) |
+| `\$` | literal dollar |
+
+Pipeline:
+1. Pull out math into placeholders.
+2. Apply colour, highlight and underline.
+3. Run marked.
+4. Run DOMPurify.
+5. Put the math back and render it (KaTeX, with a MathJax fallback).
+
+## Desktop format (import only)
+`library.json` = `{schema:"research-library", version:1, lastSeq, collections}`:
+- `papers/{pid}` = `{row:[pid,date,title,venue,kind,ref,link,autoTagIdx[]]}`
+- `added/{pid}` = `{row, authors, src, added}`
+- the other collections as above
+
+Mapping to the web format is described in `docs/IMPORT_EXPORT.md`.

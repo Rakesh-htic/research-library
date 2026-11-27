@@ -1,0 +1,211 @@
+/* Design tokens: the ONLY place colours, fonts, radii, spacing and shadows are defined.
+   Components use var(--…) and never hard-code values. See docs/THEMING.md.
+   Theme selection: <html data-theme="light|dark"> forces a mode; no attribute (or "system") follows the OS.
+   Presets in ./themes/*.css override any subset of these tokens under [data-preset="<name>"]. */
+
+:root {
+  color-scheme: light;
+
+  /* ---------- typography ---------- */
+  --font-ui: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-reading: 'Source Serif 4 Variable', Georgia, 'Times New Roman', serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-md: 0.875rem;
+  --text-lg: 1rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.75rem;
+  --leading-tight: 1.25;
+  --leading-normal: 1.5;
+  --weight-normal: 400;
+  --weight-medium: 500;
+  --weight-bold: 650;
+
+  /* ---------- spacing (4 px grid) ---------- */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+
+  /* ---------- shape ---------- */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-pill: 999px;
+  --border-width: 1px;
+
+  /* ---------- layout ---------- */
+  --sidebar-width: 240px;
+  --topbar-height: 52px;
+  --panel-width: min(920px, 92vw);
+  --content-max: 1280px;
+
+  /* ---------- motion ---------- */
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --dur-fast: 120ms;
+  --dur-med: 220ms;
+
+  /* ---------- surfaces & text (light) ---------- */
+  --bg: #f5f6f8;
+  --surface: #ffffff;
+  --surface-2: #f0f2f5;
+  --surface-3: #e6e9ee;
+  --overlay: rgb(15 20 30 / 0.45);
+  --fg: #18202b;
+  --fg-muted: #586273;
+  --fg-subtle: #7d8796;
+  --fg-on-accent: #ffffff;
+  --border: #dde1e7;
+  --border-strong: #c3c9d2;
+
+  --accent: #2f5d8a;
+  --accent-hover: #264d74;
+  --accent-soft: #e4edf6;
+  --focus-ring: #3b82c4;
+
+  --success: #1f7a4d;
+  --success-soft: #e1f3e9;
+  --warning: #9a5b13;
+  --warning-soft: #f8ecd9;
+  --danger: #b4232f;
+  --danger-soft: #fbe4e6;
+  --info: #2f5d8a;
+  --info-soft: #e4edf6;
+
+  --shadow-sm: 0 1px 2px rgb(16 24 40 / 0.06);
+  --shadow-md: 0 4px 12px rgb(16 24 40 / 0.08), 0 1px 3px rgb(16 24 40 / 0.06);
+  --shadow-lg: 0 16px 40px rgb(16 24 40 / 0.16);
+
+  /* ---------- tag colours 0..7 (tagdefs.color) ---------- */
+  --tag-0-bg: #e3ecfb; --tag-0-fg: #1f4a8a;
+  --tag-1-bg: #e0f3ea; --tag-1-fg: #1d6b45;
+  --tag-2-bg: #fdeedd; --tag-2-fg: #8a4a10;
+  --tag-3-bg: #f3e5f7; --tag-3-fg: #6e2b85;
+  --tag-4-bg: #fbe3e4; --tag-4-fg: #9a2430;
+  --tag-5-bg: #dff2f3; --tag-5-fg: #1b6970;
+  --tag-6-bg: #f6f0d6; --tag-6-fg: #6e5b0f;
+  --tag-7-bg: #e9ebef; --tag-7-fg: #444c59;
+
+  /* ---------- note text colours: {red|…} ---------- */
+  --c-red: #c0262f;
+  --c-orange: #c25e0c;
+  --c-green: #237a3b;
+  --c-blue: #2160b8;
+  --c-purple: #7b36a8;
+  --c-teal: #127a80;
+  --c-gray: #6b7280;
+
+  /* ---------- note highlights: ==…== and {hl-…|…} ---------- */
+  --h-yellow: #fff1a8;
+  --h-green: #cdf2d4;
+  --h-blue: #d3e6ff;
+  --h-pink: #fdd5e6;
+  --h-orange: #ffe0bd;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --bg: #11151b;
+    --surface: #171c24;
+    --surface-2: #1d232d;
+    --surface-3: #252c38;
+    --overlay: rgb(0 0 0 / 0.6);
+    --fg: #e4e8ee;
+    --fg-muted: #a1aab8;
+    --fg-subtle: #7c8696;
+    --fg-on-accent: #0d1520;
+    --border: #2a313d;
+    --border-strong: #3a4352;
+    --accent: #79aee0;
+    --accent-hover: #93bfe8;
+    --accent-soft: #1c2c3e;
+    --focus-ring: #79aee0;
+    --success: #5cc48d;
+    --success-soft: #16301f;
+    --warning: #e2a95e;
+    --warning-soft: #3a2c19;
+    --danger: #f07a83;
+    --danger-soft: #3b1a1e;
+    --info: #79aee0;
+    --info-soft: #1c2c3e;
+    --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
+    --shadow-md: 0 4px 12px rgb(0 0 0 / 0.45);
+    --shadow-lg: 0 16px 40px rgb(0 0 0 / 0.55);
+    --tag-0-bg: #1e2e48; --tag-0-fg: #a9c8f5;
+    --tag-1-bg: #183527; --tag-1-fg: #9edcb9;
+    --tag-2-bg: #3d2a16; --tag-2-fg: #f2c08a;
+    --tag-3-bg: #34213d; --tag-3-fg: #dcb1ec;
+    --tag-4-bg: #3e1d21; --tag-4-fg: #f3aab0;
+    --tag-5-bg: #163538; --tag-5-fg: #96dade;
+    --tag-6-bg: #36301a; --tag-6-fg: #e4d38f;
+    --tag-7-bg: #2a303a; --tag-7-fg: #c2c8d2;
+    --c-red: #f2878e;
+    --c-orange: #f3aa6b;
+    --c-green: #7fd394;
+    --c-blue: #8ab8f5;
+    --c-purple: #c9a0ee;
+    --c-teal: #6fd0d6;
+    --c-gray: #a3abb8;
+    --h-yellow: #5c5214;
+    --h-green: #1f4a2b;
+    --h-blue: #1f3a5e;
+    --h-pink: #5a2340;
+    --h-orange: #5c3a14;
+  }
+}
+
+/* Forced dark: same values as the media query above. Keep the two blocks in sync. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #11151b;
+  --surface: #171c24;
+  --surface-2: #1d232d;
+  --surface-3: #252c38;
+  --overlay: rgb(0 0 0 / 0.6);
+  --fg: #e4e8ee;
+  --fg-muted: #a1aab8;
+  --fg-subtle: #7c8696;
+  --fg-on-accent: #0d1520;
+  --border: #2a313d;
+  --border-strong: #3a4352;
+  --accent: #79aee0;
+  --accent-hover: #93bfe8;
+  --accent-soft: #1c2c3e;
+  --focus-ring: #79aee0;
+  --success: #5cc48d;
+  --success-soft: #16301f;
+  --warning: #e2a95e;
+  --warning-soft: #3a2c19;
+  --danger: #f07a83;
+  --danger-soft: #3b1a1e;
+  --info: #79aee0;
+  --info-soft: #1c2c3e;
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-md: 0 4px 12px rgb(0 0 0 / 0.45);
+  --shadow-lg: 0 16px 40px rgb(0 0 0 / 0.55);
+  --tag-0-bg: #1e2e48; --tag-0-fg: #a9c8f5;
+  --tag-1-bg: #183527; --tag-1-fg: #9edcb9;
+  --tag-2-bg: #3d2a16; --tag-2-fg: #f2c08a;
+  --tag-3-bg: #34213d; --tag-3-fg: #dcb1ec;
+  --tag-4-bg: #3e1d21; --tag-4-fg: #f3aab0;
+  --tag-5-bg: #163538; --tag-5-fg: #96dade;
+  --tag-6-bg: #36301a; --tag-6-fg: #e4d38f;
+  --tag-7-bg: #2a303a; --tag-7-fg: #c2c8d2;
+  --c-red: #f2878e;
+  --c-orange: #f3aa6b;
+  --c-green: #7fd394;
+  --c-blue: #8ab8f5;
+  --c-purple: #c9a0ee;
+  --c-teal: #6fd0d6;
+  --c-gray: #a3abb8;
+  --h-yellow: #5c5214;
+  --h-green: #1f4a2b;
+  --h-blue: #1f3a5e;
+  --h-pink: #5a2340;
+  --h-orange: #5c3a14;
+}

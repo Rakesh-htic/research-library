@@ -1,0 +1,22 @@
+/* Preset "teal": the accent of the old desktop app. Enable with <html data-preset="teal">.
+   A preset overrides only the tokens it needs; everything else comes from tokens.css. */
+:root[data-preset='teal'] {
+  --accent: #1f6f78;
+  --accent-hover: #185a62;
+  --accent-soft: #e2f0f0;
+  --focus-ring: #2a8a94;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-preset='teal']:not([data-theme='light']) {
+    --accent: #5fb7bf;
+    --accent-hover: #7cc6cd;
+    --accent-soft: #1d3436;
+    --focus-ring: #5fb7bf;
+  }
+}
+:root[data-preset='teal'][data-theme='dark'] {
+  --accent: #5fb7bf;
+  --accent-hover: #7cc6cd;
+  --accent-soft: #1d3436;
+  --focus-ring: #5fb7bf;
+}

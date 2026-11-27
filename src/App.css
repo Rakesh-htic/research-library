@@ -1,0 +1,40 @@
+.hello {
+  min-height: 100%;
+  display: grid;
+  place-items: center;
+  padding: var(--space-5) var(--space-4);
+}
+.hello-card {
+  width: min(440px, 100%);
+  background: var(--surface);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  padding: var(--space-6) var(--space-5);
+  text-align: center;
+}
+.hello-card h1 {
+  font-family: var(--font-reading);
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-bold);
+  margin-bottom: var(--space-2);
+}
+.hello-card p { color: var(--fg-muted); margin: 0 0 var(--space-5); }
+.hello-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-md);
+  border: var(--border-width) solid var(--border-strong);
+  background: var(--surface-2);
+  color: var(--fg-subtle);
+  cursor: not-allowed;
+}
+.hello-meta {
+  margin-top: var(--space-5);
+  font-size: var(--text-xs);
+  color: var(--fg-subtle);
+}
+.hello-swatches { display: flex; justify-content: center; gap: var(--space-1); margin-top: var(--space-4); }
+.hello-swatches span { width: 14px; height: 14px; border-radius: var(--radius-pill); }

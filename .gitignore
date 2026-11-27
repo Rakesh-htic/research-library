@@ -1,0 +1,30 @@
+# deps / build
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+
+# env
+.env
+.env.local
+.env.*.local
+
+# PRIVACY: never commit real research data (this repo is public)
+local-import/
+library.json
+library*.json
+!tests/fixtures/**/library.json
+*.pdf
+!tests/fixtures/**/*.pdf
+.history/
+events.jsonl
+seed*.json
+*.seed.json
+
+# editors / OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
