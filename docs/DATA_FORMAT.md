@@ -51,7 +51,7 @@ Document id = paper id (`pid`) unless stated otherwise. Ids are kept from the de
 | `tagdefs/{tagId}` | `{name, color: 0..7}` |
 | `notes/{pid}` | `{text, updated}` |
 | `coldefs/{colId}` | `{name, type: text\|number\|yesno\|choice\|date\|link\|template, options[], fields[{id,label,type,options[]}], order, hidden}` |
-| `colvals/{pid}` | `{vals:{colId: value}}`; a template value is `{fieldId: value}` |
+| `colvals/{pid}` | `{vals:{colId: value}}`; number → number, yes/no → `'yes'`/`'no'`, date → `'YYYY-MM-DD'`, choice/text/link → string, template → `{fieldId: value}`. Empty values are removed; a paper with no values has no doc. |
 | `files/{pid}` | `{driveId, path, sha256, size, orig, added, title}` |
 | `annotations/{annId}` | `{pid, page, rects:[[x,y,w,h] 0..1], quote, color, comment, created, updated}` |
 | `autotagdefs/{idx}` | `{name}`: labels for `papers.autoTags` |

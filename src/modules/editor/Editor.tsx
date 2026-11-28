@@ -2,7 +2,9 @@ import * as RDialog from '@radix-ui/react-dialog';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { EditorView } from '@codemirror/view';
 import type { DbSession } from '../../core/sync';
-import { colDefs, colVal, isEmptyVal, paperLink, toPaper, valText } from '../../core/model';
+import { colDefs, paperLink, toPaper } from '../../core/model';
+import { ColumnsForm } from '../columns/ColumnsForm';
+import '../columns/columns.css';
 import { MdEditor } from '../../rich/MdEditor';
 import { RichText } from '../../rich/RichText';
 import { HL_COLORS, TXT_COLORS } from '../../rich/markdown';
@@ -256,18 +258,7 @@ export function Editor({ session }: { session: DbSession }) {
             {others.length > 0 && (
               <details open>
                 <summary>My columns for this paper</summary>
-                <dl className="ed-cols">
-                  {others.map(d => {
-                    const v = colVal(c, pid, d.id);
-                    return (
-                      <div key={d.id}>
-                        <dt>{d.name}</dt>
-                        <dd>{isEmptyVal(d, v) ? <span className="muted">—</span> : valText(d, v)}</dd>
-                      </div>
-                    );
-                  })}
-                </dl>
-                <p className="muted small">Editing these comes in Phase 4.</p>
+                <ColumnsForm session={session} pid={pid} />
               </details>
             )}
           </div>

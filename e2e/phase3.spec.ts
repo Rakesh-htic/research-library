@@ -87,7 +87,8 @@ test('writing tabs: text column and template text label', async ({ page }) => {
   await page.getByRole('button', { name: 'Done' }).click();
   const row = page.locator('tbody tr').first();
   await expect(row.locator('.c-col').first().locator('.katex')).toHaveCount(1);
-  await expect(row.locator('.c-col').nth(1)).toContainText('Hardware: UR5e + ATI');
+  await expect(row.locator('.c-col').nth(1).locator('.tplv dt')).toHaveText(['Hardware']);
+  await expect(row.locator('.c-col').nth(1).locator('.tplv dd')).toContainText('UR5e + ATI');
   // search finds template text
   await page.getByLabel('Search papers').fill('col:"Paper card › Hardware"~ati');
   await expect(page.getByTestId('shown-count')).toHaveText('1 shown');

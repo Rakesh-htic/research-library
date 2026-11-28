@@ -4,6 +4,13 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/); ve
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-11-28
+### Added
+- Phase 4: My columns view. Create text, number, yes/no, choice, date, link and template (form) columns; one-click suggestions (desktop list: Paper card, Robot, DOF, Loop rate, Experiment, Stability / passivity proof, Env. stiffness range, Control law, Code available); rename, retype, edit choices, reorder (drag or ↑↓), show/hide in the table, filled count, delete with confirm (removes the values too).
+- Inline editing in the table for every type; "+ New choice…" adds a choice and sets it in one undoable action; links show ↗.
+- Template columns: view mode shows only filled labels (text and choice labels as Markdown + LaTeX); edit mode shows all labels plus "+ Add label" (applies to every paper). Text labels have a mini formatting bar (B, I, U, S, colour, highlight, `$x$`, `$$`, bullet, code, link, Big editor ⤢), the same shortcuts and a live preview. Labels can be renamed, retyped, reordered and deleted in My columns.
+- Editor: "My columns for this paper" is now fully editable (all non-text columns and template forms).
+
 ## [0.4.0] - 2026-11-27
 ### Added
 - Phase 3: rich-text pipeline (`src/rich/markdown.ts`), a port of the desktop `mdToHtml`: math placeholders → colours/highlights/underline → marked 12 (GFM, breaks) → DOMPurify → math back. Same syntax and regexes as the desktop app.

@@ -42,7 +42,8 @@ src/
   modules/ai/          AIProvider interface stub (disabled)                          ✅
   rich/                markdown.ts (mdToHtml), math.ts (KaTeX → MathJax → raw), RichText, MdEditor (CodeMirror), format.ts ✅
   modules/editor/      slide-over editor, writing fields ('n' | colId | 't|colId|fid') ✅
-  modules/<name>/      columns, history, add_paper, pdf…                             ⏳
+  modules/columns/     My columns view, ops (columns, labels, values), ValueInput, TemplateCell, MiniText, ColumnsForm ✅
+  modules/<name>/      history, add_paper, pdf…                                      ⏳
   importers/<id>/      one folder per import format                                     ⏳
   exporters/<id>/      one folder per export format                                     ⏳
 tests/unit/            Vitest

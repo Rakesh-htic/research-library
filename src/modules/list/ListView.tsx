@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { DbSession } from '../../core/sync';
-import { autoTagNames, colDefs, colVal, isAdded, noteText, paperLink, paperRef, tagDefs, valText, type ColDef, type Paper } from '../../core/model';
+import { autoTagNames, colDefs, colVal, isAdded, noteText, paperLink, paperRef, tagDefs, type ColDef, type Paper } from '../../core/model';
 import { buildIndex } from './searchIndex';
 import { activeFilterCount, filterPapers, sortPapers, yearsOf, type ColOp } from './filters';
 import { addTagOps, dbSettings, deleteForGoodOps, tickOps, untickOps } from './ops';
@@ -13,6 +13,10 @@ import { makeSamplePapers } from '../sample/sample';
 import { RichText } from '../../rich/RichText';
 import { useEditor } from '../editor/store';
 import '../editor/editor.css';
+import { TemplateCell } from '../columns/TemplateCell';
+import { ValueInput } from '../columns/ValueInput';
+import { newChoiceOps, setValOps } from '../columns/ops';
+import '../columns/columns.css';
 import './list.css';
 
 const KINDS = ['Journal', 'Conference', 'Preprint', 'Thesis', 'Other'];
@@ -363,7 +367,21 @@ export function ListView({ session, view }: { session: DbSession; view: 'list' |
         </td>
         {props.cols.map(d => (
           <td key={d.id} className="c-col">
-            {d.type === 'text' ? <RichCell pid={p.id} field={d.id} text={String(colVal(c, p.id, d.id) ?? '')} readOnly={props.readOnly} /> : valText(d, colVal(c, p.id, d.id))}
+            {d.type === 'text' ? (
+              <RichCell pid={p.id} field={d.id} text={String(colVal(c, p.id, d.id) ?? '')} readOnly={props.readOnly} />
+            ) : d.type === 'template' ? (
+              <TemplateCell session={props.session} pid={p.id} def={d} where="t" />
+            ) : (
+              <ValueInput
+                type={d.type}
+                options={d.options}
+                value={colVal(c, p.id, d.id)}
+                label={`${d.name}: ${p.title}`}
+                readOnly={props.readOnly}
+                onCommit={v => apply(setValOps(session.engine.collections, p.id, d.id, v))}
+                onNewChoice={v => apply(newChoiceOps(session.engine.collections, p.id, d.id, v), 'New choice')}
+              />
+            )}
           </td>
         ))}
         <td className="c-notes">
