@@ -27,9 +27,11 @@ export function TrashView({ session }: ViewProps) {
       return;
     }
     setArm(false);
-    // Phase 7: also delete the trashed PDF files in Drive here.
+    // trashed PDFs are deleted in Drive; everything else stays in the log
+    const ids = acts.flatMap(a => a.events.filter(e => e.op === 'file' && e.kind === 'trash' && e.driveId).map(e => (e as { driveId: string }).driveId));
+    void Promise.all(ids.map(id => session.deleteFile(id).catch(() => undefined)));
     session.engine.purge(acts.map(a => a.act));
-    setMsg(`Trash emptied (${acts.length}). The history still has every change.`);
+    setMsg(`Trash emptied (${acts.length}${ids.length ? `, ${ids.length} PDF${ids.length > 1 ? 's' : ''} deleted` : ''}). The history still has every change.`);
   };
   return (
     <div className="hist">

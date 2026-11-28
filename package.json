@@ -1,7 +1,7 @@
 {
   "name": "research-library",
   "private": true,
-  "version": "0.7.0",
+  "version": "0.8.0",
   "type": "module",
   "description": "Research-paper databases in the browser, stored in your Google Drive.",
   "engines": {
@@ -40,6 +40,7 @@
     "katex": "0.16.11",
     "marked": "12.0.2",
     "mathjax": "3.2.2",
+    "pdfjs-dist": "4.8.69",
     "react": "18.3.1",
     "react-dom": "18.3.1",
     "zod": "3.23.8",

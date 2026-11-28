@@ -55,6 +55,7 @@
   --surface-2: #f0f2f5;
   --surface-3: #e6e9ee;
   --overlay: rgb(15 20 30 / 0.45);
+  --paper: #ffffff; /* PDF pages are white in every theme */
   --fg: #18202b;
   --fg-muted: #586273;
   --fg-subtle: #7d8796;
@@ -105,6 +106,13 @@
   --h-blue: #d3e6ff;
   --h-pink: #fdd5e6;
   --h-orange: #ffe0bd;
+
+  /* ---------- PDF highlights (on white pages, same in every theme) ---------- */
+  --pdf-h-yellow: #ffe45c;
+  --pdf-h-green: #8fe3a2;
+  --pdf-h-blue: #9cc7ff;
+  --pdf-h-pink: #ffa3c9;
+  --pdf-h-orange: #ffbe7a;
 }
 
 @media (prefers-color-scheme: dark) {

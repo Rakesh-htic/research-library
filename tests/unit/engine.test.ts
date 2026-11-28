@@ -98,7 +98,7 @@ describe('Engine.apply', () => {
   it('file ops invert (upload → trash, trash → move back)', () => {
     const { e } = engineAt();
     const r = e.apply([{ op: 'file', kind: 'upload', to: 'pdfs/a.pdf', driveId: 'f1' }], { label: 'Attach PDF' });
-    expect(e.inverse(r.events)).toEqual([{ op: 'file', kind: 'trash', from: 'pdfs/a.pdf', driveId: 'f1' }]);
+    expect(e.inverse(r.events)).toEqual([{ op: 'file', kind: 'trash', from: 'pdfs/a.pdf', to: 'trash/a.pdf', driveId: 'f1' }]);
   });
 
   it('refuses writes when read-only', () => {

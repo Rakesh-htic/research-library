@@ -1,5 +1,5 @@
 import * as RDialog from '@radix-ui/react-dialog';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import type { EditorView } from '@codemirror/view';
 import type { DbSession } from '../../core/sync';
 import { colDefs, paperLink, toPaper } from '../../core/model';
@@ -17,6 +17,7 @@ import { useEditor } from './store';
 import './editor.css';
 
 const SAVE_MS = 500;
+const PdfViewer = lazy(() => import('../pdf/viewer/PdfViewer').then(m => ({ default: m.PdfViewer })));
 
 /** The notes editor: a large slide-over with Markdown source | live preview. */
 export function Editor({ session }: { session: DbSession }) {
@@ -29,6 +30,7 @@ export function Editor({ session }: { session: DbSession }) {
   const [preview, setPreview] = useState('');
   const pending = useRef<{ pid: string; field: string; text: string } | null>(null);
   const timer = useRef<number>(0);
+  const [showPdf, setShowPdf] = useState(false);
 
   const flush = useCallback(() => {
     window.clearTimeout(timer.current);
@@ -83,6 +85,7 @@ export function Editor({ session }: { session: DbSession }) {
     open(next, field);
   };
   const isOut = !!c.excluded?.[pid];
+  const hasPdf = !!c.files?.[pid];
   const others = colDefs(c).filter(d => d.type !== 'text');
   const run = (fn: (v: EditorView) => unknown) => () => view.current && fn(view.current);
 
@@ -235,7 +238,14 @@ export function Editor({ session }: { session: DbSession }) {
             </div>
           )}
 
-          <div className="ed-split">
+          <div className={`ed-split${showPdf && hasPdf ? ' with-pdf' : ''}`}>
+            {showPdf && hasPdf && (
+              <div className="ed-pdf">
+                <Suspense fallback={<p className="muted pdfv-msg">Loading PDF…</p>}>
+                  <PdfViewer session={session} pid={pid} embedded onClose={() => setShowPdf(false)} />
+                </Suspense>
+              </div>
+            )}
             <div className="ed-src">
               {ro ? (
                 <pre className="ed-ro">{text}</pre>
@@ -268,10 +278,10 @@ export function Editor({ session }: { session: DbSession }) {
               <input type="checkbox" checked={isOut} disabled={ro} onChange={e => session.engine.apply(e.target.checked ? tickOps(c, [pid]) : untickOps(c, [pid]))} />
               Not required
             </label>
-            <Tip text="PDF viewer arrives in Phase 7">
+            <Tip text={hasPdf ? 'PDF on the left, notes on the right' : 'No PDF yet: use + PDF on the row'}>
               <span>
-                <Button size="sm" disabled>
-                  Open PDF
+                <Button size="sm" disabled={!hasPdf} aria-pressed={showPdf} onClick={() => setShowPdf(!showPdf)}>
+                  {showPdf ? 'Hide PDF' : 'Open PDF'}
                 </Button>
               </span>
             </Tip>

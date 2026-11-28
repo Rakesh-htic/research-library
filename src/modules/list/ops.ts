@@ -2,6 +2,7 @@
 import type { Op } from '../../core/engine';
 import { paperRef, paperTags, toPaper } from '../../core/model';
 import { shortId } from '../../core/ids';
+import { trashPdfOps } from '../pdf/files';
 import type { Collections } from '../../core/schemas';
 
 export const NCOL = 8;
@@ -20,13 +21,12 @@ export function untickOps(c: Collections, pids: string[]): Op[] {
   return pids.filter(pid => c.excluded?.[pid]).map(pid => ({ op: 'del', col: 'excluded', id: pid }));
 }
 
-/** Delete an added paper for good: paper + tick + tags + notes + column values + highlights. */
+/** Delete an added paper for good: paper + tick + tags + notes + column values + highlights + PDF (to trash). */
 export function deleteForGoodOps(c: Collections, pid: string): Op[] {
-  const ops: Op[] = [];
-  for (const col of ['excluded', 'papertags', 'notes', 'colvals', 'files', 'papers'])
+  const ops: Op[] = [...trashPdfOps(c, pid)]; // the PDF goes to trash/ (until Empty trash)
+  for (const col of ['excluded', 'papertags', 'notes', 'colvals', 'papers'])
     if (c[col]?.[pid]) ops.push({ op: 'del', col, id: pid });
   for (const [aid, a] of Object.entries(c.annotations ?? {})) if (a.pid === pid) ops.push({ op: 'del', col: 'annotations', id: aid });
-  // Phase 7: also move the PDF file to the database's trash folder (file op).
   return ops;
 }
 

@@ -4,6 +4,18 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/); ve
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-11-28
+### Added
+- Phase 7: PDFs. Ways in: drop anywhere on the window, **+ PDFs** (choose files / import a folder), **+ PDF** on a row.
+- Inspect in the browser (port of desktop `pdfinfo.js`, pdf.js lazy-loaded): SHA-256, DOIs from pages 1–2, arXiv id, title (PDF metadata or largest-font text), first-page text.
+- Matching (port of desktop pdf module): local DOI → arXiv → title (≥ 0.9 or title words in page 1); else online lookup and auto-add when a candidate fits the PDF; else a review card in Add paper (adding it attaches the PDF).
+- Rules: same file (hash) or the paper already has a PDF → "Already exists", not added.
+- Resumable upload to the database's `pdfs/` folder, named by pattern (`{year}_{title}` default; `{venue}`, `{id}`); Attach PDF is one undoable action; Undo / Revert / Restore move the file between `pdfs/` and `trash/` in Drive; Empty trash deletes trashed PDFs; Delete for good moves the PDF to trash.
+- Settings → PDFs: name pattern, **Rename all PDFs to pattern** (one undoable action), offline cache size (default 500 MB, LRU) and Clear cache.
+- PDF log panel: Reading… / Uploading n % → added / attached / already exists / to check / failed, with a summary line and Open.
+- Viewer: lazy pages with a selectable text layer, thumbnails, zoom / fit width, search, download; highlights in 5 colours with Markdown + LaTeX comments; highlights panel (click to jump, recolour, delete), export highlights to Markdown; `has:highlights` search. Opens full screen from 📄 PDF, or beside the notes in the editor (**Open PDF** split view).
+- PDF files are cached for offline reading (Cache Storage).
+
 ## [0.7.0] - 2026-11-28
 ### Added
 - Phase 6: **+ Add paper** panel. Paste DOIs, arXiv IDs or links, OpenAlex W-ids or titles (one per line), Ctrl+Enter or Find. Lookup chain OpenAlex (DOI / W-id / title search) → Crossref (DOI) → DataCite (arXiv and other DOIs), ported from the desktop module (`parse`, `lookup`, `dupOf`, `sim`).

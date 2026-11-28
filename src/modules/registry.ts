@@ -6,8 +6,9 @@ import { aiModule } from './ai/module';
 import { columnsModule } from './columns/module';
 import { historyModule } from './history/module';
 import { addPaperModule } from './add_paper/module';
+import { pdfModule } from './pdf/module';
 
-const MODULES: ModuleDef[] = [listModule, tagsModule, columnsModule, historyModule, addPaperModule, aiModule];
+const MODULES: ModuleDef[] = [listModule, tagsModule, columnsModule, historyModule, addPaperModule, pdfModule, aiModule];
 
 export const allModules = (): ModuleDef[] => MODULES;
 export const moduleViews = (): ViewDef[] => MODULES.flatMap(m => m.views ?? []).sort((a, b) => a.order - b.order);

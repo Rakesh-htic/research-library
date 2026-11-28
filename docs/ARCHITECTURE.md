@@ -45,7 +45,7 @@ src/
   modules/columns/     My columns view, ops (columns, labels, values), ValueInput, TemplateCell, MiniText, ColumnsForm ✅
   modules/history/     History (Revert, backups) + Trash (Restore, Empty); history.ts = desktop acts/trash/restore/evText ✅
   modules/add_paper/   lookup.ts (parse, OpenAlex/Crossref/DataCite, sim, dupOf, candidateToPaper), panel, abstracts ✅
-  modules/<name>/      pdf…                                                          ⏳
+  modules/pdf/         inspect (pdfinfo port), match, naming, files (attach/rename/trash), ingest + log, cache (LRU), annotations, viewer/ ✅
   importers/<id>/      one folder per import format                                     ⏳
   exporters/<id>/      one folder per export format                                     ⏳
 tests/unit/            Vitest
@@ -71,6 +71,7 @@ open / focus / 60 s ──▶ pull: read log lines after our syncedCount → rep
 ```
 - Session states (`SyncChip`): saved · saving · offline · auth · error (backoff 2 s … 60 s) · missing (Recreate) · readonly.
 - `Library.acquire/release` keep one session per database (React StrictMode safe).
+- **Files:** a `file` event is a record. Uploads happen before their event; every other file event (`trash`, `move`, `rename`, also from undo / revert / restore) is carried out in Drive by `DbSession`'s file executor (`runFileOps`).
 
 ## Module hooks
 A module exports one `ModuleDef` (`src/modules/types.ts`) and is listed in `src/modules/registry.ts`.

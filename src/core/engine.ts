@@ -14,6 +14,9 @@ export type Op = SetOp | DelOp | FileOp;
 export type Meta = { by?: By; label?: string; ref?: string };
 export type ApplyResult = { act: string | null; events: RLEvent[] };
 
+/** 'pdfs/a.pdf' → 'trash/a.pdf' */
+export const trashPath = (p: string) => 'trash/' + (p.split('/').pop() ?? p);
+
 export const clone = <T>(v: T): T => (v == null ? v : (JSON.parse(JSON.stringify(v)) as T));
 export const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -130,7 +133,8 @@ export class Engine {
     for (const e of events.slice().reverse()) {
       if (e.op === 'purge') continue;
       if (e.op === 'file') {
-        if (e.kind === 'upload') ops.push({ op: 'file', kind: 'trash', from: e.to, ...(e.driveId ? { driveId: e.driveId } : {}) });
+        // undoing an upload moves the file to trash/ (kept until Empty trash)
+        if (e.kind === 'upload') ops.push({ op: 'file', kind: 'trash', from: e.to, to: trashPath(e.to ?? ''), ...(e.driveId ? { driveId: e.driveId } : {}) });
         else ops.push({ op: 'file', kind: e.kind === 'trash' ? 'move' : e.kind, from: e.to, to: e.from, ...(e.driveId ? { driveId: e.driveId } : {}) });
         continue;
       }

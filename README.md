@@ -4,7 +4,7 @@ Research-paper databases in your browser. Sign in with Google; all data and PDFs
 
 **App:** <https://rakesh-htic.github.io/research-library/>
 
-> Status: **Phase 6**: sign-in, Drive sync, databases, paper list (search, filters, tags), notes editor with Markdown + LaTeX, My columns + templates, History / Trash / backups, Add paper with lookups + abstracts. See [CHANGELOG](CHANGELOG.md).
+> Status: **Phase 7**: sign-in, Drive sync, databases, paper list (search, filters, tags), notes editor with Markdown + LaTeX, My columns + templates, History / Trash / backups, Add paper with lookups + abstracts, PDFs (match, upload, viewer, highlights). See [CHANGELOG](CHANGELOG.md).
 
 ## Use
 1. Open the app → **Sign in with Google**.

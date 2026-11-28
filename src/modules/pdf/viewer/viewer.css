@@ -1,0 +1,37 @@
+.pdfv { display: flex; flex-direction: column; height: 100%; min-height: 0; background: var(--surface-3); }
+.pdfv-bar { display: flex; align-items: center; gap: 2px; padding: var(--space-1) var(--space-2); background: var(--surface); border-bottom: var(--border-width) solid var(--border); flex-wrap: wrap; }
+.pdfv-bar .tool[aria-pressed='true'] { background: var(--accent-soft); color: var(--accent); }
+.pdfv-page, .pdfv-zoom { font-size: var(--text-xs); color: var(--fg-muted); font-variant-numeric: tabular-nums; padding: 0 var(--space-2); min-width: 52px; text-align: center; }
+.pdfv-search { display: flex; align-items: center; gap: var(--space-1); }
+.pdfv-search .input { min-height: 28px; width: 180px; padding: 2px var(--space-2); font-size: var(--text-sm); }
+.pdfv-right { margin-left: auto; display: flex; gap: 2px; }
+.pdfv-body { flex: 1; min-height: 0; display: flex; }
+.pdfv-thumbs { width: 140px; overflow: auto; padding: var(--space-2); display: grid; gap: var(--space-2); align-content: start; background: var(--surface-2); border-right: var(--border-width) solid var(--border); }
+.thumb { border: 2px solid transparent; background: none; padding: 2px; cursor: pointer; display: grid; justify-items: center; gap: 2px; color: var(--fg-muted); font-size: var(--text-xs); border-radius: var(--radius-sm); }
+.thumb canvas { background: var(--paper); box-shadow: var(--shadow-sm); }
+.thumb.on { border-color: var(--accent); color: var(--accent); }
+.pdfv-pages { flex: 1; min-width: 0; overflow: auto; position: relative; padding: var(--space-4); display: flex; flex-direction: column; align-items: center; gap: var(--space-4); }
+.pdfv-msg { margin: var(--space-6) auto; }
+.pdfpage { position: relative; flex: none; background: var(--paper); box-shadow: var(--shadow-md); }
+.pdfpage canvas { display: block; }
+.hl-layer { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.hl-rect { position: absolute; mix-blend-mode: multiply; opacity: 0.55; pointer-events: auto; cursor: pointer; border-radius: 2px; }
+.hl-rect.flash { outline: 2px solid var(--accent); animation: pulse 0.6s 3 alternate; }
+.pdfpage .textLayer { z-index: 2; }
+.pdfpage .textLayer span.hit { background: var(--h-orange); opacity: 0.6; color: transparent; border-radius: 2px; }
+.pdfpage .textLayer ::selection { background: var(--accent); }
+.hl-pop { position: absolute; z-index: 5; display: flex; gap: var(--space-1); padding: var(--space-1) var(--space-2); background: var(--surface); border: var(--border-width) solid var(--border); border-radius: var(--radius-pill); box-shadow: var(--shadow-md); }
+.pdfv-side { width: 300px; flex: none; overflow: auto; background: var(--surface); border-left: var(--border-width) solid var(--border); padding: var(--space-2) var(--space-3); }
+.pdfv-side-h { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-2); }
+.ann-list { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--space-2); }
+.ann { border: var(--border-width) solid var(--border); border-radius: var(--radius-md); padding: var(--space-2); display: grid; gap: var(--space-1); }
+.ann.flash { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+.ann-quote { text-align: left; border: 0; background: none; padding: 0; cursor: pointer; color: var(--fg); font-family: var(--font-reading); font-size: var(--text-sm); }
+.ann-dot { display: inline-block; width: 10px; height: 10px; border-radius: var(--radius-pill); margin-right: var(--space-1); vertical-align: middle; border: var(--border-width) solid var(--border-strong); }
+.ann-comment { cursor: text; border-left: 3px solid var(--accent-soft); padding-left: var(--space-2); }
+.ann-edit { min-height: 64px; font-size: var(--text-sm); font-family: var(--font-mono); }
+.ann-tools { display: flex; gap: var(--space-1); align-items: center; }
+.sw-sm { width: 16px; height: 16px; }
+.sw[aria-pressed='true'] { box-shadow: 0 0 0 2px var(--fg); }
+.pdfv.embedded .pdfv-side { width: 240px; }
+@media (max-width: 900px) { .pdfv-side { display: none; } .pdfv-thumbs { display: none; } }

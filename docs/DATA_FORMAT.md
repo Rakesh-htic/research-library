@@ -34,7 +34,7 @@ My Drive/Research Library/
 { "id": "<ULID>-<deviceId>", "t": "ISO time", "act": "<action id>", "by": "user|undo|redo|restore|revert|import|ai",
   "label": "optional", "ref": "optional act id",
   "op": "set|del", "col": "notes", "docId": "W123", "before": {…}|null, "after": {…}|null }
-// file ops:  { …, "op": "file", "kind": "upload|move|trash|rename", "from": "...", "to": "..." }
+// file ops:  { …, "op": "file", "kind": "upload|move|trash|rename", "from": "pdfs/a.pdf", "to": "trash/a.pdf", "driveId": "…" }
 // purge:     { …, "op": "purge", "acts": ["…"] }   (Empty trash; the log keeps everything)
 ```
 
@@ -52,11 +52,11 @@ Document id = paper id (`pid`) unless stated otherwise. Ids are kept from the de
 | `notes/{pid}` | `{text, updated}` |
 | `coldefs/{colId}` | `{name, type: text\|number\|yesno\|choice\|date\|link\|template, options[], fields[{id,label,type,options[]}], order, hidden}` |
 | `colvals/{pid}` | `{vals:{colId: value}}`; number → number, yes/no → `'yes'`/`'no'`, date → `'YYYY-MM-DD'`, choice/text/link → string, template → `{fieldId: value}`. Empty values are removed; a paper with no values has no doc. |
-| `files/{pid}` | `{driveId, path, sha256, size, orig, added, title}` |
+| `files/{pid}` | `{driveId, path:'pdfs/<name>.pdf', sha256, size, orig, added, title}`; Drive file has appProperties `rl_kind:'pdf', rl_db` |
 | `annotations/{annId}` | `{pid, page, rects:[[x,y,w,h] 0..1], quote, color, comment, created, updated}` |
 | `autotagdefs/{idx}` | `{name}`: labels for `papers.autoTags` |
 | `conflicts/{id}` | `{col, docId, path[], local, remote, t}`: a text field changed on two devices; local kept, remote saved here for review |
-| `settings/db` | per-database settings: `{rowsPerPage}` (more keys added by later phases) |
+| `settings/db` | per-database settings: `{rowsPerPage, pdfPattern}` (more keys added by later phases) |
 
 Modules may add new collections.
 

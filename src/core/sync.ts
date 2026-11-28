@@ -132,7 +132,41 @@ export class DbSession {
     this.state = this.local.readOnly ? { kind: 'readonly' } : this.outbox.length ? { kind: 'saving', pending: this.outbox.length } : { kind: 'saved' };
   }
 
+  // ---------- file executor ----------
+  // File events are records; this performs them in Drive (an upload is done before its event).
+  // trash → move to trash/, move/rename → move to the folder + name in `to`.
+  private fileQueue: Promise<unknown> = Promise.resolve();
+  private fileErrors: string[] = [];
+  private runFileOps(evs: RLEvent[]) {
+    for (const e of evs) {
+      if (e.op !== 'file' || e.kind === 'upload' || !e.driveId || !e.to) continue;
+      const to = e.to;
+      const folder: 'pdfs' | 'trash' = to.startsWith('trash/') ? 'trash' : 'pdfs';
+      const name = to.split('/').pop();
+      this.fileQueue = this.fileQueue.then(() =>
+        this.adapter.moveFile(this.ref, e.driveId!, folder, name).catch(err => {
+          this.fileErrors.push(`${name}: ${err instanceof Error ? err.message : String(err)}`);
+        }),
+      );
+    }
+  }
+  /** Wait for pending file moves (tests, Empty trash). */
+  async filesSettled(): Promise<string[]> {
+    await this.fileQueue;
+    return this.fileErrors.splice(0);
+  }
+  uploadPdf(name: string, data: Blob, onProgress?: (sent: number, total: number) => void) {
+    return this.adapter.uploadFile(this.ref, 'pdfs', name, data, onProgress);
+  }
+  downloadFile(fileId: string) {
+    return this.adapter.downloadFile(fileId);
+  }
+  deleteFile(fileId: string) {
+    return this.adapter.deleteFile(fileId);
+  }
+
   private onLocalEvents(evs: RLEvent[]) {
+    this.runFileOps(evs);
     this.outbox.push(...evs);
     this.persist = this.persist.then(() => this.store.addOutbox(this.info.dbId, evs));
     if (this.state.kind !== 'offline' && this.state.kind !== 'auth' && this.state.kind !== 'missing') this.state = { kind: 'saving', pending: this.outbox.length };
