@@ -7,7 +7,7 @@ import type { DbSession } from '../core/sync';
 
 export type ViewProps = { session: DbSession; dbId: string };
 
-export type ViewDef = { id: string; label: string; order: number; component: ComponentType<ViewProps>; count?: (c: Collections) => number };
+export type ViewDef = { id: string; label: string; order: number; component: ComponentType<ViewProps>; count?: (c: Collections) => number; hideWhenEmpty?: boolean };
 export type SearchFieldDef = { id: string; text: (p: Paper, c: Collections) => string };
 export type RowBadgeDef = { id: string; render: (p: Paper, ctx: { session: DbSession; view: string }) => ReactNode };
 export type ToolbarButtonDef = { id: string; order: number; render: (ctx: { session: DbSession | null; dbId: string }) => ReactNode };

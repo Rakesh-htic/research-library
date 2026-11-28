@@ -8,8 +8,9 @@ import { historyModule } from './history/module';
 import { addPaperModule } from './add_paper/module';
 import { pdfModule } from './pdf/module';
 import { ioModule } from './io/module';
+import { conflictsModule } from './conflicts/module';
 
-const MODULES: ModuleDef[] = [listModule, tagsModule, columnsModule, historyModule, addPaperModule, pdfModule, ioModule, aiModule];
+const MODULES: ModuleDef[] = [listModule, tagsModule, columnsModule, historyModule, addPaperModule, pdfModule, ioModule, conflictsModule, aiModule];
 
 export const allModules = (): ModuleDef[] => MODULES;
 export const moduleViews = (): ViewDef[] => MODULES.flatMap(m => m.views ?? []).sort((a, b) => a.order - b.order);

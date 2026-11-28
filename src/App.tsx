@@ -7,6 +7,7 @@ import { Landing } from './views/Landing';
 import { Home } from './views/Home';
 import { DatabaseShell } from './views/DatabaseShell';
 import { SessionBanner } from './views/SessionBanner';
+import { UpdatePrompt } from './pwa/UpdatePrompt';
 
 export function App() {
   const auth = useApp(s => s.auth);
@@ -23,9 +24,16 @@ export function App() {
         Signing in…
       </div>
     );
-  if (auth !== 'signedIn') return <Landing />;
+  if (auth !== 'signedIn')
+    return (
+      <>
+        <Landing />
+        <UpdatePrompt />
+      </>
+    );
   return (
     <TipProvider>
+      <UpdatePrompt />
       <div className="app">
         <SessionBanner />
         {route.name === 'db' ? <DatabaseShell key={route.id} id={route.id} view={route.view} /> : <Home />}

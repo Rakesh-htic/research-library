@@ -34,7 +34,14 @@ export class DriveAdapter implements StorageAdapter {
 
   // ---------- HTTP with re-auth, backoff, error mapping ----------
   private async req(method: string, url: string, init: { body?: BodyInit; headers?: Record<string, string> } = {}, attempt = 0, reauthed = false): Promise<Response> {
-    const token = await this.auth.token();
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) throw new StorageError('No connection to Google Drive', 'offline');
+    let token: string;
+    try {
+      token = await this.auth.token();
+    } catch (e) {
+      if (e instanceof StorageError) throw e;
+      throw new StorageError(e instanceof Error ? e.message : 'Sign in again', typeof navigator !== 'undefined' && navigator.onLine === false ? 'offline' : 'auth', 401);
+    }
     let res: Response;
     try {
       res = await fetch(url, { method, body: init.body ?? null, headers: { Authorization: `Bearer ${token}`, ...(init.headers ?? {}) } });

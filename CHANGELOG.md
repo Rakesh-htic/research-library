@@ -4,6 +4,13 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/); ve
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-11-28
+### Added
+- Phase 9: installable PWA (`vite-plugin-pwa`): manifest, icons, the whole app shell precached (lazy chunks, fonts, KaTeX, MathJax, pdf.js worker), so it opens and works offline. **Install app** in the account menu / Settings when the browser offers it.
+- "New version available → Reload" prompt (the new version waits for your click); one-time "Ready to work offline" note; hourly update check.
+- Offline start: without internet the app opens this device's copy with your last account; edits wait in IndexedDB and sync when back online (then a silent sign-in, or the "Sign in again" bar). Offline banner; the sync chip switches to "Offline, n waiting" as soon as the connection drops.
+- Conflict review: "n conflicts: review" under the sync chip and a Conflicts view (shown only when there are conflicts): both versions rendered side by side, Keep this device's / Use the other / Keep both, each one undoable action.
+
 ## [0.9.0] - 2026-11-28
 ### Added
 - Phase 8: import / export framework. Canonical `rl-interchange/1` bundle; importer registry (`src/importers/<id>/`) and exporter registry (`src/exporters/<id>/`), one folder per format.

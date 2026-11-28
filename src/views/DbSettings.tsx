@@ -6,6 +6,7 @@ import { APP_VERSION, BUILD_DATE } from '../config';
 import { versionLabel } from '../core/version';
 import { Button } from '../ui/ui';
 import { DB_ICONS, DeleteDialog } from './Home';
+import { useInstall } from '../pwa/install';
 
 export function DbSettings({ entry, session }: { entry: DbEntry; session: DbSession }) {
   const library = useApp(s => s.library);
@@ -14,6 +15,8 @@ export function DbSettings({ entry, session }: { entry: DbEntry; session: DbSess
   const [name, setName] = useState(entry.name);
   const [msg, setMsg] = useState('');
   const [del, setDel] = useState(false);
+  const installPrompt = useInstall(s => !!s.prompt);
+  const install = useInstall(s => s.install);
   const run = (fn: () => Promise<unknown>, ok: string) =>
     fn()
       .then(() => setMsg(ok))
@@ -83,6 +86,7 @@ export function DbSettings({ entry, session }: { entry: DbEntry; session: DbSess
         </p>
         <p className="small muted">Signed in as {profile?.email}</p>
         <div className="set-row">
+          {installPrompt && <Button onClick={() => void install()}>Install app</Button>}
           <Button onClick={() => void signOut()}>Sign out</Button>
           <Button variant="danger" onClick={() => setDel(true)}>
             Delete database…

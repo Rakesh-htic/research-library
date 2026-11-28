@@ -1,5 +1,7 @@
 import type { DbSession } from '../core/sync';
 import { useApp } from '../state/app';
+import { dbHref } from '../router';
+import '../modules/conflicts/conflicts.css';
 
 /** Saved to Drive ✓ / Saving… / Offline, n waiting / Error (retry) / … */
 export function SyncChip({ session }: { session: DbSession }) {
@@ -47,7 +49,9 @@ export function SyncChip({ session }: { session: DbSession }) {
       tone = 'warn';
       break;
   }
+  const nConf = Object.keys(session.engine.collections.conflicts ?? {}).length;
   return (
+    <>
     <div className={`sync sync-${tone}`} role="status" aria-live="polite" data-testid="sync" data-state={s.kind} title={s.kind === 'error' ? s.message : undefined}>
       <span className="sync-dot" aria-hidden="true" />
       <span className="sync-text">{text}</span>
@@ -57,5 +61,11 @@ export function SyncChip({ session }: { session: DbSession }) {
         </button>
       )}
     </div>
+    {nConf > 0 && (
+      <a className="sync-conflicts" href={dbHref(session.info.dbId, 'conflicts')} data-testid="conflict-link">
+        {nConf} conflict{nConf > 1 ? 's' : ''}: review
+      </a>
+    )}
+    </>
   );
 }

@@ -5,6 +5,7 @@ import type { StartingPoint } from '../state/library';
 import { dbHref, lastView, navigate } from '../router';
 import { Button, Dialog, Menu, ago } from '../ui/ui';
 import { ImportWizard } from '../io/ImportWizard';
+import { useInstall } from '../pwa/install';
 import './home.css';
 
 export const DB_ICONS = ['📚', '🤖', '🦾', '📐', '🧪', '🧠', '⚙️', '📈'];
@@ -20,6 +21,7 @@ export function Home() {
   const library = useApp(s => s.library);
   const [msg, setMsg] = useState('');
   const [importOpen, setImportOpen] = useState(false);
+  const installable = useInstall(s => !!s.prompt);
 
   const dbs = registry?.databases ?? [];
   const active = dbs.filter(d => !d.archived).sort((a, b) => (b.lastOpened ?? b.created).localeCompare(a.lastOpened ?? a.created));
@@ -74,7 +76,12 @@ export function Home() {
               {profile?.picture ? <img src={profile.picture} alt="" referrerPolicy="no-referrer" /> : <span>{(profile?.name || '?').slice(0, 1).toUpperCase()}</span>}
             </button>
           }
-          items={[{ label: profile?.email ?? '', disabled: true, onSelect: () => undefined }, 'sep', { label: 'Sign out', onSelect: () => void signOut() }]}
+          items={[
+            { label: profile?.email ?? '', disabled: true, onSelect: () => undefined },
+            'sep',
+            ...(installable ? [{ label: 'Install app', onSelect: () => void useInstall.getState().install() }] : []),
+            { label: 'Sign out', onSelect: () => void signOut() },
+          ]}
         />
       </header>
 

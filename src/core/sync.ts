@@ -191,6 +191,9 @@ export class DbSession {
       if (document.visibilityState === 'hidden') void this.flush();
     };
     const onOnline = () => void this.flush();
+    const onOffline = () => this.outbox.length && this.state.kind !== 'readonly' && this.setState({ kind: 'offline', pending: this.outbox.length });
+    window.addEventListener('offline', onOffline);
+    this.detach.push(() => window.removeEventListener('offline', onOffline));
     window.addEventListener('focus', onFocus);
     document.addEventListener('visibilitychange', onHide);
     window.addEventListener('pagehide', onHide);

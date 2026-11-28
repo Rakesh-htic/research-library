@@ -137,7 +137,7 @@ export function DatabaseShell({ id, view }: { id: string; view: string }) {
           items={others.length ? others.map(o => ({ label: `${o.icon} ${o.name}`, onSelect: () => navigate(dbHref(o.id)) })) : [{ label: 'No other databases', disabled: true, onSelect: () => undefined }]}
         />
         <nav className="side-nav">
-          {NAV.map(n => (
+          {NAV.filter(n => !(n as { hideWhenEmpty?: boolean }).hideWhenEmpty || view === n.id || (n.count?.(c) ?? 0) > 0).map(n => (
             <a key={n.id} href={dbHref(id, n.id)} className="side-link" aria-current={view === n.id ? 'page' : undefined}>
               <span>{n.label}</span>
               {n.count && <span className="side-count">{n.count(c).toLocaleString()}</span>}

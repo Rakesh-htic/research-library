@@ -6,7 +6,7 @@ import type { Registry } from '../core/schemas';
 import { DriveAdapter } from '../storage/drive';
 import { DexieStore } from '../storage/local';
 import { MemoryAdapter } from '../storage/memory';
-import type { StorageAdapter } from '../storage/types';
+import { StorageError, type StorageAdapter } from '../storage/types';
 import { Library } from './library';
 
 export const FAKE_BACKEND = import.meta.env.MODE === 'e2e';
@@ -19,6 +19,8 @@ type AppState = {
   profile: Profile | null;
   authError: string;
   sessionExpired: boolean;
+  /** Started without internet (Google not reachable): working on this device's copy. */
+  offline: boolean;
   library: Library | null;
   registry: Registry | null;
   libError: string;
@@ -45,6 +47,8 @@ export const useApp = create<AppState>((set, get) => {
     try {
       await library.load();
     } catch (e) {
+      // offline: the cached registry is already shown; not an error
+      if (e instanceof StorageError && e.code === 'offline') return;
       set({ libError: e instanceof Error ? e.message : String(e) });
     }
   }
@@ -54,6 +58,7 @@ export const useApp = create<AppState>((set, get) => {
     profile: null,
     authError: '',
     sessionExpired: false,
+    offline: false,
     library: null,
     registry: null,
     libError: '',
@@ -64,8 +69,26 @@ export const useApp = create<AppState>((set, get) => {
       if (!lastEmail()) return set({ auth: 'signedOut' });
       try {
         await get().signIn(false);
-      } catch {
-        /* signIn already set signedOut */
+      } catch (e) {
+        // no internet: open this device's copy with the last account; sync resumes when back online
+        const msg = e instanceof Error ? e.message : String(e);
+        if (!navigator.onLine || /load Google sign-in|did not load|Failed to fetch|NetworkError/i.test(msg)) {
+          const email = lastEmail();
+          set({ auth: 'signedIn', profile: { email, name: email, picture: '' }, offline: true, authError: '' });
+          await startLibrary({ email, name: email, picture: '' });
+          const back = async () => {
+            window.removeEventListener('online', back);
+            set({ offline: false });
+            try {
+              await auth.signIn(false);
+              await get().library?.flushAll();
+              await get().reloadLibrary();
+            } catch {
+              set({ sessionExpired: true }); // "Sign in again" — changes stay safe on this device
+            }
+          };
+          window.addEventListener('online', back);
+        }
       }
     },
 

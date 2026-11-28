@@ -83,3 +83,4 @@
 .tag button { border: 0; background: none; color: inherit; cursor: pointer; padding: 0 2px; opacity: 0.6; font-size: var(--text-sm); line-height: 1; }
 .tag button:hover { opacity: 1; }
 .tag-auto { background: var(--surface-3); color: var(--fg-muted); font-weight: var(--weight-normal); }
+.toast { position: fixed; left: 50%; bottom: var(--space-4); transform: translateX(-50%); z-index: 70; display: flex; align-items: center; gap: var(--space-2); background: var(--surface); color: var(--fg); border: var(--border-width) solid var(--border); border-radius: var(--radius-pill); box-shadow: var(--shadow-lg); padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4); font-size: var(--text-sm); }

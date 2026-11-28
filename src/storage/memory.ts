@@ -34,7 +34,8 @@ export class MemoryAdapter implements StorageAdapter {
   private async gate(name: string) {
     this.calls[name] = (this.calls[name] ?? 0) + 1;
     await Promise.resolve();
-    if (this.offline) throw new StorageError('Offline', 'offline');
+    // the e2e fake Drive (persisted) follows the browser's online state, like the real one
+    if (this.offline || (this.persistKey && typeof navigator !== 'undefined' && navigator.onLine === false)) throw new StorageError('Offline', 'offline');
   }
   private add(f: Omit<FakeFile, 'id' | 'version' | 'trashed'>): FakeFile {
     const id = 'mem' + ++this.s.seq;

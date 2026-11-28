@@ -46,6 +46,8 @@ src/
   modules/history/     History (Revert, backups) + Trash (Restore, Empty); history.ts = desktop acts/trash/restore/evText ✅
   modules/add_paper/   lookup.ts (parse, OpenAlex/Crossref/DataCite, sim, dupOf, candidateToPaper), panel, abstracts ✅
   modules/pdf/         inspect (pdfinfo port), match, naming, files (attach/rename/trash), ingest + log, cache (LRU), annotations, viewer/ ✅
+  pwa/                 UpdatePrompt (new version → Reload), install prompt      ✅
+  modules/conflicts/   conflict review view (keep / use other / keep both)        ✅
   io/                  types (bundle, Importer, Exporter), merge.ts (planMerge), formats/ (csv, bibtex, ris, paper), ImportWizard, ExportSection ✅
   importers/<id>/      research-library-1, icl-backup-1, rl-interchange-1, csv-1, bibtex-1, ris-1 ✅
   exporters/<id>/      rl-interchange, bibtex, ris, csv, markdown ✅
@@ -91,6 +93,13 @@ A module exports one `ModuleDef` (`src/modules/types.ts`) and is listed in `src/
 Writes: modules build ops (e.g. `modules/list/ops.ts`) and call `session.engine.apply(ops, {label})`, never write storage directly.
 
 `window.RLAPI` exposes the API in dev builds, for automation.
+
+## Offline / PWA
+- `vite-plugin-pwa` (`registerType: 'prompt'`): service worker precaches the app shell; `src/pwa/UpdatePrompt.tsx` shows *New version → Reload*; `src/pwa/install.ts` keeps the install prompt.
+- Data never goes through the service worker: it lives in IndexedDB (working copy + outbox) and Drive.
+- Offline start (`state/app.ts boot`): if Google can't be reached, open the cached registry and sessions with the last account; `online` → silent sign-in, flush, reload registry.
+- `DriveAdapter` reports `offline` when `navigator.onLine` is false; the e2e fake Drive does the same.
+- e2e runs with service workers blocked, except `e2e/phase9.spec.ts`.
 
 ## Build & deploy
 - Vite with `base: '/research-library/'`.

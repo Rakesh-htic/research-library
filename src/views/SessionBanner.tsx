@@ -1,14 +1,31 @@
 import { useApp } from '../state/app';
 import { Button } from '../ui/ui';
+import { useSyncExternalStore } from 'react';
+
+const sub = (f: () => void) => {
+  window.addEventListener('online', f);
+  window.addEventListener('offline', f);
+  return () => {
+    window.removeEventListener('online', f);
+    window.removeEventListener('offline', f);
+  };
+};
+export const useOnline = () => useSyncExternalStore(sub, () => navigator.onLine);
 
 /** Non-blocking: unsaved changes stay in IndexedDB until you sign in again. */
 export function SessionBanner() {
   const expired = useApp(s => s.sessionExpired);
   const reauth = useApp(s => s.reauth);
   const libError = useApp(s => s.libError);
+  const online = useOnline();
   const reload = useApp(s => s.reloadLibrary);
   return (
     <>
+      {!online && (
+        <div className="banner banner-info" role="status" data-testid="offline-banner">
+          <span>Offline. You can keep working; changes are saved on this device and sync when you're back online.</span>
+        </div>
+      )}
       {expired && (
         <div className="banner banner-warn" role="alert">
           <span>Sign in again to keep saving to Google Drive. Your changes are safe on this device.</span>

@@ -4,7 +4,7 @@ Research-paper databases in your browser. Sign in with Google; all data and PDFs
 
 **App:** <https://rakesh-htic.github.io/research-library/>
 
-> Status: **Phase 8**: sign-in, Drive sync, databases, paper list (search, filters, tags), notes editor with Markdown + LaTeX, My columns + templates, History / Trash / backups, Add paper with lookups + abstracts, PDFs (match, upload, viewer, highlights), import / export. See [CHANGELOG](CHANGELOG.md).
+> Status: **Phase 9**: sign-in, Drive sync, databases, paper list (search, filters, tags), notes editor with Markdown + LaTeX, My columns + templates, History / Trash / backups, Add paper with lookups + abstracts, PDFs (match, upload, viewer, highlights), import / export, installable offline app. See [CHANGELOG](CHANGELOG.md).
 
 ## Use
 1. Open the app → **Sign in with Google**.
@@ -17,7 +17,7 @@ Research-paper databases in your browser. Sign in with Google; all data and PDFs
    - fill your own columns and templates
    - attach and highlight PDFs
 
-It works offline as an installable app and syncs when you are back online.
+It works offline as an installable app (Chrome: ⋮ → *Install Research Library*, or **Install app** in the account menu) and syncs when you are back online. A new version shows **New version available → Reload**.
 
 The app only uses the `drive.file` permission, so it sees **only the files it created**, nothing else in your Drive.
 
