@@ -4,6 +4,14 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/); ve
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-11-28
+### Added
+- Phase 6: **+ Add paper** panel. Paste DOIs, arXiv IDs or links, OpenAlex W-ids or titles (one per line), Ctrl+Enter or Find. Lookup chain OpenAlex (DOI / W-id / title search) → Crossref (DOI) → DataCite (arXiv and other DOIs), ported from the desktop module (`parse`, `lookup`, `dupOf`, `sim`).
+- Editable result cards (title, date, kind, venue, DOI/ID; authors, link, abstract), other matches in a dropdown, weak title matches and duplicates (same pid, DOI, arXiv, OpenAlex id or normalised title) flagged and unticked; "Type it in"; **Add selected** = one undoable action; "Show added papers".
+- Abstracts: from OpenAlex (`abstract_inverted_index`) or Crossref (JATS stripped) / DataCite; fetched automatically for new papers that came without one; Settings → Lookups → **Fetch missing abstracts** (one request at a time, progress, Stop). Abstracts are searchable (`abstract:`).
+- Settings → Lookups: OpenAlex email (sent as `mailto=` for the polite pool), stored app-wide in the registry.
+- `useAddPaper().review(card)` lets other modules (PDF ingest, Phase 7) put a card in the panel.
+
 ## [0.6.0] - 2026-11-28
 ### Added
 - Phase 5: History view. Every action newest first, read from the whole log in Drive plus unsent changes; readable descriptions (desktop `evText`), who did it (you / undo / redo / revert / restore / import / AI), expandable details, Show older, Refresh. **Revert** any action, also from earlier sessions; Undo brings it back.

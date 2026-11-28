@@ -164,9 +164,6 @@ export function DatabaseShell({ id, view }: { id: string; view: string }) {
             {moduleToolbar().map(b => (
               <span key={b.id}>{b.render({ session, dbId: id })}</span>
             ))}
-            <Button size="sm" disabled title="Phase 6">
-              + Add paper
-            </Button>
             <Button size="sm" disabled title="Phase 7">
               + PDFs
             </Button>

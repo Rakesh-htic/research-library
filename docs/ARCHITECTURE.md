@@ -44,7 +44,8 @@ src/
   modules/editor/      slide-over editor, writing fields ('n' | colId | 't|colId|fid') ✅
   modules/columns/     My columns view, ops (columns, labels, values), ValueInput, TemplateCell, MiniText, ColumnsForm ✅
   modules/history/     History (Revert, backups) + Trash (Restore, Empty); history.ts = desktop acts/trash/restore/evText ✅
-  modules/<name>/      add_paper, pdf…                                               ⏳
+  modules/add_paper/   lookup.ts (parse, OpenAlex/Crossref/DataCite, sim, dupOf, candidateToPaper), panel, abstracts ✅
+  modules/<name>/      pdf…                                                          ⏳
   importers/<id>/      one folder per import format                                     ⏳
   exporters/<id>/      one folder per export format                                     ⏳
 tests/unit/            Vitest

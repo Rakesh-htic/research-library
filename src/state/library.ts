@@ -207,6 +207,12 @@ export class Library {
     return this.create(name, { kind: 'full', from: id }, { color: e.color, icon: e.icon });
   }
 
+  /** App-wide settings (registry.settings), e.g. openalexEmail. */
+  async setSetting(key: string, value: unknown) {
+    this.registry = { ...this.registry, settings: { ...this.registry.settings, [key]: value } };
+    await this.saveRegistry();
+  }
+
   async setArchived(id: string, archived: boolean) {
     this.update(id, { archived });
     await this.saveRegistry();
