@@ -4,6 +4,18 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/); ve
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-11-28
+First complete release: every feature of the desktop app, plus Drive sync, offline PWA, PDF viewer with highlights, and import / export.
+### Added
+- Phase 10: command palette (**Ctrl+K**): views, databases, open a paper by title, add paper / PDFs, undo / redo, theme, export, module commands.
+- Theme switcher (Settings → Look, per device): Light / Dark / System, presets *Calm blue*, *Teal*, *Paper* (warm reading) and *High contrast*.
+- Accessibility: "Skip to content" link; all motion off with "reduce motion"; axe WCAG 2.1 AA audit of every main screen in light and dark, now in CI.
+- Performance test: 5000 papers (with notes, tags, columns): search < 0.4 s incl. typing pause, filter / sort ≈ 40 ms.
+### Changed
+- Darker "subtle" text colour (≥ 4.5:1 contrast on every surface).
+- Import / export code loads only when opened; the editor preloads in the background, so the first keystrokes are never lost.
+- Home cards update their paper / note counts as soon as you leave a database.
+
 ## [0.10.0] - 2026-11-28
 ### Added
 - Phase 9: installable PWA (`vite-plugin-pwa`): manifest, icons, the whole app shell precached (lazy chunks, fonts, KaTeX, MathJax, pdf.js worker), so it opens and works offline. **Install app** in the account menu / Settings when the browser offers it.

@@ -143,6 +143,10 @@ export class Library {
     this.update(id, { lastOpened: new Date().toISOString() });
     await this.saveRegistry().catch(() => undefined);
   }
+  /** Home card counts from the open data (no need to wait for the next push). */
+  refreshStats(id: string, c: Collections) {
+    void this.setStats(id, statsOf(c));
+  }
   private async setStats(id: string, st: DbStats) {
     const e = this.entry(id);
     if (!e || (e.stats.papers === st.papers && e.stats.notes === st.notes)) return;

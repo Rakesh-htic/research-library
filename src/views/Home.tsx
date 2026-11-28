@@ -4,7 +4,9 @@ import type { DbEntry } from '../core/schemas';
 import type { StartingPoint } from '../state/library';
 import { dbHref, lastView, navigate } from '../router';
 import { Button, Dialog, Menu, ago } from '../ui/ui';
-import { ImportWizard } from '../io/ImportWizard';
+import { Suspense, lazy } from 'react';
+
+const ImportWizard = lazy(() => import('../io/ImportWizard').then(m => ({ default: m.ImportWizard })));
 import { useInstall } from '../pwa/install';
 import './home.css';
 
@@ -125,7 +127,11 @@ export function Home() {
       </main>
 
       <NewDatabaseDialog open={newOpen} onOpenChange={setNewOpen} />
-      <ImportWizard open={importOpen} onOpenChange={setImportOpen} />
+      {importOpen && (
+        <Suspense fallback={null}>
+          <ImportWizard open={importOpen} onOpenChange={setImportOpen} />
+        </Suspense>
+      )}
       {rename && <RenameDialog entry={rename} onClose={() => setRename(null)} />}
       {del && <DeleteDialog entry={del} onClose={() => setDel(null)} />}
     </div>

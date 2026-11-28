@@ -148,6 +148,7 @@ function exposeDevApi(library: Library) {
     ...(w.RLAPI ?? {}),
     library,
     auth,
+    makeSamplePapers: (n: number) => import('../modules/sample/sample').then(m => m.makeSamplePapers(n)),
     setOffline(v: boolean) {
       if (adapter instanceof MemoryAdapter) adapter.offline = v;
     },

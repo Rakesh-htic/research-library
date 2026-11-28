@@ -1,0 +1,38 @@
+/* Preset "contrast": stronger text, borders and focus (AAA-ish). */
+:root[data-preset='contrast'] {
+  --fg: #000000;
+  --fg-muted: #1f2933;
+  --fg-subtle: #3a4552;
+  --border: #6b7684;
+  --border-strong: #2f3a47;
+  --accent: #003f8a;
+  --accent-hover: #002f69;
+  --accent-soft: #dce9fb;
+  --focus-ring: #c2410c;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-preset='contrast']:not([data-theme='light']) {
+    --bg: #000000;
+    --surface: #0b0d10;
+    --fg: #ffffff;
+    --fg-muted: #e3e7ed;
+    --fg-subtle: #c3cad4;
+    --border: #8b95a3;
+    --border-strong: #c3cad4;
+    --accent: #9fcaff;
+    --accent-soft: #10243d;
+    --focus-ring: #ffb454;
+  }
+}
+:root[data-preset='contrast'][data-theme='dark'] {
+  --bg: #000000;
+  --surface: #0b0d10;
+  --fg: #ffffff;
+  --fg-muted: #e3e7ed;
+  --fg-subtle: #c3cad4;
+  --border: #8b95a3;
+  --border-strong: #c3cad4;
+  --accent: #9fcaff;
+  --accent-soft: #10243d;
+  --focus-ring: #ffb454;
+}

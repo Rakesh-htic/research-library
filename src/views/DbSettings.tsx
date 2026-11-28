@@ -7,6 +7,7 @@ import { versionLabel } from '../core/version';
 import { Button } from '../ui/ui';
 import { DB_ICONS, DeleteDialog } from './Home';
 import { useInstall } from '../pwa/install';
+import { PRESETS, useTheme } from '../theme/theme';
 
 export function DbSettings({ entry, session }: { entry: DbEntry; session: DbSession }) {
   const library = useApp(s => s.library);
@@ -15,6 +16,7 @@ export function DbSettings({ entry, session }: { entry: DbEntry; session: DbSess
   const [name, setName] = useState(entry.name);
   const [msg, setMsg] = useState('');
   const [del, setDel] = useState(false);
+  const theme = useTheme();
   const installPrompt = useInstall(s => !!s.prompt);
   const install = useInstall(s => s.install);
   const run = (fn: () => Promise<unknown>, ok: string) =>
@@ -77,6 +79,29 @@ export function DbSettings({ entry, session }: { entry: DbEntry; session: DbSess
           {session.pending} change{session.pending === 1 ? '' : 's'} waiting · saves 2 s after your last change and when you leave the tab.
         </p>
         <Button onClick={() => void session.flush()}>Save now</Button>
+      </section>
+
+      <section className="set-card">
+        <h2>Look (this device)</h2>
+        <div className="set-row">
+          <div className="seg" role="radiogroup" aria-label="Theme">
+            {(['system', 'light', 'dark'] as const).map(m => (
+              <button key={m} type="button" role="radio" aria-checked={theme.mode === m} onClick={() => theme.setMode(m)}>
+                {m === 'system' ? 'System' : m === 'light' ? 'Light' : 'Dark'}
+              </button>
+            ))}
+          </div>
+          <label className="field" style={{ margin: 0 }}>
+            <span>Preset</span>
+            <select className="select" aria-label="Colour preset" value={theme.preset} onChange={e => theme.setPreset(e.target.value)}>
+              {PRESETS.map(p => (
+                <option key={p.id} value={p.id}>
+                  {p.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
       </section>
 
       <section className="set-card">

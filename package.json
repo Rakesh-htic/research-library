@@ -1,7 +1,7 @@
 {
   "name": "research-library",
   "private": true,
-  "version": "0.10.0",
+  "version": "1.0.0",
   "type": "module",
   "description": "Research-paper databases in the browser, stored in your Google Drive.",
   "engines": {
@@ -48,6 +48,7 @@
     "zustand": "5.0.2"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.10.1",
     "@eslint/js": "9.16.0",
     "@playwright/test": "1.49.0",
     "@types/dompurify": "3.0.5",

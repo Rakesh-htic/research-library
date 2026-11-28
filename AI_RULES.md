@@ -24,12 +24,14 @@ These rules apply to every edit to this repo, whether a human or an AI makes it.
 
 ## 4. Styling
 - Colours, fonts, radii, spacing and shadows come only from `src/theme/tokens.css`. Never hard-code them. See `docs/THEMING.md`.
+- Text must keep ≥ 4.5:1 contrast (axe checks it). New commands go in a module's `commands` (they appear in the Ctrl+K palette).
 
 ## 5. Test before committing
 ```bash
 npm run check        # typecheck → lint → unit → build → e2e
 ```
 - All tests must pass. Add tests for new behaviour.
+- Keep the accessibility audit (`e2e/a11y.spec.ts`) and the 5000-paper test (`e2e/perf.spec.ts`) green.
 - Use synthetic fixtures only, in `tests/fixtures/`.
 
 ## 6. Privacy: this repo is PUBLIC

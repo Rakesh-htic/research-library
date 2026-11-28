@@ -10,6 +10,7 @@ import { moduleSettings, moduleToolbar, moduleViews } from '../modules/registry'
 import { SearchBox } from '../modules/list/SearchBox';
 import { useList } from '../modules/list/store';
 import { useEditor } from '../modules/editor/store';
+import { useCurrent } from '../palette/current';
 
 // the editor (CodeMirror) loads on first use
 const Editor = lazy(() => import('../modules/editor/Editor').then(m => ({ default: m.Editor })));
@@ -52,11 +53,13 @@ function useSession(id: string): { session: DbSession | null; error: string } {
     if (!library || !known) return;
     let alive = true;
     let unsub: (() => void) | undefined;
+    let current: DbSession | null = null;
     library
       .acquire(id)
       .then(async s => {
         if (!alive) return;
         setSession(s);
+        current = s;
         unsub = s.subscribe(force);
         s.start();
         await s.pull({ deep: true });
@@ -66,6 +69,7 @@ function useSession(id: string): { session: DbSession | null; error: string } {
     return () => {
       alive = false;
       unsub?.();
+      if (current) library.refreshStats(id, current.engine.collections);
       library.release(id);
     };
   }, [library, id, known]);
@@ -77,6 +81,16 @@ export function DatabaseShell({ id, view }: { id: string; view: string }) {
   const entry = registry?.databases.find(d => d.id === id);
   const { session, error } = useSession(id);
   const editorOpen = useEditor(s => !!s.pid);
+  // load the editor in the background so the first "+ Write" is instant (no lost keystrokes)
+  useEffect(() => {
+    if (!session) return;
+    const t = window.setTimeout(() => void import('../modules/editor/Editor'), 800);
+    return () => window.clearTimeout(t);
+  }, [session]);
+  useEffect(() => {
+    useCurrent.setState({ session, dbId: session ? id : '' });
+    return () => useCurrent.setState({ session: null, dbId: '' });
+  }, [session, id]);
 
   useEffect(() => rememberView(id, view), [id, view]);
   useEffect(() => {
@@ -120,6 +134,9 @@ export function DatabaseShell({ id, view }: { id: string; view: string }) {
 
   return (
     <div className="shell">
+      <a className="skip" href="#content" onClick={e => (e.preventDefault(), document.getElementById('content')?.focus())}>
+        Skip to content
+      </a>
       <aside className="side" aria-label="Database navigation">
         <a className="side-back" href="#/">
           ← All databases
@@ -199,7 +216,7 @@ export function DatabaseShell({ id, view }: { id: string; view: string }) {
           ))}
         </section>
 
-        <main className="content" data-testid="view">
+        <main className="content" data-testid="view" id="content" tabIndex={-1}>
           {!session ? (
             <p className="muted">Opening…</p>
           ) : modView ? (

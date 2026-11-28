@@ -11,7 +11,10 @@ All look-and-feel lives in **tokens**. Components never hard-code a colour, font
 
 ## Mode and preset
 - `<html data-theme="light">`, `"dark"` or no attribute (= follow the system).
-- `<html data-preset="teal">` applies a preset. Settings will switch these in Phase 10.
+- `<html data-preset="…">` applies a preset.
+- **Settings → Look** switches both per device (`src/theme/theme.ts`, saved in localStorage, applied before first paint). The palette has *Theme: …* too.
+- Presets: *(default)* calm blue, `teal` (desktop app), `paper` (warm reading), `contrast` (high contrast).
+- To add a preset: create `themes/<id>.css`, import it in `base.css`, and add `{ id, label }` to `PRESETS` in `src/theme/theme.ts`.
 
 ## Token groups
 - **Typography:** `--font-ui`, `--font-reading`, `--font-mono`, `--text-xs…2xl`, `--weight-*`, `--leading-*`
@@ -23,6 +26,7 @@ All look-and-feel lives in **tokens**. Components never hard-code a colour, font
 - **Tag colours (0–7):** `--tag-N-bg`, `--tag-N-fg`
 - **Note text colours:** `--c-red|orange|green|blue|purple|teal|gray`
 - **Note highlights:** `--h-yellow|green|blue|pink|orange`
+- **PDF highlights** (on white pages, every theme): `--pdf-h-yellow|green|blue|pink|orange`; PDF page background `--paper`
 
 ## Restyle with a prompt
 Example: *"Make it look like Linear: darker sidebar, violet accent, tighter spacing."*
@@ -31,7 +35,7 @@ The AI should:
 1. Add `src/theme/themes/<name>.css` with overrides for light **and** dark.
 2. Import it in `base.css`.
 3. Never edit component CSS for colours; add a new token if one is missing.
-4. Check contrast: text vs background ≥ 4.5 : 1 (AA).
+4. Check contrast: text vs background ≥ 4.5 : 1 (AA). `e2e/a11y.spec.ts` (axe) fails the build otherwise.
 
 ## Add a token
 1. Define it in `tokens.css` (light) and in **both** dark blocks.

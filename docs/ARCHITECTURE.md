@@ -1,6 +1,6 @@
 # Architecture
 
-> ✅ = built, ⏳ = planned. Updated for Phase 1.
+> Version 1.0.0. Everything listed is built. See AI_RULES.md before changing anything.
 
 ## Big picture
 ```
@@ -88,7 +88,9 @@ A module exports one `ModuleDef` (`src/modules/types.ts`) and is listed in `src/
 | `searchFields` | search index (`all` text) | `{id, text(paper, c)}` |
 | `filters` | list filter (AND) | `{id, test(paper, c)}` |
 | `collections` | docs | owned collection names |
-| `commands`, `editorPanels`, `importers`, `exporters`, `aiTasks` | later phases | declared, not used yet |
+| `commands` | Ctrl+K palette | `{id, label, run(ctx)}` |
+| `editorPanels`, `aiTasks` | Phase 11 (AI bridge) | declared, not used yet |
+| `views.hideWhenEmpty` | sidebar | hide the view while `count(c)` is 0 (Conflicts) |
 
 Writes: modules build ops (e.g. `modules/list/ops.ts`) and call `session.engine.apply(ops, {label})`, never write storage directly.
 
@@ -100,6 +102,10 @@ Writes: modules build ops (e.g. `modules/list/ops.ts`) and call `session.engine.
 - Offline start (`state/app.ts boot`): if Google can't be reached, open the cached registry and sessions with the last account; `online` → silent sign-in, flush, reload registry.
 - `DriveAdapter` reports `offline` when `navigator.onLine` is false; the e2e fake Drive does the same.
 - e2e runs with service workers blocked, except `e2e/phase9.spec.ts`.
+
+## Quality gates (CI)
+- Typecheck (strict), ESLint, Vitest (core / sync / search / rich text / columns / history / lookups / PDFs / import-export round trips).
+- Playwright: every phase; `a11y.spec.ts` (axe, WCAG 2.1 AA, light + dark); `perf.spec.ts` (5000 papers); `phase9.spec.ts` (service worker, offline).
 
 ## Build & deploy
 - Vite with `base: '/research-library/'`.

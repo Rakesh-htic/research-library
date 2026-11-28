@@ -58,7 +58,7 @@
   --paper: #ffffff; /* PDF pages are white in every theme */
   --fg: #18202b;
   --fg-muted: #586273;
-  --fg-subtle: #7d8796;
+  --fg-subtle: #5f6978; /* ≥ 4.5:1 on every surface (axe AA) */
   --fg-on-accent: #ffffff;
   --border: #dde1e7;
   --border-strong: #c3c9d2;
@@ -125,7 +125,7 @@
     --overlay: rgb(0 0 0 / 0.6);
     --fg: #e4e8ee;
     --fg-muted: #a1aab8;
-    --fg-subtle: #7c8696;
+    --fg-subtle: #8d97a7;
     --fg-on-accent: #0d1520;
     --border: #2a313d;
     --border-strong: #3a4352;
@@ -177,7 +177,7 @@
   --overlay: rgb(0 0 0 / 0.6);
   --fg: #e4e8ee;
   --fg-muted: #a1aab8;
-  --fg-subtle: #7c8696;
+  --fg-subtle: #8d97a7;
   --fg-on-accent: #0d1520;
   --border: #2a313d;
   --border-strong: #3a4352;

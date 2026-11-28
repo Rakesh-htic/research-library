@@ -8,6 +8,7 @@ import { Home } from './views/Home';
 import { DatabaseShell } from './views/DatabaseShell';
 import { SessionBanner } from './views/SessionBanner';
 import { UpdatePrompt } from './pwa/UpdatePrompt';
+import { Palette } from './palette/Palette';
 
 export function App() {
   const auth = useApp(s => s.auth);
@@ -34,6 +35,7 @@ export function App() {
   return (
     <TipProvider>
       <UpdatePrompt />
+      <Palette />
       <div className="app">
         <SessionBanner />
         {route.name === 'db' ? <DatabaseShell key={route.id} id={route.id} view={route.view} /> : <Home />}

@@ -1,11 +1,15 @@
-import type { ModuleDef } from '../types';
-import { ImportExportSection } from '../../io/ExportSection';
-import { IMPORTERS } from '../../importers';
-import { EXPORTERS } from '../../exporters';
+import { Suspense, lazy } from 'react';
+import type { ModuleDef, ViewProps } from '../types';
+
+// import / export code (parsers, zip) loads only when Settings is opened
+const Section = lazy(() => import('../../io/ExportSection').then(m => ({ default: m.ImportExportSection })));
+const LazySection = (p: ViewProps) => (
+  <Suspense fallback={null}>
+    <Section {...p} />
+  </Suspense>
+);
 
 export const ioModule: ModuleDef = {
   id: 'io',
-  settingsSections: [{ id: 'import-export', order: 40, component: ImportExportSection }],
-  importers: IMPORTERS,
-  exporters: EXPORTERS,
+  settingsSections: [{ id: 'import-export', order: 40, component: LazySection }],
 };

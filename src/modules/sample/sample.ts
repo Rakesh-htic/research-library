@@ -24,6 +24,7 @@ const KINDS = ['Journal', 'Journal', 'Conference', 'Preprint', 'Journal', 'Confe
 const FIRST = ['Alex', 'Sam', 'Jordan', 'Riya', 'Wei', 'Lena', 'Omar', 'Mina', 'Kai', 'Priya'];
 const LAST = ['Example', 'Sample', 'Testwood', 'Demo', 'Placeholder', 'Mockford', 'Fakeson', 'Specimen'];
 
+/** n papers (default 50); the performance test uses 5000. */
 export function makeSamplePapers(n = 50): Op[] {
   const r = rng(42);
   const pick = <T>(a: T[]) => a[Math.floor(r() * a.length)]!;
