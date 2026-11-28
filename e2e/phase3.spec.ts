@@ -32,6 +32,9 @@ test('write a note with LaTeX, colours and shortcuts; it renders and survives re
   await expect(page.getByTestId('sync')).toHaveAttribute('data-state', 'saved', { timeout: 10_000 });
   await page.reload();
   await expect(page.locator('tbody tr').first().locator('.c-notes .c-red')).toHaveText('passive');
+  // reopening shows the saved source, and typing appends to it
+  await page.locator('tbody tr').first().locator('.c-notes .rcell').click();
+  await expect(editor(page)).toContainText('{red|passive}');
 });
 
 test('toolbar: math buttons, display math, colour menu, help', async ({ page }) => {
@@ -61,6 +64,7 @@ test('Prev / Next walk the filtered list; Not required from the editor', async (
   await expect(page.locator('.ed-pos')).toHaveText('2 / 50');
   await page.getByRole('button', { name: 'Previous paper' }).click();
   await expect(preview(page)).toContainText('first'); // saved when moving away
+  await expect(editor(page)).toHaveText('first'); // and loaded back into the source
   await page.getByRole('checkbox', { name: 'Not required' }).click();
   await page.getByRole('button', { name: 'Done' }).click();
   await expect(page.locator('.stat', { hasText: 'not required' }).locator('b')).toHaveText('1');

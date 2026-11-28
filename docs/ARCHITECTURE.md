@@ -8,7 +8,7 @@ UI (React views, Radix primitives, tokens.css)
   │  reads state (Zustand stores)      writes only via apply(ops, meta)
   ▼
 Core
-  ├─ Engine.apply / undo / redo / revert      core/engine.ts   (port of desktop library.js)  ✅  (trash views ⏳ P5)
+  ├─ Engine.apply / undo / redo / revert / purge  core/engine.ts (port of desktop library.js)  ✅
   ├─ DbSession: sync engine                    core/sync.ts     IndexedDB base + outbox → push/pull  ✅
   ├─ merge3                                    core/merge.ts                                       ✅
   ├─ migrations: MIGRATIONS[n]                 core/migrations.ts                                  ✅
@@ -43,7 +43,8 @@ src/
   rich/                markdown.ts (mdToHtml), math.ts (KaTeX → MathJax → raw), RichText, MdEditor (CodeMirror), format.ts ✅
   modules/editor/      slide-over editor, writing fields ('n' | colId | 't|colId|fid') ✅
   modules/columns/     My columns view, ops (columns, labels, values), ValueInput, TemplateCell, MiniText, ColumnsForm ✅
-  modules/<name>/      history, add_paper, pdf…                                      ⏳
+  modules/history/     History (Revert, backups) + Trash (Restore, Empty); history.ts = desktop acts/trash/restore/evText ✅
+  modules/<name>/      add_paper, pdf…                                               ⏳
   importers/<id>/      one folder per import format                                     ⏳
   exporters/<id>/      one folder per export format                                     ⏳
 tests/unit/            Vitest

@@ -58,6 +58,9 @@ export interface StorageAdapter {
   // ---------- backups ----------
   /** Write backups/database-<day>.json if missing; keep the newest `keep`. */
   writeBackup(db: DbRef, day: string, doc: unknown, keep: number): Promise<void>;
+  /** Backups newest first: day = 'YYYY-MM-DD'. */
+  listBackups(db: DbRef): Promise<{ day: string; fileId: string }[]>;
+  readBackup(fileId: string): Promise<unknown>;
 
   // ---------- files (PDFs) ----------
   uploadFile(db: DbRef, folder: 'pdfs' | 'trash', name: string, data: Blob, onProgress?: (sent: number, total: number) => void): Promise<FileRef>;

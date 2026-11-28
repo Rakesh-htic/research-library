@@ -153,6 +153,14 @@ export class Engine {
   revert(act: string): ApplyResult {
     return this.apply(this.inverse(this.actEvents(act)), { by: 'revert', label: 'Revert', ref: act });
   }
+  /** Empty trash: record which actions were purged (the log keeps every line). Not undoable. */
+  purge(acts: string[]): RLEvent[] {
+    if (this.readOnly || !acts.length) return [];
+    const now = this.now();
+    const e: RLEvent = { id: eventId(now), t: new Date(now).toISOString(), act: 'p' + now.toString(36), by: 'user', op: 'purge', acts };
+    for (const l of this.listeners) l([e]);
+    return [e];
+  }
   canUndo() {
     return { undo: this.undoStack.length, redo: this.redoStack.length };
   }

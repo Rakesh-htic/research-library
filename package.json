@@ -1,7 +1,7 @@
 {
   "name": "research-library",
   "private": true,
-  "version": "0.5.0",
+  "version": "0.6.0",
   "type": "module",
   "description": "Research-paper databases in the browser, stored in your Google Drive.",
   "engines": {

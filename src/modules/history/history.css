@@ -1,0 +1,17 @@
+.hist { display: grid; gap: var(--space-3); max-width: 980px; }
+.hist-head { display: flex; align-items: center; gap: var(--space-3); justify-content: space-between; flex-wrap: wrap; }
+.hist-head p { margin: 0; }
+.hl { list-style: none; margin: 0; padding: 0; background: var(--surface); border: var(--border-width) solid var(--border); border-radius: var(--radius-lg); }
+.hi { display: grid; grid-template-columns: 110px 70px minmax(0, 1fr) auto; gap: var(--space-3); align-items: baseline; padding: var(--space-2) var(--space-3); border-bottom: var(--border-width) solid var(--border); font-size: var(--text-sm); }
+.hi:last-child { border-bottom: 0; }
+.hi-when { color: var(--fg-subtle); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hi-who { justify-self: start; padding: 0 var(--space-2); border-radius: var(--radius-pill); background: var(--surface-3); color: var(--fg-muted); font-size: var(--text-xs); }
+.who-undo, .who-revert { background: var(--warning-soft); color: var(--warning); }
+.who-restore { background: var(--success-soft); color: var(--success); }
+.who-import, .who-ai { background: var(--info-soft); color: var(--info); }
+.hi-what summary { cursor: pointer; overflow-wrap: anywhere; }
+.hi-what ul { margin: var(--space-1) 0 0; padding-left: 1.2em; color: var(--fg-muted); }
+.backups summary { cursor: pointer; font-weight: var(--weight-medium); }
+.bk { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--space-1); }
+.bk li { display: flex; align-items: center; gap: var(--space-3); font-variant-numeric: tabular-nums; }
+@media (max-width: 700px) { .hi { grid-template-columns: 1fr auto; } .hi-when, .hi-who { grid-column: 1; } }

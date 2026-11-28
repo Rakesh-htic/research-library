@@ -160,6 +160,19 @@ export class MemoryAdapter implements StorageAdapter {
     for (const old of all.slice(0, Math.max(0, all.length - keep))) delete this.s.files[old.id];
     this.save();
   }
+  async listBackups(db: DbRef) {
+    await this.gate('listBackups');
+    return Object.values(this.s.files)
+      .filter(x => x.kind === 'backup' && x.db === db.dbId && !x.trashed)
+      .map(x => ({ day: x.name.replace(/^database-|\.json$/g, ''), fileId: x.id }))
+      .sort((a, b) => b.day.localeCompare(a.day));
+  }
+  async readBackup(fileId: string) {
+    await this.gate('readBackup');
+    const f = this.s.files[fileId];
+    if (!f) throw new StorageError('Backup not found', 'not_found', 404);
+    return JSON.parse(f.text ?? 'null') as unknown;
+  }
   /** Test helper. */
   backupNames(dbId: string): string[] {
     return Object.values(this.s.files)

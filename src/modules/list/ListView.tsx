@@ -78,7 +78,7 @@ export function ListView({ session, view }: { session: DbSession; view: 'list' |
         <h2>No papers yet</h2>
         <p>Add papers in Phase 6 (DOI / title lookup) or import in Phase 8.</p>
         {!readOnly && (
-          <Button variant="primary" onClick={() => apply(makeSamplePapers(), 'Sample papers')}>
+          <Button variant="primary" onClick={() => session.engine.apply(makeSamplePapers(), { by: 'import', label: 'Sample papers' })}>
             Load 50 sample papers
           </Button>
         )}

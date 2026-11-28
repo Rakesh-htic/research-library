@@ -4,6 +4,17 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/); ve
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-11-28
+### Added
+- Phase 5: History view. Every action newest first, read from the whole log in Drive plus unsent changes; readable descriptions (desktop `evText`), who did it (you / undo / redo / revert / restore / import / AI), expandable details, Show older, Refresh. **Revert** any action, also from earlier sessions; Undo brings it back.
+- Trash view: deleted items still gone (latest deletion per item), **Restore**, **Empty trash** (two clicks) writes a `purge` line; the log keeps everything.
+- Daily backups: list (newest 30) and **Restore** a backup as one undoable action.
+### Changed
+- A daily backup now stores the data as it was **before** that day's first save (like the desktop app); empty databases are not backed up.
+### Fixed
+- Editor: reopening a paper that already had text showed an empty source pane (the preview was right). Typing there could overwrite the note. The saved text now loads into the source.
+- "Load 50 sample papers" from the empty list is recorded as an import.
+
 ## [0.5.0] - 2026-11-28
 ### Added
 - Phase 4: My columns view. Create text, number, yes/no, choice, date, link and template (form) columns; one-click suggestions (desktop list: Paper card, Robot, DOF, Loop rate, Experiment, Stability / passivity proof, Env. stiffness range, Control law, Code available); rename, retype, edit choices, reorder (drag or ↑↓), show/hide in the table, filled count, delete with confirm (removes the values too).

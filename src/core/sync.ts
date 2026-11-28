@@ -404,6 +404,18 @@ export class DbSession {
     }
     if (dirty) await this.adapter.writeChunk(this.ref, cur.index, text);
 
+    // daily backup = the data as it was BEFORE today's first save (like the desktop app)
+    const day = today();
+    if (this.local.lastBackupDay !== day) {
+      try {
+        const prev = this.local.base;
+        if (Object.values(prev).some(col => Object.keys(col).length))
+          await this.adapter.writeBackup(this.ref, day, { schema: SNAPSHOT_SCHEMA, version: SNAPSHOT_VERSION, dbId: this.info.dbId, name: this.info.name, created: this.info.created, saved: new Date().toISOString(), lastEventId: this.local.lastEventId, eventCount: this.local.syncedCount, collections: prev }, KEEP_BACKUPS);
+        this.local = { ...this.local, lastBackupDay: day };
+      } catch {
+        /* a failed backup must not block saving; retried next push */
+      }
+    }
     const newBase = replay(clone(this.local.base), events);
     const eventCount = this.local.syncedCount + events.length;
     const snapshot: Snapshot & { log: { chunks: ChunkCount[] } } = {
@@ -425,16 +437,6 @@ export class DbSession {
     this.local = { ...this.local, base: newBase, syncedCount: eventCount, chunks: counts, lastChunkText: text, remoteVersion: version, lastEventId: snapshot.lastEventId };
     await this.store.putDb(this.local);
     await this.store.removeOutbox(this.info.dbId, ids);
-    const day = today();
-    if (this.local.lastBackupDay !== day) {
-      try {
-        await this.adapter.writeBackup(this.ref, day, snapshot, KEEP_BACKUPS);
-        this.local = { ...this.local, lastBackupDay: day };
-        await this.store.putDb(this.local);
-      } catch {
-        /* a failed backup must not block saving; retried next push */
-      }
-    }
     this.hooks.onStats?.(statsOf(newBase));
   }
 
@@ -491,6 +493,39 @@ export class DbSession {
       this.state = { kind: 'saving', pending: this.outbox.length };
     });
     await this.push();
+  }
+
+  /** Every event of this database: the whole log in Drive + changes not pushed yet. */
+  async loadHistory(): Promise<RLEvent[]> {
+    const out: RLEvent[] = [];
+    const seen = new Set<string>();
+    try {
+      for (const ch of await this.adapter.listChunks(this.ref))
+        for (const e of parseLines(await this.adapter.readChunk(this.ref, ch.index)))
+          if (!seen.has(e.id)) {
+            seen.add(e.id);
+            out.push(e);
+          }
+    } catch (e) {
+      if (!(e instanceof StorageError && (e.code === 'offline' || e.code === 'not_found'))) throw e;
+    }
+    for (const e of this.outbox)
+      if (!seen.has(e.id)) {
+        seen.add(e.id);
+        out.push(e);
+      }
+    this.engine.rememberEvents(out);
+    return out;
+  }
+  listBackups() {
+    return this.adapter.listBackups(this.ref);
+  }
+  /** Collections of a daily backup (migrated to this app's format). */
+  async readBackup(fileId: string): Promise<Collections> {
+    const doc = await this.adapter.readBackup(fileId);
+    const m = migrateSnapshot(doc as Record<string, unknown>);
+    if (m.readOnly) throw new Error('This backup was made by a newer app version. Update the app.');
+    return Snapshot.parse(m.doc).collections as Collections;
   }
 
   rename(name: string) {

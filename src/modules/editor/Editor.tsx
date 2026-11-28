@@ -240,7 +240,7 @@ export function Editor({ session }: { session: DbSession }) {
               {ro ? (
                 <pre className="ed-ro">{text}</pre>
               ) : (
-                <MdEditor docKey={key} value={text} onChange={onChange} onView={v => (view.current = v)} label={`${fields.find(f => f.key === field)?.label ?? 'Notes'} (Markdown)`} autoFocus />
+                <MdEditor docKey={key} value={fieldText(session.engine.collections, pid, field)} onChange={onChange} onView={v => (view.current = v)} label={`${fields.find(f => f.key === field)?.label ?? 'Notes'} (Markdown)`} autoFocus />
               )}
             </div>
             <div className="ed-prev" aria-label="Preview">

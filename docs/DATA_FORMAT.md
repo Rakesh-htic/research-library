@@ -22,7 +22,7 @@ My Drive/Research Library/
     history/events-000001.jsonl      append-only event log in chunks (~1 MB / 2000 events per chunk)
     pdfs/{year}_{title}.pdf          PDFs, named by pattern
     trash/                           PDFs removed by delete / undo, until Empty trash
-    backups/database-YYYY-MM-DD.json daily snapshot, newest 30 kept
+    backups/database-YYYY-MM-DD.json daily snapshot of the data BEFORE that day's first save, newest 30 kept
 ```
 - Files are found by `appProperties`, never by name. Renaming in Drive is safe.
   `rl_kind` ∈ `root, appdir, registry, dbfolder, snapshot, history, chunk, pdfs, trash, backups, backup, pdf`; `rl_db` = database id; `rl_index` = chunk number; `rl_schema` on JSON documents.

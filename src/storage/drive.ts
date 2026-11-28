@@ -273,6 +273,14 @@ export class DriveAdapter implements StorageAdapter {
     for (const old of sorted.slice(0, Math.max(0, sorted.length - keep))) await this.req('DELETE', `${API}/files/${old.id}`);
   }
 
+  async listBackups(db: DbRef) {
+    const all = await this.query({ rl_kind: 'backup', rl_db: db.dbId });
+    return all.map(f => ({ day: f.name.replace(/^database-|\.json$/g, ''), fileId: f.id })).sort((a, b) => b.day.localeCompare(a.day));
+  }
+  async readBackup(fileId: string) {
+    return JSON.parse(await this.readText(fileId)) as unknown;
+  }
+
   // ---------- files (PDFs): resumable upload ----------
   async uploadFile(db: DbRef, folder: 'pdfs' | 'trash', name: string, data: Blob, onProgress?: (sent: number, total: number) => void): Promise<FileRef> {
     const parent = await this.sub(db, folder);

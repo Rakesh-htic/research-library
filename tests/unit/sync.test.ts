@@ -185,6 +185,13 @@ describe('sync: failure states', () => {
     expect(() => b.engine.apply([{ op: 'set', col: 'notes', id: 'W1', doc: note('y') }])).toThrow(/Read-only/);
   });
 
+  it('no backup of an empty database', async () => {
+    const { a, drive } = await setup();
+    a.engine.apply([{ op: 'set', col: 'notes', id: 'W1', doc: note('x') }]);
+    await a.flush();
+    expect(drive.backupNames('d1')).toEqual([]);
+  });
+
   it('daily backups keep the newest 30', async () => {
     const drive = new MemoryAdapter();
     await drive.init();
@@ -193,5 +200,29 @@ describe('sync: failure states', () => {
     const names = drive.backupNames('d9');
     expect(names).toHaveLength(30);
     expect(names[0]).toBe('database-2026-01-06.json');
+  });
+});
+
+describe('sync: history, purge, backups', () => {
+  it('loadHistory = whole log in Drive + unsent; purge lines are pushed; backups listed and readable', async () => {
+    const { a, device } = await setup();
+    a.engine.apply([{ op: 'set', col: 'notes', id: 'W1', doc: { text: 'one', updated: '' } }]);
+    await a.flush();
+    // next day: the first save backs up the data as it was before (note 'one' present)
+    (a as unknown as { local: { lastBackupDay: string } }).local.lastBackupDay = '2000-01-01';
+    a.engine.apply([{ op: 'del', col: 'notes', id: 'W1' }], { label: 'del' });
+    const before = await a.loadHistory();
+    expect(before.map(e => e.op)).toEqual(['set', 'del']); // 1 pushed + 1 unsent
+    await a.flush();
+    a.engine.purge([before[1]!.act]);
+    await a.flush();
+    const b = await device();
+    await b.pull({ deep: true });
+    const all = await b.loadHistory();
+    expect(all.map(e => e.op)).toEqual(['set', 'del', 'purge']);
+    const bks = await b.listBackups();
+    expect(bks).toHaveLength(1);
+    const data = await b.readBackup(bks[0]!.fileId);
+    expect(data.notes?.W1).toMatchObject({ text: 'one' });
   });
 });
