@@ -2,8 +2,8 @@
 // Deterministic (seeded), so tests and screenshots are stable.
 import type { Op } from '../../core/engine';
 
-/** Generic auto-tag labels (same list the desktop importer uses). */
-export const AUTO_TAG_NAMES = ['dual-arm', 'teleoperation', 'medical task', 'pHRI', 'industrial contact task', 'platform not named', 'title only', 'manually restored', 'flexible joint/link', 'hydraulic/heavy', 'review'];
+import { AUTO_TAG_NAMES } from '../../importers/research-library-1/autotags';
+export { AUTO_TAG_NAMES };
 
 function rng(seed: number) {
   return () => {

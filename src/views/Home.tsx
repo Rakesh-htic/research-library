@@ -3,7 +3,8 @@ import { useApp } from '../state/app';
 import type { DbEntry } from '../core/schemas';
 import type { StartingPoint } from '../state/library';
 import { dbHref, lastView, navigate } from '../router';
-import { Button, Dialog, Menu, Tip, ago } from '../ui/ui';
+import { Button, Dialog, Menu, ago } from '../ui/ui';
+import { ImportWizard } from '../io/ImportWizard';
 import './home.css';
 
 export const DB_ICONS = ['📚', '🤖', '🦾', '📐', '🧪', '🧠', '⚙️', '📈'];
@@ -18,6 +19,7 @@ export function Home() {
   const [showArchived, setShowArchived] = useState(false);
   const library = useApp(s => s.library);
   const [msg, setMsg] = useState('');
+  const [importOpen, setImportOpen] = useState(false);
 
   const dbs = registry?.databases ?? [];
   const active = dbs.filter(d => !d.archived).sort((a, b) => (b.lastOpened ?? b.created).localeCompare(a.lastOpened ?? a.created));
@@ -80,11 +82,7 @@ export function Home() {
         <div className="home-head">
           <h1>Databases</h1>
           <div className="home-actions">
-            <Tip text="Import arrives in Phase 8">
-              <span>
-                <Button disabled>Import</Button>
-              </span>
-            </Tip>
+            <Button onClick={() => setImportOpen(true)}>Import</Button>
             <Button variant="primary" onClick={() => setNewOpen(true)}>
               + New database
             </Button>
@@ -120,6 +118,7 @@ export function Home() {
       </main>
 
       <NewDatabaseDialog open={newOpen} onOpenChange={setNewOpen} />
+      <ImportWizard open={importOpen} onOpenChange={setImportOpen} />
       {rename && <RenameDialog entry={rename} onClose={() => setRename(null)} />}
       {del && <DeleteDialog entry={del} onClose={() => setDel(null)} />}
     </div>

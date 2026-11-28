@@ -4,6 +4,16 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/); ve
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-11-28
+### Added
+- Phase 8: import / export framework. Canonical `rl-interchange/1` bundle; importer registry (`src/importers/<id>/`) and exporter registry (`src/exporters/<id>/`), one folder per format.
+- Import wizard (Home → Import, Settings → Import into this database): pick files or a folder, auto-detect the format, CSV/TSV column mapping, preview counts, warnings and duplicates, new database or merge (keep mine / take theirs / keep both), apply as one undoable action with PDF upload progress.
+- Importers: desktop library folder (`research-library-1`, incl. PDFs and the old event log as read-only "Imported history"), offline backup (`icl-backup-1`), `rl-interchange` JSON/zip, CSV/TSV, BibTeX, RIS.
+- Exporters: full backup (`.rl.json` or `.rl.zip` with PDFs, optional history), BibTeX, RIS, CSV (all fields + columns + notes), Markdown zip (one file per paper with highlights). Whole database or current filter.
+- History → "Imported history" (read-only).
+### Fixed
+- Duplicate detection by title ignored numbers ("Part 1" = "Part 2"); numbers now count, and papers inside one import only match each other by id / DOI / arXiv / OpenAlex id.
+
 ## [0.8.0] - 2026-11-28
 ### Added
 - Phase 7: PDFs. Ways in: drop anywhere on the window, **+ PDFs** (choose files / import a folder), **+ PDF** on a row.

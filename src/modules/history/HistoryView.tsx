@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Button } from '../../ui/ui';
 import type { ViewProps } from '../types';
 import { actsOf, restoreBackupOps } from './history';
+import { BY, type RLEvent } from '../../core/schemas';
+import type { ImportedEvent } from '../../io/types';
 import { useHistory } from './useHistory';
 import { ActRow } from './ActRow';
 import './history.css';
@@ -65,8 +67,37 @@ export function HistoryView({ session }: ViewProps) {
           Show older
         </Button>
       )}
+      <ImportedHistory session={session} />
       <Backups session={session} />
     </div>
+  );
+}
+
+/** Read-only log brought in by an import (e.g. the desktop app's .history/events.jsonl). */
+function ImportedHistory({ session }: { session: ViewProps['session'] }) {
+  const c = session.engine.collections;
+  const sources = (c.imported?.history?.sources as { app: string; importedAt: string; events: ImportedEvent[] }[] | undefined) ?? [];
+  const [n, setN] = useState(PAGE);
+  if (!sources.length) return null;
+  const events = sources.flatMap((s, si) =>
+    s.events.map((e, i) => ({ ...e, id: `imp${si}-${i}`, by: (BY as readonly string[]).includes(e.by) ? e.by : 'user', docId: e.docId ?? '', before: e.before ?? null, after: e.after ?? null }) as unknown as RLEvent),
+  );
+  const acts = actsOf(events);
+  return (
+    <details className="set-card backups" data-testid="imported-history">
+      <summary>Imported history ({events.length} changes, read-only)</summary>
+      <p className="muted small">The log of the app this data came from. It is kept as a record; it can't be reverted.</p>
+      <ul className="hl">
+        {acts.slice(0, n).map(a => (
+          <ActRow key={a.act} a={a} c={c} />
+        ))}
+      </ul>
+      {acts.length > n && (
+        <Button size="sm" onClick={() => setN(n + PAGE)}>
+          Show older
+        </Button>
+      )}
+    </details>
   );
 }
 

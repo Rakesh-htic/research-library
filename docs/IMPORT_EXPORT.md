@@ -1,72 +1,77 @@
 # Import / export
 
-> Status: **planned** (Phase 8). Each format is one folder; the core never changes to add a format.
+Each format is one folder. The core never changes to add a format.
 
 ## Interchange format `rl-interchange/1`
 ```jsonc
 {
   "schema": "rl-interchange", "version": 1,
   "exportedAt": "ISO", "app": "research-library-web@x.y.z",
-  "database": { "name": "…", "settings": { … } },
-  "collections": { "papers": {…}, "notes": {…}, … },        // canonical, see DATA_FORMAT.md
+  "database": { "name": "…", "settings": { … } },          // settings = settings/db
+  "collections": { "papers": {…}, "notes": {…}, … },        // canonical (DATA_FORMAT.md); no `files`, no `conflicts`
   "files": [ { "pid": "W1", "name": "2025_Title.pdf", "sha256": "…", "size": 123, "ref": "pdfs/2025_Title.pdf" } ],
-  "history": [ … ]                                          // optional
+  "history": [ … ]                                           // optional: events, shown read-only after import
 }
 ```
-- Plain `.json`, or a `.zip` with the JSON plus `pdfs/`.
+- `.rl.json`, or `.rl.zip` = `bundle.json` + `pdfs/<name>.pdf`.
+- Every importer turns its input into this bundle. `src/io/merge.ts` (`planMerge`) turns a bundle into ops for a target database.
 
-## Importer = one folder `src/importers/<id>/`
+## Importer = one folder `src/importers/<id>/index.ts`
 ```ts
 export const importer: Importer = {
-  id: 'bibtex-1',
-  label: 'BibTeX',
-  version: 1,
-  accepts: { extensions: ['.bib'], mime: ['application/x-bibtex', 'text/plain'] },
-  detect(files): number,                                 // confidence 0..1
-  async parse(files, ctx): Promise<InterchangeBundle>,   // ctx: progress, warnings
+  id: 'bibtex-1', label: 'BibTeX (.bib)', version: 1,
+  accepts: { extensions: ['.bib'] },
+  async detect(files) { return 0..1 },                       // files: {path, name, size, blob}
+  async parse(files, ctx) { return { bundle, blobs? } },     // ctx.warn(msg); ctx.mapping (CSV)
 };
 ```
-Register it in `src/importers/index.ts` (one line).
+Register it with **one line** in `src/importers/index.ts`.
 
-The shared wizard does the rest:
-1. Detect the format.
-2. Preview the counts and duplicates.
-3. Choose a new database or merge into an existing one (keep mine / take theirs / keep both).
-4. Apply as **one undoable action** (`by:'import'`).
-
-## Exporter = one folder `src/exporters/<id>/`
+## Exporter = one folder `src/exporters/<id>/index.ts`
 ```ts
 export const exporter: Exporter = {
-  id: 'csv', label: 'CSV', version: 1,
-  scopes: ['database', 'filter'],
-  async run(db, scope, ctx): Promise<Blob | string>,
+  id: 'csv', label: 'CSV', version: 1, scopes: ['database', 'filter'],
+  async run(collections, ctx) { return { filename, blob } },  // ctx: name, pids, withPdfs, withHistory, download(fileId), history()
 };
 ```
+Register it in `src/exporters/index.ts`.
 
-## Planned formats
-| Importer | Source |
-|---|---|
-| `research-library-1` | desktop library folder: `library.json` + `papers/*.pdf` + `.history/events.jsonl` |
-| `icl-backup-1` | offline page backup (`out`, `ptags`, `tdefs`, `notes`, `cdefs`, `cvals`, `added`) |
-| `rl-interchange-1` | our own export (JSON or zip) |
-| `csv-1` | CSV/TSV, with a column-mapping step |
-| `bibtex-1` | BibTeX |
-| `ris-1` | RIS |
+## The wizard (`src/io/ImportWizard.tsx`)
+Opened from **Home → Import**, or **Settings → Import into this database…**.
 
-| Exporter | Output |
+1. **Pick** files or a folder. The format is auto-detected (highest `detect()` wins) and can be changed. CSV/TSV gets a column-mapping step.
+2. **Preview** counts: papers, not required, tags, notes, columns, values, highlights, PDFs, history. It also shows warnings and a duplicates check.
+3. Choose **New database** or **Merge into…**. On conflict: **Keep mine** / **Take theirs** / **Keep both** (keep both appends notes and text values, and fills empty fields).
+4. **Apply** as **one undoable action** (`by:'import'`). PDFs are uploaded first, with progress, and recorded in the same action.
+
+## Merge rules (`planMerge`)
+- **Papers.** The same paper means the same pid, DOI, arXiv id or OpenAlex id. Same normalised title counts too, but only against papers already in the database; papers inside one import never merge by title. Numbers count in titles.
+- **Tags** match by name. Paper tags are always unioned.
+- **Columns** match by name, and template labels by label. Choice options are unioned. Values follow the conflict policy.
+- **Auto tags** match by name; incoming indices are remapped.
+- **Highlights** are added. Other module collections: missing docs are added.
+- **PDFs** are uploaded only for papers without a PDF, and only if the same file (sha256) is not already there.
+- **Imported history** goes to `imported/history` (read-only; shown in History → *Imported history*).
+
+## Formats
+| Importer | Reads | Notes |
+|---|---|---|
+| `research-library-1` | desktop library folder | `library.json` (`papers` + `added`), `papers/*.pdf`, `.history/events.jsonl`. Auto-tag indices use the static list in `autotags.ts`. Pick the **whole folder**. |
+| `icl-backup-1` | offline page backup | `out, ptags, tdefs, notes, cdefs, cvals, added`. It has no built-in rows: merge into a database that has them. |
+| `rl-interchange-1` | our export | JSON or zip. Refuses newer versions. |
+| `csv-1` | CSV / TSV | Mapping step. Our CSV export maps back automatically (`Paper ID`, `Template › Label`, …). |
+| `bibtex-1` | BibTeX | Article / inproceedings / thesis / misc; `eprint` (arXiv), `keywords` → tags, `rlid` → id. |
+| `ris-1` | RIS | `TY TI AU DA/PY JO/T2 DO UR AB KW`, `ID rl:<pid>` → id. |
+
+| Exporter | Writes |
 |---|---|
-| `rl-interchange` | full backup, optional zip with PDFs |
+| `rl-interchange` | full backup (`.rl.json`), or `.rl.zip` with PDFs; optional history |
 | `bibtex` | whole database or current filter |
-| `csv` | all fields + my columns (`Template › Label` flattened), notes as Markdown |
-| `markdown` | one file per paper, zipped |
-| `tsv-clipboard` | shown rows |
+| `ris` | whole database or current filter |
+| `csv` | all fields + my columns (`Template › Label`) + notes as Markdown |
+| `markdown` | one `.md` per paper (metadata, abstract, notes, columns, highlights), zipped with an index |
+| TSV to clipboard | List → *Copy shown rows* |
 
-## Desktop mapping (`research-library-1`)
-- `papers/{pid}.row` + `added/{pid}` → `papers/{pid}`. `origin` is `seed` for base rows and `lookup` / `manual` / `pdf` for added ones.
-- `row` = `[pid, date, title, venue, kind, ref, link, autoTagIdx[]]`. Auto-tag indices map to names from a static table in the importer.
-- `files/{pid}.path` (`papers/…pdf`) → upload to `pdfs/`, giving `{driveId, path}`.
-- `.history/events.jsonl` → read-only "Imported history".
-
-## Tests (required for every format)
-- Use synthetic fixtures in `tests/fixtures/<id>/`.
-- Include a **round-trip** test: export → import gives identical data.
+## Tests
+- `tests/unit/io.test.ts`: every importer and exporter, with **round trips** (export → import gives the same data), merge policies and dedupe. Synthetic data only.
+- `tests/unit/real-import.test.ts`: local check on a real desktop folder, `RL_REAL_FOLDER=…` only; prints counts, never commits data.

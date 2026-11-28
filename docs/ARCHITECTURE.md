@@ -46,8 +46,9 @@ src/
   modules/history/     History (Revert, backups) + Trash (Restore, Empty); history.ts = desktop acts/trash/restore/evText ✅
   modules/add_paper/   lookup.ts (parse, OpenAlex/Crossref/DataCite, sim, dupOf, candidateToPaper), panel, abstracts ✅
   modules/pdf/         inspect (pdfinfo port), match, naming, files (attach/rename/trash), ingest + log, cache (LRU), annotations, viewer/ ✅
-  importers/<id>/      one folder per import format                                     ⏳
-  exporters/<id>/      one folder per export format                                     ⏳
+  io/                  types (bundle, Importer, Exporter), merge.ts (planMerge), formats/ (csv, bibtex, ris, paper), ImportWizard, ExportSection ✅
+  importers/<id>/      research-library-1, icl-backup-1, rl-interchange-1, csv-1, bibtex-1, ris-1 ✅
+  exporters/<id>/      rl-interchange, bibtex, ris, csv, markdown ✅
 tests/unit/            Vitest
 tests/fixtures/        synthetic data only
 e2e/                   Playwright, against `vite preview`

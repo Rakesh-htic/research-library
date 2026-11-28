@@ -55,6 +55,7 @@ Document id = paper id (`pid`) unless stated otherwise. Ids are kept from the de
 | `files/{pid}` | `{driveId, path:'pdfs/<name>.pdf', sha256, size, orig, added, title}`; Drive file has appProperties `rl_kind:'pdf', rl_db` |
 | `annotations/{annId}` | `{pid, page, rects:[[x,y,w,h] 0..1], quote, color, comment, created, updated}` |
 | `autotagdefs/{idx}` | `{name}`: labels for `papers.autoTags` |
+| `imported/history` | `{sources:[{app, importedAt, events:[…]}]}`: read-only log brought in by an import |
 | `conflicts/{id}` | `{col, docId, path[], local, remote, t}`: a text field changed on two devices; local kept, remote saved here for review |
 | `settings/db` | per-database settings: `{rowsPerPage, pdfPattern}` (more keys added by later phases) |
 

@@ -183,7 +183,7 @@ const words = (s: string) =>
     .replace(/[^a-z0-9]+/g, ' ')
     .trim()
     .split(' ')
-    .filter(w => w.length > 2);
+    .filter(w => w.length > 2 || /^\d+$/.test(w)); // numbers count: "Part 1" ≠ "Part 2"
 /** Title similarity: word-set overlap / max size (desktop sim). */
 export function sim(a: string, b: string): number {
   const A = new Set(words(a));

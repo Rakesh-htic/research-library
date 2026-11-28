@@ -11,12 +11,12 @@ export const Button = forwardRef<HTMLButtonElement, BtnProps>(function Button({ 
   return <button ref={ref} type={type} className={`btn btn-${variant} btn-${size} ${className}`} {...rest} />;
 });
 
-export function Dialog(props: { open: boolean; onOpenChange: (o: boolean) => void; title: string; description?: string; children: ReactNode; footer?: ReactNode }) {
+export function Dialog(props: { open: boolean; onOpenChange: (o: boolean) => void; title: string; description?: string; children: ReactNode; footer?: ReactNode; wide?: boolean }) {
   return (
     <RDialog.Root open={props.open} onOpenChange={props.onOpenChange}>
       <RDialog.Portal>
         <RDialog.Overlay className="dlg-overlay" />
-        <RDialog.Content className="dlg" aria-describedby={props.description ? undefined : undefined}>
+        <RDialog.Content className={`dlg${props.wide ? ' dlg-wide' : ''}`} aria-describedby={props.description ? undefined : undefined}>
           <RDialog.Title className="dlg-title">{props.title}</RDialog.Title>
           {props.description ? <RDialog.Description className="dlg-desc">{props.description}</RDialog.Description> : <RDialog.Description className="sr-only">{props.title}</RDialog.Description>}
           <div className="dlg-body">{props.children}</div>

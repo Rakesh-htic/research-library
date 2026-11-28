@@ -20,7 +20,7 @@ export function evTitle(e: DocEvent, c: Collections): string {
 
 export function evText(e: DocEvent | FileEvent, c: Collections): string {
   if (e.op === 'file')
-    return ({ upload: 'Uploaded PDF', move: 'Moved/renamed file', rename: 'Renamed file', trash: 'Moved file to trash' }[e.kind] ?? 'File') + ': ' + base(e.to || e.from);
+    return ({ upload: 'Uploaded PDF', copy: 'Copied PDF into library', move: 'Moved/renamed file', rename: 'Renamed file', trash: 'Moved file to trash' }[e.kind as string] ?? 'File') + ': ' + base(e.to || e.from);
   const t = '“' + short(evTitle(e, c)) + '”';
   const isNew = e.before == null;
   const gone = e.after == null;
