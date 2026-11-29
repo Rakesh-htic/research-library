@@ -12,7 +12,11 @@ export class MemoryAdapter implements StorageAdapter {
   /** Count of calls per method, for tests. */
   calls: Record<string, number> = {};
 
-  constructor(private persistKey?: string) {
+  /** e2e: like Drive, every call needs a token from this source (expired → 'auth'). */
+  constructor(
+    private persistKey?: string,
+    private tokens?: { token(): Promise<string>; refresh(): Promise<string | null> },
+  ) {
     if (persistKey) {
       try {
         const raw = localStorage.getItem(persistKey);
@@ -36,6 +40,11 @@ export class MemoryAdapter implements StorageAdapter {
     await Promise.resolve();
     // the e2e fake Drive (persisted) follows the browser's online state, like the real one
     if (this.offline || (this.persistKey && typeof navigator !== 'undefined' && navigator.onLine === false)) throw new StorageError('Offline', 'offline');
+    if (this.tokens)
+      await this.tokens.token().catch(async () => {
+        await this.tokens!.refresh();
+        throw new StorageError('Session expired: sign in again', 'auth', 401);
+      });
   }
   private add(f: Omit<FakeFile, 'id' | 'version' | 'trashed'>): FakeFile {
     const id = 'mem' + ++this.s.seq;

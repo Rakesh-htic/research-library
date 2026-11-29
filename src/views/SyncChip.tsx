@@ -30,9 +30,9 @@ export function SyncChip({ session }: { session: DbSession }) {
       action = { label: 'Retry', run: () => void session.flush() };
       break;
     case 'auth':
-      text = `Signed out${waiting}`;
+      text = `Sync paused${waiting}`;
       tone = 'warn';
-      action = { label: 'Sign in', run: () => void reauth() };
+      action = { label: 'Resume', run: () => void reauth() };
       break;
     case 'error':
       text = `Error${waiting}`;

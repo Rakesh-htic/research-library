@@ -1,6 +1,7 @@
 // Google Identity Services, token model. The access token lives in memory only.
-// Silent refresh: prompt '' + login_hint (last email). If that fails, the UI shows a
-// non-blocking "Session expired" banner; unsaved changes stay safe in IndexedDB.
+// A token lasts 1 hour. The token model can only renew through a (briefly flashing) Google window,
+// so background sync NEVER renews by itself: it pauses quietly ("Sync paused · Resume") and edits
+// wait in IndexedDB. The window opens only on a user click (sign in / Resume).
 import { GOOGLE_CLIENT_ID, GOOGLE_SCOPES } from '../config';
 import type { TokenSource } from '../storage/drive';
 
@@ -75,7 +76,6 @@ export class GoogleAuth implements AuthProvider {
   private client: TokenClient | null = null;
   private pending: { resolve: (t: string) => void; reject: (e: Error) => void } | null = null;
   private expiredFns: (() => void)[] = [];
-  private refreshing: Promise<string | null> | null = null;
   /** True after a token came back without drive.file: ask with prompt 'consent' next time. */
   driveMissing = false;
 
@@ -159,19 +159,11 @@ export class GoogleAuth implements AuthProvider {
     return t;
   }
 
+  /** Background (sync, 401): never opens the Google window. Marks the session paused; Resume renews on a click. */
   refresh(): Promise<string | null> {
-    if (!this.refreshing) {
-      this.refreshing = this.requestToken('', 15000)
-        .catch(() => {
-          this.accessToken = null;
-          this.expiredFns.forEach(f => f());
-          return null;
-        })
-        .finally(() => {
-          this.refreshing = null;
-        });
-    }
-    return this.refreshing;
+    this.accessToken = null;
+    this.expiredFns.forEach(f => f());
+    return Promise.resolve(null);
   }
 
   scopeMissing() {

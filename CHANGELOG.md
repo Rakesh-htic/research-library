@@ -4,6 +4,10 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/); ve
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-11-29
+### Fixed
+- The small Google sign-in window no longer flashes up by itself during background sync. When the 1-hour Google pass runs out, sync pauses quietly: **Sync paused · Resume** (chip + a calm info bar). Edits wait on this device; one click on Resume renews and pushes them.
+
 ## [1.2.0] - 2026-11-29
 ### Added
 - **Delete papers:** 🗑 on each row, or tick rows → **Delete selected**. An Undo pop-up appears; deleted papers stay in **Trash** (Restore) for 30 days.

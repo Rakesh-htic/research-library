@@ -44,6 +44,8 @@ In newer consoles this is **Google Auth Platform**; in older ones it is **APIs &
    **Update** → **Save**.
 6. **Audience → Test users** → **Add users** → your Gmail → **Save**.
 
+> **The 1-hour pass:** Google's browser sign-in gives a pass that lasts 1 hour, and renewing it needs a small Google window. The app never opens that window by itself: after an hour, sync pauses quietly (*Sync paused · Resume*), your edits wait on this device, and one click on **Resume** renews it.
+>
 > Testing mode note: Google may ask you to sign in again after about 7 days. That is normal for apps in Testing mode. Your data stays safe in the browser and in Drive.
 
 ## 4. Create the OAuth Client ID

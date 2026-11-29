@@ -86,3 +86,19 @@ test('conflict review: link under the sync chip, keep both', async ({ page }) =>
   await expect(page.getByTestId('shown-count')).toHaveText('1 shown');
   expect(title).toBeTruthy();
 });
+
+test('sign-in hour runs out: sync pauses quietly (no window), edits wait, Resume pushes them', async ({ page }) => {
+  await openSample(page);
+  await page.evaluate(() => {
+    (window as unknown as { RLAPI: { auth: { expired: boolean } } }).RLAPI.auth.expired = true;
+  });
+  await page.locator('tbody tr').first().getByRole('button', { name: /^Delete: / }).click();
+  await expect(page.getByTestId('sync')).toHaveAttribute('data-state', 'auth', { timeout: 10_000 });
+  await expect(page.getByTestId('sync')).toContainText('Sync paused, 1 change waiting');
+  await expect(page.getByTestId('sync-paused')).toContainText('Your changes are kept on this device');
+  await page.getByRole('button', { name: 'Resume sync' }).click();
+  await expect(page.getByTestId('sync-paused')).toHaveCount(0);
+  await expect(page.getByTestId('sync')).toHaveAttribute('data-state', 'saved', { timeout: 15_000 });
+  await page.reload();
+  await expect(stat(page, 'in the list')).toHaveText('49');
+});

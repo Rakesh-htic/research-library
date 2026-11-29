@@ -39,7 +39,7 @@ export const useApp = create<AppState>((set, get) => {
   auth.onExpired(() => set({ sessionExpired: true }));
 
   async function startLibrary(profile: Profile) {
-    adapter = FAKE_BACKEND ? new MemoryAdapter(FAKE_DRIVE_KEY) : new DriveAdapter(auth);
+    adapter = FAKE_BACKEND ? new MemoryAdapter(FAKE_DRIVE_KEY, auth) : new DriveAdapter(auth);
     const library = new Library(adapter, new DexieStore(profile.email || 'default'));
     library.subscribe(() => set({ registry: library.registry }));
     set({ library, registry: library.registry, libError: '' });

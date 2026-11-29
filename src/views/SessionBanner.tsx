@@ -12,7 +12,7 @@ const sub = (f: () => void) => {
 };
 export const useOnline = () => useSyncExternalStore(sub, () => navigator.onLine);
 
-/** Non-blocking: unsaved changes stay in IndexedDB until you sign in again. */
+/** Non-blocking: unsaved changes stay in IndexedDB until you resume sync (one click). */
 export function SessionBanner() {
   const expired = useApp(s => s.sessionExpired);
   const reauth = useApp(s => s.reauth);
@@ -27,10 +27,10 @@ export function SessionBanner() {
         </div>
       )}
       {expired && (
-        <div className="banner banner-warn" role="alert">
-          <span>Sign in again to keep saving to Google Drive. Your changes are safe on this device.</span>
+        <div className="banner banner-info" role="status" data-testid="sync-paused">
+          <span>Sync paused (Google sign-in lasts 1 hour). Your changes are kept on this device.</span>
           <Button size="sm" variant="secondary" onClick={() => void reauth()}>
-            Sign in again
+            Resume sync
           </Button>
         </div>
       )}
