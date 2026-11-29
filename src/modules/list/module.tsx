@@ -1,4 +1,4 @@
-// List module: List + Not required views, row badge, rows-per-page setting, pinned filter groups.
+// List module: List view, rows-per-page setting, pinned filter groups; turns old Not required ticks into a tag.
 import { Button } from '../../ui/ui';
 import { headerStats } from '../../core/stats';
 import type { ModuleDef, ViewProps } from '../types';
@@ -6,6 +6,8 @@ import { ListView } from './ListView';
 import { dbSettings, setSettingOps } from './ops';
 import { makeSamplePapers } from '../sample/sample';
 import { PinSettings } from './FilterBar';
+import { excludedToTagOps } from '../../core/notRequired';
+import { shortId } from '../../core/ids';
 
 function ListSettings({ session }: ViewProps) {
   const c = session.engine.collections;
@@ -36,9 +38,13 @@ export const listModule: ModuleDef = {
   id: 'list',
   collections: ['papers', 'excluded', 'settings'],
   views: [
-    { id: 'list', label: 'List', order: 10, component: ({ session }) => <ListView session={session} view="list" />, count: c => headerStats(c).inList },
-    { id: 'out', label: 'Not required', order: 20, component: ({ session }) => <ListView session={session} view="out" />, count: c => headerStats(c).notRequired },
+    { id: 'list', label: 'List', order: 10, component: ({ session, dbId }) => <ListView session={session} dbId={dbId} />, count: c => headerStats(c).inList },
   ],
+  // saved "Not required" ticks become the tag "Not required" (one undoable action)
+  onOpen: session => {
+    const ops = excludedToTagOps(session.engine.collections, () => shortId('t'));
+    if (ops.length) session.engine.apply(ops, { by: 'import', label: 'Not required → tag' });
+  },
   settingsSections: [
     { id: 'list', order: 10, component: ListSettings },
     { id: 'list-filters', order: 11, component: PinSettings },

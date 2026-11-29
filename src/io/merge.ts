@@ -1,6 +1,7 @@
 // Apply a bundle to a database (new = empty target, or merge). Builds ops only.
 // Dedupe papers by pid, DOI, arXiv, OpenAlex id or normalised title. Tags / columns / template labels
 // are matched by name. Conflicts: keep mine | take theirs | keep both (notes and text appended).
+import { excludedToTag } from '../core/notRequired';
 import type { Op } from '../core/engine';
 import type { Collections, Doc } from '../core/schemas';
 import { shortId } from '../core/ids';
@@ -31,7 +32,7 @@ const SEP = '\n\n---\n\n';
 export function planMerge(target: Collections, b: InterchangeBundle, policy: Policy = 'mine'): MergePlan {
   const ops: Op[] = [];
   const st: MergePlan['stats'] = { papersNew: 0, papersMatched: 0, tags: 0, notes: 0, columns: 0, colvals: 0, excluded: 0, annotations: 0, pdfs: 0, pdfsSkipped: 0, history: 0 };
-  const inc = b.collections;
+  const inc = excludedToTag(b.collections); // old "Not required" ticks arrive as that tag
   const T = (col: string) => target[col] ?? {};
 
   // ---------- auto tag names → target indices ----------
@@ -106,17 +107,6 @@ export function planMerge(target: Collections, b: InterchangeBundle, policy: Pol
     tagsOut[tp] = cur;
   }
   for (const [pid, tags] of Object.entries(tagsOut)) if (!same(tags, T('papertags')[pid]?.tags)) ops.push({ op: 'set', col: 'papertags', id: pid, doc: { ...(T('papertags')[pid] ?? {}), tags } });
-
-  // ---------- excluded ----------
-  for (const [pid, d] of Object.entries(inc.excluded ?? {})) {
-    const tp = P(pid);
-    if (T('excluded')[tp]) continue;
-    const isNew = !T('papers')[tp];
-    if (isNew || policy !== 'mine') {
-      ops.push({ op: 'set', col: 'excluded', id: tp, doc: d });
-      st.excluded++;
-    }
-  }
 
   // ---------- notes ----------
   for (const [pid, d] of Object.entries(inc.notes ?? {})) {

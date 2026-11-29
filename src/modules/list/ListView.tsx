@@ -5,11 +5,11 @@ import { colDefs, colVal, isAdded, noteText, paperLink, paperRef, tagDefs, type 
 import { buildIndex } from './searchIndex';
 import { filterPapers, sortPapers } from './filters';
 import { FilterBar, filterGroups } from './FilterBar';
-import { addTagOps, dbSettings, deleteForGoodOps, tickOps, untickOps } from './ops';
+import { addTagOps, dbSettings, deletePapersOps } from './ops';
 import { buildTsv } from './tsv';
 import { useList } from './store';
 import { TagCell } from './TagCell';
-import { allModules } from '../registry';
+import { allModules, moduleListButtons } from '../registry';
 import { Button } from '../../ui/ui';
 import { makeSamplePapers } from '../sample/sample';
 import { RichText } from '../../rich/RichText';
@@ -21,14 +21,16 @@ import { newChoiceOps, setValOps } from '../columns/ops';
 import '../columns/columns.css';
 import './list.css';
 
-export function ListView({ session, view }: { session: DbSession; view: 'list' | 'out' }) {
+export function ListView({ session, dbId }: { session: DbSession; dbId: string }) {
+  const view = 'list';
   const c = session.engine.collections;
   const rev = session.rev;
   const readOnly = session.engine.readOnly;
   const { q, filters: f, sort, page, setFilters, sortBy, setPage, setShown } = useList();
   const [msg, setMsg] = useState('');
   const [bulkTag, setBulkTag] = useState('');
-  const [arm, setArm] = useState<string | null>(null);
+  const [sel, setSel] = useState<Set<string>>(new Set());
+  const [canUndo, setCanUndo] = useState(false);
 
   const mods = allModules();
   const extraSearch = useMemo(() => mods.flatMap(m => m.searchFields ?? []), [mods]);
@@ -54,9 +56,28 @@ export function ListView({ session, view }: { session: DbSession; view: 'list' |
   const cols = colDefs(c).filter(d => !d.hidden);
   const tags = tagDefs(c);
 
-  const flash = (t: string) => {
+  const flash = (t: string, undoable = false) => {
     setMsg(t);
-    window.setTimeout(() => setMsg(m => (m === t ? '' : m)), 4000);
+    setCanUndo(undoable);
+    window.setTimeout(() => setMsg(m => (m === t ? '' : m)), undoable ? 8000 : 4000);
+  };
+  // selection: only papers that still exist and are shown
+  const shownIds = useMemo(() => new Set(shown.map(i => i.p.id)), [shown]);
+  const picked = [...sel].filter(id => shownIds.has(id));
+  const pageIds = rows.map(r => r.p.id);
+  const allOnPage = pageIds.length > 0 && pageIds.every(id => sel.has(id));
+  const pick = (ids: string[], on: boolean) =>
+    setSel(s => {
+      const n = new Set(s);
+      ids.forEach(id => (on ? n.add(id) : n.delete(id)));
+      return n;
+    });
+  const del = (ids: string[]) => {
+    if (!ids.length) return;
+    const t = ids.length === 1 ? `“${c.papers?.[ids[0]!]?.title ?? ''}”` : `${ids.length} papers`;
+    apply(deletePapersOps(c, ids), ids.length === 1 ? 'Delete paper' : `Delete ${ids.length} papers`);
+    pick(ids, false);
+    flash(`Deleted ${t.length > 60 ? t.slice(0, 58) + '…”' : t}. In Trash for 30 days.`, true);
   };
   const apply = (ops: Parameters<typeof session.engine.apply>[0], label?: string) => {
     if (!ops.length) return;
@@ -102,15 +123,23 @@ export function ListView({ session, view }: { session: DbSession; view: 'list' |
         >
           Copy shown rows (TSV)
         </Button>
-        {!readOnly && view === 'list' && (
-          <Button size="sm" disabled={!rows.length} onClick={() => (apply(tickOps(c, rows.map(r => r.p.id)), 'Tick page'), flash(`${rows.length} moved to Not required.`))}>
-            Tick all on this page
-          </Button>
+        {moduleListButtons().map(b => (
+          <span key={b.id}>{b.render({ session, dbId })}</span>
+        ))}
+        {!readOnly && picked.length > 0 && (
+          <>
+            <Button size="sm" variant="danger" onClick={() => del(picked)}>
+              Delete selected ({picked.length})
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => setSel(new Set())}>
+              Clear selection
+            </Button>
+          </>
         )}
         {!readOnly && tags.length > 0 && (
           <span className="bulk-tag">
             <select className="select fsel" aria-label="Tag to add to this page" value={bulkTag} onChange={e => setBulkTag(e.target.value)}>
-              <option value="">Tag this page…</option>
+              <option value="">{picked.length ? 'Tag selected…' : 'Tag this page…'}</option>
               {tags.map(t => (
                 <option key={t.id} value={t.id}>
                   {t.name}
@@ -122,16 +151,22 @@ export function ListView({ session, view }: { session: DbSession; view: 'list' |
               disabled={!bulkTag}
               onClick={() => {
                 const t = tags.find(x => x.id === bulkTag);
-                apply(addTagOps(c, rows.map(r => r.p.id), bulkTag), `Tag page “${t?.name}”`);
-                flash(`Added “${t?.name}” to ${rows.length} papers.`);
+                const ids = picked.length ? picked : rows.map(r => r.p.id);
+                apply(addTagOps(c, ids, bulkTag), `Tag ${picked.length ? 'selected' : 'page'} “${t?.name}”`);
+                flash(`Added “${t?.name}” to ${ids.length} papers.`);
               }}
             >
-              Add to all shown
+              {picked.length ? `Add to selected (${picked.length})` : 'Add to all shown'}
             </Button>
           </span>
         )}
         <span className="note" role="status">
           {msg}
+          {msg && canUndo && (
+            <button type="button" className="linkbtn undo-btn" onClick={() => (session.engine.undo(), setMsg(''))}>
+              Undo
+            </button>
+          )}
         </span>
       </section>
 
@@ -139,8 +174,8 @@ export function ListView({ session, view }: { session: DbSession; view: 'list' |
         <table className="ptable">
           <thead>
             <tr>
-              <th className="c-tick" title="Tick = not required">
-                {view === 'out' ? 'Back' : 'Not req.'}
+              <th className="c-tick">
+                <input type="checkbox" aria-label="Select all on this page" checked={allOnPage} disabled={!pageIds.length} onChange={e => pick(pageIds, e.target.checked)} />
               </th>
               <th className="c-n">#</th>
               {sortTh('date', 'Date')}
@@ -165,15 +200,15 @@ export function ListView({ session, view }: { session: DbSession; view: 'list' |
                   cols,
                   readOnly,
                   badges: badges.map(b => <span key={b.id}>{b.render(r.p, { session, view })}</span>),
-                  arm,
-                  setArm,
-                  onTick: checked => apply(checked ? tickOps(c, [r.p.id]) : untickOps(c, [r.p.id])),
+                  selected: sel.has(r.p.id),
+                  onSelect: on => pick([r.p.id], on),
+                  onDelete: () => del([r.p.id]),
                 })
               ))
             ) : (
               <tr>
                 <td colSpan={8 + cols.length} className="empty">
-                  {view === 'out' ? 'Nothing ticked yet. Tick papers in the List and they appear here.' : 'No papers match. Clear the search or turn a chip back on.'}
+                  No papers match. Clear the search or turn a filter off.
                 </td>
               </tr>
             )}
@@ -211,22 +246,27 @@ export function ListView({ session, view }: { session: DbSession; view: 'list' |
     p: Paper;
     n: number;
     session: DbSession;
-    view: 'list' | 'out';
+    view: string;
     cols: ColDef[];
     readOnly: boolean;
     badges: ReactNode[];
-    arm: string | null;
-    setArm: (s: string | null) => void;
-    onTick: (checked: boolean) => void;
+    selected: boolean;
+    onSelect: (on: boolean) => void;
+    onDelete: () => void;
   }) {
     const { p } = props;
     const link = paperLink(p);
     const note = noteText(c, p.id);
     const added = isAdded(p);
     return (
-      <tr key={p.id} className={props.view === 'out' ? 'is-out' : ''}>
+      <tr key={p.id} className={props.selected ? 'is-sel' : ''}>
         <td className="c-tick">
-          <input type="checkbox" aria-label={`Not required: ${p.title}`} checked={props.view === 'out'} disabled={props.readOnly} onChange={e => props.onTick(e.target.checked)} />
+          <input type="checkbox" aria-label={`Select: ${p.title}`} checked={props.selected} onChange={e => props.onSelect(e.target.checked)} />
+          {!props.readOnly && (
+            <button type="button" className="row-del" aria-label={`Delete: ${p.title}`} title="Delete (Undo brings it back; Trash keeps it 30 days)" onClick={props.onDelete}>
+              🗑
+            </button>
+          )}
         </td>
         <td className="c-n">{props.n}</td>
         <td className="c-date">{p.date}</td>
@@ -246,23 +286,6 @@ export function ListView({ session, view }: { session: DbSession; view: 'list' |
               </span>
             )}
             {props.badges}
-            {props.view === 'out' && added && !props.readOnly && (
-              <button
-                type="button"
-                className="linkbtn danger"
-                onClick={() => {
-                  if (props.arm !== p.id) {
-                    props.setArm(p.id);
-                    window.setTimeout(() => props.setArm(null), 4000);
-                    return;
-                  }
-                  props.setArm(null);
-                  apply(deleteForGoodOps(c, p.id), 'Delete for good');
-                }}
-              >
-                {props.arm === p.id ? 'Click again to delete for good' : 'Delete for good'}
-              </button>
-            )}
           </div>
         </td>
         <td className="c-venue">{p.venue || '—'}</td>

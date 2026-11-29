@@ -8,9 +8,9 @@ Research-paper databases in your browser. Sign in with Google; all data and PDFs
 1. **Sign in with Google.** On the consent screen, tick *Google Drive* (the app sees **only the files it creates**).
 2. **Home:** your databases. Use **+ New database** (empty, tags + columns from another, or a full copy), or **Import** (desktop library folder, backup, CSV / BibTeX / RIS).
 3. **In a database:**
-   - **List** / **Not required**: search (advanced syntax: press **?** next to the search box), filters, sort, tick, tags, bulk actions.
+   - **List:** search (advanced syntax: press **?** next to the search box), filters (**Filter ▾**, pin what you use), sort, tags, select rows, 🗑 delete (Undo; Trash keeps it 30 days).
    - **Notes:** Markdown + LaTeX + `{red|colour}` / `==highlight==` / `++underline++`. Click a cell or **+ Write**.
-   - **My columns:** any type, including templates (forms). One-click suggestions.
+   - **Tags ▾ / Columns ▾** above the table: manage tags; columns of any type, including templates (forms). One-click suggestions.
    - **+ Add paper** by DOI, arXiv ID or link, OpenAlex id, or title. Abstracts are fetched too.
    - **PDFs:** drop them anywhere, use **+ PDFs**, or **+ PDF** on a row. They are matched, uploaded to Drive, and open in the viewer with highlights.
    - **History** (Revert anything), **Trash** (Restore), **Settings** (export, theme, PDF names, cache…).

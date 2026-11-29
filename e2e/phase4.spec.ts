@@ -9,7 +9,17 @@ async function openSample(page: Page) {
   await page.getByRole('button', { name: 'Load 50 sample papers' }).click();
   await expect(page.getByTestId('shown-count')).toHaveText('50 shown');
 }
-const goto = (page: Page, view: RegExp) => page.locator('.side-nav').getByRole('link', { name: view }).click();
+// My columns is a floating panel above the table ("Columns ▾"); "List" closes it
+async function goto(page: Page, view: RegExp) {
+  const panel = page.locator('.pop-wide');
+  if (String(view).includes('columns')) {
+    if (!(await panel.count())) await page.getByRole('button', { name: /^Columns \(/ }).click();
+    await expect(panel).toBeVisible();
+  } else {
+    await page.keyboard.press('Escape');
+    await expect(panel).toHaveCount(0);
+  }
+}
 const firstRow = (page: Page) => page.locator('tbody tr').first();
 
 test('create columns of every type; one-click suggestions; manage', async ({ page }) => {
@@ -124,6 +134,7 @@ test('template labels in My columns: rename, retype, reorder, delete with values
   // undo brings the label back
   await page.locator('body').click({ position: { x: 5, y: 5 } });
   await page.keyboard.press('Control+z');
+  await goto(page, /^My columns/);
   await expect(page.getByLabel('Rename label Loop rate (Hz)')).toBeVisible();
 });
 

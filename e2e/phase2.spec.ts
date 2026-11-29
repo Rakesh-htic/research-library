@@ -41,21 +41,32 @@ test('search, advanced syntax, filters', async ({ page }) => {
   await expect(page.getByText('col:"Robot"=UR5e')).toBeVisible();
 });
 
-test('tick → Not required → back, and undo', async ({ page }) => {
+test('delete: 🗑 on a row → Undo pop-up; select several → Delete selected; Trash → Restore', async ({ page }) => {
   await openSample(page);
   const first = page.locator('tbody tr').first();
   const title = await first.locator('.c-title a').innerText();
-  await first.getByRole('checkbox').click();
-  await expect(stat(page, 'not required')).toHaveText('1');
-  await expect(page.getByTestId('shown-count')).toHaveText('49 shown');
-  await page.waitForTimeout(700); // separate undo step (writes within 600 ms are grouped)
-  await page.getByRole('link', { name: /^Not required/ }).click();
-  await expect(page.locator('tbody tr')).toHaveCount(1);
-  await expect(page.locator('tbody tr .c-title')).toContainText(title);
-  await page.locator('tbody tr').getByRole('checkbox').click();
-  await expect(stat(page, 'not required')).toHaveText('0');
-  await page.keyboard.press('Control+z');
-  await expect(stat(page, 'not required')).toHaveText('1');
+  await first.getByRole('button', { name: `Delete: ${title}` }).click();
+  await expect(stat(page, 'in the list')).toHaveText('49');
+  await expect(page.locator('tbody .c-title a', { hasText: title })).toHaveCount(0);
+  await page.locator('.undo-btn').click();
+  await expect(stat(page, 'in the list')).toHaveText('50');
+  await page.waitForTimeout(700); // separate undo step
+  // select two rows → Delete selected
+  await page.locator('tbody tr').nth(0).getByRole('checkbox').check();
+  await page.locator('tbody tr').nth(1).getByRole('checkbox').check();
+  await page.getByRole('button', { name: 'Delete selected (2)' }).click();
+  await expect(stat(page, 'in the list')).toHaveText('48');
+  await expect(page.getByText('In Trash for 30 days.')).toBeVisible();
+  // select all on the page, then clear
+  await page.getByLabel('Select all on this page').check();
+  await expect(page.getByRole('button', { name: 'Delete selected (48)' })).toBeVisible();
+  await page.getByRole('button', { name: 'Clear selection' }).click();
+  await expect(page.getByRole('button', { name: /^Delete selected/ })).toHaveCount(0);
+  // Trash → Restore
+  await page.locator('.side-nav').getByRole('link', { name: /^Trash/ }).click();
+  await expect(page.getByText('Cleared automatically after 30 days.', { exact: false })).toBeVisible();
+  await page.getByTestId('trash').getByRole('button', { name: 'Restore' }).first().click();
+  await expect(stat(page, 'in the list')).toHaveText('50');
 });
 
 test('tags: add, filter, bulk, rename, delete', async ({ page }) => {
@@ -74,8 +85,8 @@ test('tags: add, filter, bulk, rename, delete', async ({ page }) => {
   await page.getByLabel('Tag to add to this page').selectOption({ label: 'Energy tank' });
   await page.getByRole('button', { name: 'Add to all shown' }).click();
   await expect(stat(page, 'papers I tagged')).toHaveText('50');
-  // My tags view: rename + delete
-  await page.getByRole('link', { name: /^My tags/ }).click();
+  // Tags ▾ panel: rename + delete
+  await page.getByRole('button', { name: /^Tags \(/ }).click();
   await expect(page.locator('.ttable tbody tr')).toHaveCount(1);
   await expect(page.locator('.ttable tbody tr td').nth(2)).toHaveText('50');
   const name = page.getByLabel('Rename tag Energy tank');
@@ -114,16 +125,3 @@ test('copy shown rows as TSV', async ({ page, context }) => {
   expect(lines.slice(1).every(l => l.startsWith('2026'))).toBe(true);
 });
 
-test('delete for good (added paper in Not required)', async ({ page }) => {
-  await openSample(page);
-  await page.getByRole('button', { name: /^Filter/ }).click();
-  await page.getByRole('button', { name: /^Added by me/ }).click();
-  await page.keyboard.press('Escape');
-  const row = page.locator('tbody tr').first();
-  await row.getByRole('checkbox').click();
-  await page.getByRole('link', { name: /^Not required/ }).click();
-  await page.getByRole('button', { name: 'Delete for good' }).click();
-  await page.getByRole('button', { name: 'Click again to delete for good' }).click();
-  await expect(stat(page, 'in the list')).toHaveText('49');
-  await expect(stat(page, 'not required')).toHaveText('0');
-});

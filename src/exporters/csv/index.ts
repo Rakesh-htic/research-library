@@ -7,7 +7,7 @@ import type { Exporter } from '../../io/types';
 export function csvRows(c: Collections, pids: string[]): string[][] {
   const cols = colDefs(c);
   const autos = autoTagNames(c);
-  const head = ['Paper ID', 'Date', 'Title', 'Venue', 'Kind', 'DOI', 'arXiv', 'Link', 'Authors', 'Abstract', 'Not required', 'My tags', 'Auto tags'];
+  const head = ['Paper ID', 'Date', 'Title', 'Venue', 'Kind', 'DOI', 'arXiv', 'Link', 'Authors', 'Abstract', 'My tags', 'Auto tags'];
   for (const d of cols) {
     if (d.type === 'template') d.fields.forEach(f => head.push(`${d.name} › ${f.label}`));
     else head.push(d.name);
@@ -17,7 +17,7 @@ export function csvRows(c: Collections, pids: string[]): string[][] {
     .filter(pid => c.papers?.[pid])
     .map(pid => {
       const p = toPaper(pid, c.papers![pid]!);
-      const r = [pid, p.date, p.title, p.venue, p.kind, p.doi, p.arxiv, p.link, p.authors.join('; '), p.abstract, c.excluded?.[pid] ? 'yes' : '', paperTags(c, pid).map(t => String(c.tagdefs?.[t]?.name ?? '')).filter(Boolean).join('; '), p.autoTags.map(i => autos[i] ?? '').filter(Boolean).join('; ')];
+      const r = [pid, p.date, p.title, p.venue, p.kind, p.doi, p.arxiv, p.link, p.authors.join('; '), p.abstract, paperTags(c, pid).map(t => String(c.tagdefs?.[t]?.name ?? '')).filter(Boolean).join('; '), p.autoTags.map(i => autos[i] ?? '').filter(Boolean).join('; ')];
       for (const d of cols) {
         const v = colVal(c, pid, d.id);
         if (d.type === 'template') d.fields.forEach(f => r.push(fieldText(f, (v as Record<string, unknown> | undefined)?.[f.id])));

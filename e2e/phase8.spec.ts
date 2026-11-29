@@ -58,9 +58,11 @@ test('desktop library folder → new database: counts, PDF, tags, notes, columns
   await expect(page.getByTestId('import-result')).toContainText('7 new papers', { timeout: 15_000 });
   await expect(page.getByTestId('import-result')).toContainText('1 PDFs');
   await page.getByRole('button', { name: 'Open database' }).click();
-  await expect(stat(page, 'in the list')).toHaveText('6');
-  await expect(stat(page, 'not required')).toHaveText('1');
-  await expect(stat(page, 'my tags')).toHaveText('2');
+  await expect(stat(page, 'in the list')).toHaveText('7');
+  await expect(stat(page, 'my tags')).toHaveText('3'); // + "Not required" (the old tick)
+  await page.locator('.fgroup[data-group="tags"]').getByRole('button', { name: 'Not required' }).click();
+  await expect(page.getByTestId('shown-count')).toHaveText('1 shown');
+  await page.getByRole('button', { name: /Clear filters/ }).click();
   await expect(stat(page, 'papers with my notes')).toHaveText('1');
   await expect(stat(page, 'my columns')).toHaveText('1');
   await page.getByLabel('Search papers').fill('has:pdf');
@@ -112,13 +114,14 @@ test('export BibTeX + full backup, re-import the backup as a new database', asyn
   await page.getByLabel('Name', { exact: true }).fill('Exp');
   await page.getByRole('button', { name: 'Create', exact: true }).click();
   await page.getByRole('button', { name: 'Load 50 sample papers' }).click();
-  await page.locator('tbody tr').first().getByRole('checkbox').click();
+  await page.locator('tbody tr').first().getByRole('button', { name: /^Delete: / }).click();
+  await expect(stat(page, 'in the list')).toHaveText('49');
   await page.locator('.side-nav').getByRole('link', { name: 'Settings' }).click();
   await page.getByLabel('Export format').selectOption('bibtex');
   const d1 = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export', exact: true }).click();
   const bib = readFileSync(await (await d1).path()!, 'utf8');
-  expect(bib.match(/^@\w+\{/gm)?.length).toBe(50);
+  expect(bib.match(/^@\w+\{/gm)?.length).toBe(49);
   await page.getByLabel('Export format').selectOption('rl-interchange');
   const d2 = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export', exact: true }).click();
@@ -136,5 +139,4 @@ test('export BibTeX + full backup, re-import the backup as a new database', asyn
   await wizard(page).getByRole('button', { name: 'Import', exact: true }).click();
   await page.getByRole('button', { name: 'Open database' }).click();
   await expect(stat(page, 'in the list')).toHaveText('49');
-  await expect(stat(page, 'not required')).toHaveText('1');
 });

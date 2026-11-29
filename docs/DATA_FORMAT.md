@@ -46,7 +46,7 @@ Document id = paper id (`pid`) unless stated otherwise. Ids are kept from the de
 | Collection | Doc |
 |---|---|
 | `papers/{pid}` | `{title, date, year, venue, kind: Journal\|Conference\|Preprint\|Thesis\|Other, doi, arxiv, openalexId, s2Id, link, authors[], abstract?, autoTags[], origin: seed\|lookup\|manual\|pdf\|import, source, addedAt}` |
-| `excluded/{pid}` | `{title, date, ref}`: in *Not required* |
+| `excluded/{pid}` | `{title, date, ref}`: **legacy** *Not required* tick (≤ 1.1). Turned into the tag "Not required" when a database opens and on import (`src/core/notRequired.ts`). Not written any more. |
 | `papertags/{pid}` | `{tags:[tagId]}` |
 | `tagdefs/{tagId}` | `{name, color: 0..7}` |
 | `notes/{pid}` | `{text, updated}` |

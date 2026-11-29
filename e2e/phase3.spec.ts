@@ -52,7 +52,7 @@ test('toolbar: math buttons, display math, colour menu, help', async ({ page }) 
   await expect(page.getByText('{hl-green|text}')).toBeVisible();
 });
 
-test('Prev / Next walk the filtered list; Not required from the editor', async ({ page }) => {
+test('Prev / Next walk the filtered list; delete from the editor', async ({ page }) => {
   await openSample(page);
   const titles = await page.locator('tbody .c-title a').allInnerTexts();
   await page.locator('tbody tr').first().getByRole('button', { name: '+ Write' }).click();
@@ -65,9 +65,10 @@ test('Prev / Next walk the filtered list; Not required from the editor', async (
   await page.getByRole('button', { name: 'Previous paper' }).click();
   await expect(preview(page)).toContainText('first'); // saved when moving away
   await expect(editor(page)).toHaveText('first'); // and loaded back into the source
-  await page.getByRole('checkbox', { name: 'Not required' }).click();
-  await page.getByRole('button', { name: 'Done' }).click();
-  await expect(page.locator('.stat', { hasText: 'not required' }).locator('b')).toHaveText('1');
+  await page.getByRole('button', { name: '🗑 Delete paper' }).click();
+  await expect(page.locator('.ed')).toHaveCount(0);
+  await expect(page.locator('.stat', { hasText: 'in the list' }).locator('b')).toHaveText('49');
+  await expect(page.locator('tbody .c-title a').first()).not.toHaveText(titles[0]!);
 });
 
 test('writing tabs: text column and template text label', async ({ page }) => {

@@ -44,7 +44,7 @@ Register it in `src/exporters/index.ts`.
 Opened from **Home → Import**, or **Settings → Import into this database…**.
 
 1. **Pick** files or a folder. The format is auto-detected (highest `detect()` wins) and can be changed. CSV/TSV gets a column-mapping step.
-2. **Preview** counts: papers, not required, tags, notes, columns, values, highlights, PDFs, history. It also shows warnings and a duplicates check.
+2. **Preview** counts: papers, not required (arrives as the tag "Not required"), tags, notes, columns, values, highlights, PDFs, history. It also shows warnings and a duplicates check.
 3. Choose **New database** or **Merge into…**. On conflict: **Keep mine** / **Take theirs** / **Keep both** (keep both appends notes and text values, and fills empty fields).
 4. **Apply** as **one undoable action** (`by:'import'`). PDFs are uploaded first, with progress, and recorded in the same action.
 

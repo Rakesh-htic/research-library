@@ -4,6 +4,19 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/); ve
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-11-29
+### Added
+- **Delete papers:** 🗑 on each row, or tick rows → **Delete selected**. An Undo pop-up appears; deleted papers stay in **Trash** (Restore) for 30 days.
+- **Trash auto-clear:** entries older than 30 days leave for good when a database opens (their PDFs are deleted in Drive). *Empty trash* still clears at once.
+- **Tags ▾** and **Columns ▾** floating panels above the table (create, rename, colour, choices, templates, delete).
+- Editor: **🗑 Delete paper**.
+- Module hooks `listButtons`, `onOpen`.
+### Changed
+- **Not required removed.** Saved ticks become the tag **Not required** (one undoable action, on open), and imports do the same. Nothing is lost.
+- Row checkboxes now select papers (bulk tag / delete). "Tag this page" tags the selection when there is one.
+- **My tags** and **My columns** left the sidebar (now the panels). Old links open the list.
+- CSV / Markdown exports drop the empty "Not required" column.
+
 ## [1.1.0] - 2026-11-29
 ### Added
 - **Filter ▾** on the list page: My tags stay on the page; notes, columns, year, type, auto tags and *Added by me* move into one panel. Active hidden filters show as chips (✕ clears one group).

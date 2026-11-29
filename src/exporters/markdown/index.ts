@@ -19,7 +19,6 @@ export function paperMarkdown(c: Collections, pid: string): string {
     ['arXiv', p.arxiv],
     ['Link', paperLink(p)],
     ['Tags', tags.join(', ')],
-    ['Not required', c.excluded?.[pid] ? 'yes' : ''],
   ];
   for (const [k, v] of meta) if (v) out.push(`- **${k}:** ${v}`);
   if (p.abstract) out.push('', '## Abstract', '', p.abstract);

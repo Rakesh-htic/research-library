@@ -26,7 +26,13 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.keyboard.type('Note $x$ **b**');
     out.push(...(await audit(page, 'editor')));
     await page.getByRole('button', { name: 'Done' }).click();
-    for (const v of [/^My tags/, /^My columns/, /^History/, /^Trash/, /^Settings/]) {
+    for (const b of [/^Tags \(/, /^Columns \(/]) {
+      await page.getByRole('button', { name: b }).click();
+      await page.waitForTimeout(200);
+      out.push(...(await audit(page, String(b))));
+      await page.keyboard.press('Escape');
+    }
+    for (const v of [/^History/, /^Trash/, /^Settings/]) {
       await page.locator('.side-nav').getByRole('link', { name: v }).click();
       await page.waitForTimeout(200);
       out.push(...(await audit(page, String(v))));

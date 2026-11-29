@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Button } from '../../ui/ui';
 import type { ViewProps } from '../types';
-import { restoreOps, trashOf } from './history';
+import { restoreOps, trashedDriveIds, trashOf, TRASH_DAYS } from './history';
 import { useHistory } from './useHistory';
 import { ActRow } from './ActRow';
 import './history.css';
@@ -28,7 +28,7 @@ export function TrashView({ session }: ViewProps) {
     }
     setArm(false);
     // trashed PDFs are deleted in Drive; everything else stays in the log
-    const ids = acts.flatMap(a => a.events.filter(e => e.op === 'file' && e.kind === 'trash' && e.driveId).map(e => (e as { driveId: string }).driveId));
+    const ids = trashedDriveIds(acts);
     void Promise.all(ids.map(id => session.deleteFile(id).catch(() => undefined)));
     session.engine.purge(acts.map(a => a.act));
     setMsg(`Trash emptied (${acts.length}${ids.length ? `, ${ids.length} PDF${ids.length > 1 ? 's' : ''} deleted` : ''}). The history still has every change.`);
@@ -36,7 +36,7 @@ export function TrashView({ session }: ViewProps) {
   return (
     <div className="hist">
       <div className="hist-head">
-        <p className="muted">Everything you deleted, newest first. Restore puts it back.</p>
+        <p className="muted">Everything you deleted, newest first. Restore puts it back. Cleared automatically after {TRASH_DAYS} days.</p>
         {!ro && acts.length > 0 && (
           <Button size="sm" variant="danger" onClick={empty}>
             {arm ? 'Click again: empty trash for good' : 'Empty trash'}

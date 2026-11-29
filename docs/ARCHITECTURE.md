@@ -36,13 +36,13 @@ src/
   ui/                  Radix wrappers (Dialog, Menu, Tip), shared CSS                ✅
   router.ts            hash routes                                                   ✅
   core/model.ts        read helpers: toPaper, paperRef/Link, tags, columns, valText    ✅
-  modules/list/        List + Not required: query.ts (search syntax), searchIndex, filters, ops, tsv ✅
-  modules/tags/        My tags view                                                  ✅
+  modules/list/        List (select, 🗑 delete + Undo), FilterBar: query.ts (search syntax), searchIndex, filters, ops, tsv ✅
+  modules/tags/        Tags ▾ panel (listButtons)                                    ✅
   modules/sample/      made-up sample papers                                         ✅
   modules/ai/          AIProvider interface stub (disabled)                          ✅
   rich/                markdown.ts (mdToHtml), math.ts (KaTeX → MathJax → raw), RichText, MdEditor (CodeMirror), format.ts ✅
   modules/editor/      slide-over editor, writing fields ('n' | colId | 't|colId|fid') ✅
-  modules/columns/     My columns view, ops (columns, labels, values), ValueInput, TemplateCell, MiniText, ColumnsForm ✅
+  modules/columns/     Columns ▾ panel (listButtons), ops (columns, labels, values), ValueInput, TemplateCell, MiniText, ColumnsForm ✅
   modules/history/     History (Revert, backups) + Trash (Restore, Empty); history.ts = desktop acts/trash/restore/evText ✅
   modules/add_paper/   lookup.ts (parse, OpenAlex/Crossref/DataCite, sim, dupOf, candidateToPaper), panel, abstracts ✅
   modules/pdf/         inspect (pdfinfo port), match, naming, files (attach/rename/trash), ingest + log, cache (LRU), annotations, viewer/ ✅
@@ -84,6 +84,8 @@ A module exports one `ModuleDef` (`src/modules/types.ts`) and is listed in `src/
 | `views` | sidebar + router | `{id, label, order, component, count?(c)}` |
 | `settingsSections` | Settings view | `{id, order, component}` |
 | `toolbarButtons` | top bar | `{id, order, render(ctx)}` |
+| `listButtons` | row above the paper table (Tags ▾, Columns ▾) | `{id, order, render({session, dbId})}` |
+| `onOpen` | once per opened session, not read-only (list: Not required → tag; history: trash auto-clear after 30 days) | `(session) => void` |
 | `rowBadges` | title cell of each row | `{id, render(paper, ctx)}` |
 | `searchFields` | search index (`all` text) | `{id, text(paper, c)}` |
 | `filters` | list filter (AND) | `{id, test(paper, c)}` |

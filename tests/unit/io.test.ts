@@ -94,7 +94,11 @@ describe('research-library-1 (desktop folder)', () => {
     const { bundle } = await parse(imp('research-library-1'), desktopFolder());
     const e = new Engine();
     const plan = applyBundle(e, bundle);
-    expect(plan.stats).toMatchObject({ papersNew: 5, tags: 2, notes: 1, columns: 4, colvals: 1, excluded: 1, pdfs: 1, history: 3 });
+    expect(plan.stats).toMatchObject({ papersNew: 5, tags: 3, notes: 1, columns: 4, colvals: 1, excluded: 0, pdfs: 1, history: 3 });
+    // the old "Not required" tick arrives as a tag
+    const nr = Object.entries(e.collections.tagdefs!).find(([, d]) => d.name === 'Not required')![0];
+    expect(e.get('papertags', 'S2:abc')).toEqual({ tags: [nr] });
+    expect(e.collections.excluded ?? {}).toEqual({});
     expect(plan.pdfs[0]).toMatchObject({ pid: 'W1', ref: 'interaction-window/papers/2025_Energy_tank.pdf' });
     expect(e.get('notes', 'W1')).toMatchObject({ text: 'Note with $M\\ddot x + Kx = F$ and {red|colour}' });
     expect(e.get('colvals', 'W1')).toEqual({ vals: { c1: 'text $x$', c2: 'UR5e', c3: { f1: 'ATI', f2: 1000 }, c4: 'yes' } });
@@ -138,7 +142,8 @@ function sampleDb(): Engine {
     { op: 'set', col: 'tagdefs', id: 't1', doc: { name: 'pHRI', color: 3 } },
     { op: 'set', col: 'papertags', id: 'W1', doc: { tags: ['t1'] } },
     { op: 'set', col: 'notes', id: 'W1', doc: { text: 'Line 1, with comma\n$$\\dot V \\le 0$$\n- [ ] todo "quoted"', updated: '2026-01-01' } },
-    { op: 'set', col: 'excluded', id: 'M:abc', doc: { title: 'Typed in thesis', date: '2023', ref: 'M:abc' } },
+    { op: 'set', col: 'tagdefs', id: 't2', doc: { name: 'Not required', color: 7 } },
+    { op: 'set', col: 'papertags', id: 'M:abc', doc: { tags: ['t2'] } },
     { op: 'set', col: 'coldefs', id: 'c1', doc: { name: 'Control law', type: 'text', order: 1 } },
     { op: 'set', col: 'coldefs', id: 'c2', doc: { name: 'Paper card', type: 'template', order: 2, fields: [{ id: 'f1', label: 'Hardware', type: 'text', options: [] }] } },
     { op: 'set', col: 'colvals', id: 'W1', doc: { vals: { c1: '$\\tau = J^T F$', c2: { f1: 'UR5e, ATI' } } } },
@@ -193,7 +198,7 @@ describe('round trips (export → import gives the same data)', () => {
     delete want.files; // files come back when the PDFs upload (wizard)
     expect(strip(dst.collections)).toEqual(want);
   });
-  it('CSV: papers, tags, auto tags, notes, Not required, column + template values', async () => {
+  it('CSV: papers, tags, auto tags, notes, column + template values', async () => {
     const src = sampleDb();
     const { blob } = await exp('csv').run(src.collections, { name: 'x', pids: ALL(src) });
     const text = await blob.text();
@@ -210,8 +215,8 @@ describe('round trips (export → import gives the same data)', () => {
       for (const k of ['title', 'date', 'venue', 'kind', 'doi', 'arxiv', 'authors', 'abstract', 'autoTags']) expect([pid, k, b[k] ?? '']).toEqual([pid, k, a[k] ?? (k === 'authors' || k === 'autoTags' ? [] : '')]);
     }
     expect(dst.get('notes', 'W1')!.text).toBe(src.get('notes', 'W1')!.text);
-    expect(Object.values(dst.collections.tagdefs!).map(t => t.name)).toEqual(['pHRI']);
-    expect(Object.keys(dst.collections.excluded!)).toEqual(['M:abc']);
+    expect(Object.values(dst.collections.tagdefs!).map(t => t.name)).toEqual(['pHRI', 'Not required']);
+    expect(dst.collections.excluded).toBeUndefined();
     const cols = Object.values(dst.collections.coldefs!).map(d => [d.name, d.type]);
     expect(cols).toEqual([
       ['Control law', 'text'],

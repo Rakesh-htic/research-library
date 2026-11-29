@@ -6,7 +6,7 @@ import { dbHref, navigate, rememberView } from '../router';
 import { Button, Menu, Tip } from '../ui/ui';
 import { SyncChip } from './SyncChip';
 import { DbSettings } from './DbSettings';
-import { moduleSettings, moduleToolbar, moduleViews } from '../modules/registry';
+import { moduleOnOpen, moduleSettings, moduleToolbar, moduleViews } from '../modules/registry';
 import { SearchBox } from '../modules/list/SearchBox';
 import { useList } from '../modules/list/store';
 import { useEditor } from '../modules/editor/store';
@@ -20,7 +20,6 @@ import './shell.css';
 /** Sidebar: module views first (by order), then the shell's own views. */
 function navItems(): { id: string; label: string; order: number; count?: (c: Collections) => number }[] {
   const shell = [
-    { id: 'columns', label: 'My columns', order: 40, count: (c: Collections) => Object.keys(c.coldefs ?? {}).length },
     { id: 'history', label: 'History', order: 80 },
     { id: 'trash', label: 'Trash', order: 85 },
     { id: 'settings', label: 'Settings', order: 99 },
@@ -29,7 +28,6 @@ function navItems(): { id: string; label: string; order: number; count?: (c: Col
   return [...mods, ...shell.filter(s => !mods.some(m => m.id === s.id))].sort((a, b) => a.order - b.order);
 }
 const COMING: Record<string, { text: string; phase: number }> = {
-  columns: { text: 'Your columns and templates', phase: 4 },
   history: { text: 'Every change, with Revert', phase: 5 },
   trash: { text: 'Deleted items, with Restore', phase: 5 },
 };
@@ -76,6 +74,8 @@ function useSession(id: string): { session: DbSession | null; error: string } {
   return { session, error };
 }
 
+const RETIRED = ['out', 'tags', 'columns'];
+
 export function DatabaseShell({ id, view }: { id: string; view: string }) {
   const registry = useApp(s => s.registry);
   const entry = registry?.databases.find(d => d.id === id);
@@ -87,12 +87,20 @@ export function DatabaseShell({ id, view }: { id: string; view: string }) {
     const t = window.setTimeout(() => void import('../modules/editor/Editor'), 800);
     return () => window.clearTimeout(t);
   }, [session]);
+  // module tidy-ups once per open session (Not required → tag, trash auto-clear)
+  useEffect(() => {
+    if (session && !session.engine.readOnly) moduleOnOpen().forEach(f => f(session));
+  }, [session]);
   useEffect(() => {
     useCurrent.setState({ session, dbId: session ? id : '' });
     return () => useCurrent.setState({ session: null, dbId: '' });
   }, [session, id]);
 
-  useEffect(() => rememberView(id, view), [id, view]);
+  // views that became panels (Not required, My tags, My columns): old links open the list
+  useEffect(() => {
+    if (RETIRED.includes(view)) navigate(dbHref(id, 'list'));
+  }, [id, view]);
+  useEffect(() => rememberView(id, RETIRED.includes(view) ? 'list' : view), [id, view]);
   useEffect(() => {
     useList.getState().reset(id);
     useEditor.getState().close();
@@ -166,7 +174,7 @@ export function DatabaseShell({ id, view }: { id: string; view: string }) {
 
       <div className="main">
         <header className="topbar">
-          <SearchBox onType={() => view !== 'list' && view !== 'out' && navigate(dbHref(id, 'list'))} />
+          <SearchBox onType={() => view !== 'list' && navigate(dbHref(id, 'list'))} />
           <div className="topbar-actions">
             <Tip text="Undo (Ctrl+Z)">
               <Button variant="ghost" size="sm" aria-label="Undo" disabled={!undo.undo || session?.engine.readOnly} onClick={() => session?.engine.undo()}>
@@ -202,7 +210,6 @@ export function DatabaseShell({ id, view }: { id: string; view: string }) {
           {(
             [
               [st.inList, 'in the list'],
-              [st.notRequired, 'not required'],
               [st.tags, 'my tags'],
               [st.tagged, 'papers I tagged'],
               [st.withNotes, 'papers with my notes'],

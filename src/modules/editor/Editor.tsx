@@ -11,7 +11,7 @@ import { HL_COLORS, TXT_COLORS } from '../../rich/markdown';
 import * as F from '../../rich/format';
 import { Button, Popover, Tip } from '../../ui/ui';
 import { useList } from '../list/store';
-import { tickOps, untickOps } from '../list/ops';
+import { deleteForGoodOps } from '../list/ops';
 import { fieldText, fieldValid, setFieldOps, writingFields } from './fields';
 import { useEditor } from './store';
 import './editor.css';
@@ -84,7 +84,6 @@ export function Editor({ session }: { session: DbSession }) {
     flush();
     open(next, field);
   };
-  const isOut = !!c.excluded?.[pid];
   const hasPdf = !!c.files?.[pid];
   const others = colDefs(c).filter(d => d.type !== 'text');
   const run = (fn: (v: EditorView) => unknown) => () => view.current && fn(view.current);
@@ -274,10 +273,20 @@ export function Editor({ session }: { session: DbSession }) {
           </div>
 
           <footer className="ed-foot">
-            <label className="ed-out">
-              <input type="checkbox" checked={isOut} disabled={ro} onChange={e => session.engine.apply(e.target.checked ? tickOps(c, [pid]) : untickOps(c, [pid]))} />
-              Not required
-            </label>
+            {!ro && (
+              <Button
+                size="sm"
+                variant="ghost"
+                className="ed-del"
+                onClick={() => {
+                  flush();
+                  session.engine.apply(deleteForGoodOps(session.engine.collections, pid), { label: 'Delete paper' });
+                  close();
+                }}
+              >
+                🗑 Delete paper
+              </Button>
+            )}
             <Tip text={hasPdf ? 'PDF on the left, notes on the right' : 'No PDF yet: use + PDF on the row'}>
               <span>
                 <Button size="sm" disabled={!hasPdf} aria-pressed={showPdf} onClick={() => setShowPdf(!showPdf)}>

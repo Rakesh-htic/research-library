@@ -71,6 +71,7 @@
 @keyframes pop { from { opacity: 0; transform: translateX(-50%) translateY(6px) scale(0.98); } }
 @media (prefers-reduced-motion: reduce) { .dlg, .dlg-overlay { animation: none; } }
 .pop { background: var(--surface); color: var(--fg); border: var(--border-width) solid var(--border); border-radius: var(--radius-md); box-shadow: var(--shadow-md); padding: var(--space-3) var(--space-4); z-index: 50; max-width: min(460px, calc(100vw - 2 * var(--space-4))); font-size: var(--text-sm); }
+.pop-wide { max-width: min(760px, calc(100vw - 2 * var(--space-4))); width: 760px; max-height: min(78vh, 720px); overflow: auto; }
 .chip {
   display: inline-flex; align-items: center; gap: var(--space-1); padding: 2px var(--space-3); min-height: 26px;
   border-radius: var(--radius-pill); border: var(--border-width) solid var(--border-strong); background: var(--surface);

@@ -76,3 +76,10 @@
 .fpgroup { display: grid; gap: var(--space-1); }
 .fphead { display: flex; justify-content: space-between; align-items: center; }
 .fphead .flab { min-width: 0; }
+
+/* selection + delete */
+.c-tick .row-del { display: block; margin: var(--space-1) auto 0; border: 0; background: none; cursor: pointer; font-size: var(--text-sm); opacity: 0.45; padding: 2px; border-radius: var(--radius-sm); }
+.ptable tr:hover .row-del, .row-del:focus-visible { opacity: 1; }
+.row-del:hover { background: var(--danger-soft); }
+.ptable tr.is-sel td { background: var(--accent-soft); }
+.undo-btn { margin-left: var(--space-2); font-weight: var(--weight-bold); }

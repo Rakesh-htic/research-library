@@ -132,3 +132,13 @@ export function restoreBackupOps(current: Collections, backup: Collections): Op[
   }
   return ops;
 }
+
+/** Trash entries older than `days` (auto-clear). */
+export const TRASH_DAYS = 30;
+export function expiredTrash(acts: Act[], now = Date.now(), days = TRASH_DAYS): Act[] {
+  return acts.filter(a => now - Date.parse(a.t) > days * 86_400_000);
+}
+/** Drive ids of the PDFs these trash entries moved to trash/ (deleted for good when the trash is emptied). */
+export function trashedDriveIds(acts: Act[]): string[] {
+  return acts.flatMap(a => a.events.filter(e => e.op === 'file' && e.kind === 'trash' && e.driveId).map(e => (e as { driveId: string }).driveId));
+}

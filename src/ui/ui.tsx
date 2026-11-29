@@ -81,12 +81,12 @@ export function ago(iso: string | null | undefined): string {
   return new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
-export function Popover(props: { trigger: ReactNode; children: ReactNode; label: string; align?: 'start' | 'center' | 'end'; open?: boolean; onOpenChange?: (o: boolean) => void }) {
+export function Popover(props: { trigger: ReactNode; children: ReactNode; label: string; align?: 'start' | 'center' | 'end'; open?: boolean; onOpenChange?: (o: boolean) => void; wide?: boolean }) {
   return (
     <RPop.Root {...(props.open !== undefined ? { open: props.open } : {})} {...(props.onOpenChange ? { onOpenChange: props.onOpenChange } : {})}>
       <RPop.Trigger asChild>{props.trigger}</RPop.Trigger>
       <RPop.Portal>
-        <RPop.Content className="pop" align={props.align ?? 'start'} sideOffset={6} aria-label={props.label}>
+        <RPop.Content className={props.wide ? 'pop pop-wide' : 'pop'} align={props.align ?? 'start'} sideOffset={6} aria-label={props.label}>
           {props.children}
         </RPop.Content>
       </RPop.Portal>

@@ -16,9 +16,9 @@ test('command palette: go to a view, open a paper by title, add paper, undo', as
   await page.keyboard.press('Control+k');
   const pal = page.getByTestId('palette');
   await expect(pal).toBeVisible();
-  await page.keyboard.type('my col');
+  await page.keyboard.type('go to trash');
   await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(/\/columns$/);
+  await expect(page).toHaveURL(/\/trash$/);
   // open a paper by part of its title
   await page.keyboard.press('Control+k');
   await page.keyboard.type('robotic ultrasound data');

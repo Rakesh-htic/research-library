@@ -13,7 +13,7 @@ const goto = (page: Page, view: RegExp) => page.locator('.side-nav').getByRole('
 const stat = (page: Page, label: string) => page.locator('.stat', { hasText: label }).locator('b');
 
 async function makeTag(page: Page, name: string) {
-  await goto(page, /^My tags/);
+  if (!(await page.locator('.pop-wide').count())) await page.getByRole('button', { name: /^Tags \(/ }).click();
   await page.getByLabel('New tag name').fill(name);
   await page.getByRole('button', { name: 'Create tag' }).click();
   await page.waitForTimeout(700); // separate undo steps

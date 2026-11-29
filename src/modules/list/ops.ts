@@ -21,7 +21,12 @@ export function untickOps(c: Collections, pids: string[]): Op[] {
   return pids.filter(pid => c.excluded?.[pid]).map(pid => ({ op: 'del', col: 'excluded', id: pid }));
 }
 
-/** Delete an added paper for good: paper + tick + tags + notes + column values + highlights + PDF (to trash). */
+/** Delete papers: paper + tags + notes + column values + highlights + PDF, one undoable action. Trash keeps them. */
+export function deletePapersOps(c: Collections, pids: string[]): Op[] {
+  return pids.flatMap(pid => deleteForGoodOps(c, pid));
+}
+
+/** Delete one paper (any paper): paper + tick + tags + notes + column values + highlights + PDF (to trash). */
 export function deleteForGoodOps(c: Collections, pid: string): Op[] {
   const ops: Op[] = [...trashPdfOps(c, pid)]; // the PDF goes to trash/ (until Empty trash)
   for (const col of ['excluded', 'papertags', 'notes', 'colvals', 'papers'])

@@ -38,9 +38,9 @@ test.describe('PWA', () => {
     await page.reload();
     await expect(page.getByTestId('offline-banner')).toBeVisible();
     await expect(page.getByTestId('shown-count')).toHaveText('50 shown');
-    // edit offline: tick a paper + tag it
-    await page.locator('tbody tr').first().getByRole('checkbox').click();
-    await expect(stat(page, 'not required')).toHaveText('1');
+    // edit offline: delete a paper
+    await page.locator('tbody tr').first().getByRole('button', { name: /^Delete: / }).click();
+    await expect(stat(page, 'in the list')).toHaveText('49');
     await expect(page.getByTestId('sync')).toHaveAttribute('data-state', 'offline');
     await expect(page.getByTestId('sync')).toContainText('1 change waiting');
     // math and PDFs need lazy chunks: they come from the cache too
@@ -54,8 +54,8 @@ test.describe('PWA', () => {
     await expect(page.getByTestId('offline-banner')).toHaveCount(0);
     await expect(page.getByTestId('sync')).toHaveAttribute('data-state', 'saved', { timeout: 15_000 });
     await page.reload();
-    await expect(stat(page, 'not required')).toHaveText('1');
-    // the note went to the paper that moved up after the tick
+    await expect(stat(page, 'in the list')).toHaveText('49');
+    // the note went to the paper that moved up after the delete
     await expect(stat(page, 'papers with my notes')).toHaveText('1');
     await expect(page.locator('tbody tr').first().locator('.c-notes .katex')).toHaveCount(1);
   });
