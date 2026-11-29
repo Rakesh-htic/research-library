@@ -28,7 +28,10 @@ test('search, advanced syntax, filters', async ({ page }) => {
   await expect(page.getByText('No papers match.')).toBeVisible();
   await search(page, '');
   // kind chip off
-  await page.locator('.fgroup', { hasText: 'Kind' }).getByRole('button', { name: 'Journal' }).click();
+  await page.getByRole('button', { name: /^Filter/ }).click();
+  await page.locator('.fpgroup[data-group="kind"]').getByRole('button', { name: 'Journal' }).click();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'Clear Type filter' })).toBeVisible();
   const afterKind = Number((await page.getByTestId('shown-count').innerText()).split(' ')[0]);
   expect(afterKind).toBeLessThan(50);
   await page.getByRole('button', { name: /Clear filters/ }).click();
@@ -64,7 +67,7 @@ test('tags: add, filter, bulk, rename, delete', async ({ page }) => {
   await expect(row.getByRole('button', { name: 'Remove tag Energy tank' })).toBeVisible();
   await expect(stat(page, 'my tags')).toHaveText('1');
   // filter by my tag
-  await page.locator('.fgroup', { hasText: 'My tags' }).getByRole('button', { name: 'Energy tank' }).click();
+  await page.locator('.fgroup[data-group="tags"]').getByRole('button', { name: 'Energy tank' }).click();
   await expect(page.getByTestId('shown-count')).toHaveText('1 shown');
   await page.getByRole('button', { name: /Clear filters/ }).click();
   // bulk: tag the whole page (50 rows ≤ 100 per page)
@@ -113,7 +116,9 @@ test('copy shown rows as TSV', async ({ page, context }) => {
 
 test('delete for good (added paper in Not required)', async ({ page }) => {
   await openSample(page);
-  await page.getByRole('button', { name: /Added by me/ }).click();
+  await page.getByRole('button', { name: /^Filter/ }).click();
+  await page.getByRole('button', { name: /^Added by me/ }).click();
+  await page.keyboard.press('Escape');
   const row = page.locator('tbody tr').first();
   await row.getByRole('checkbox').click();
   await page.getByRole('link', { name: /^Not required/ }).click();

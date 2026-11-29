@@ -170,11 +170,28 @@ describe('round trips (export → import gives the same data)', () => {
     const { blob, filename } = await exp('rl-interchange').run(src.collections, { name: 'Z', pids: ALL(src), withPdfs: true, download: async () => new Blob(['PDF']) });
     expect(filename).toMatch(/\.rl\.zip$/);
     const z = unzipSync(new Uint8Array(await blob.arrayBuffer()));
-    expect(Object.keys(z).sort()).toEqual(['bundle.json', 'pdfs/2025_E.pdf']);
+    expect(Object.keys(z).sort()).toEqual(['bundle.json', 'papers.csv', 'pdfs/2025_E.pdf']);
+    expect(strFromU8(z['papers.csv']!)).toContain('Sample Letters');
     const { bundle, blobs } = await parse(imp('rl-interchange-1'), [file(filename, new Uint8Array(await blob.arrayBuffer()))]);
     expect(await blobs!.get('pdfs/2025_E.pdf')!.text()).toBe('PDF');
     const plan = planMerge(new Engine().collections, bundle);
     expect(plan.pdfs).toEqual([{ ref: 'pdfs/2025_E.pdf', pid: 'W1', file: { pid: 'W1', name: '2025_E.pdf', sha256: 'h', size: 3, ref: 'pdfs/2025_E.pdf' } }]);
+  });
+  it('rl-interchange folder (Save to folder) imports back as a folder', async () => {
+    const src = sampleDb();
+    src.apply([{ op: 'set', col: 'files', id: 'W1', doc: { driveId: 'drive1', path: 'pdfs/2025_E.pdf', sha256: 'h', size: 3 } }]);
+    const out = await exp('rl-interchange').folder!(src.collections, { name: 'My db', pids: ALL(src), withPdfs: true, download: async () => new Blob(['PDF']) });
+    expect(out.name).toMatch(/^My_db-\d{4}-\d\d-\d\d$/);
+    expect(Object.keys(out.files).sort()).toEqual(['bundle.json', 'papers.csv', 'pdfs/2025_E.pdf']);
+    const files = Object.entries(out.files).map(([p, d]) => file(`${out.name}/${p}`, d));
+    expect((await detectFormat(files))[0]?.importer.id).toBe('rl-interchange-1');
+    const { bundle, blobs } = await parse(imp('rl-interchange-1'), files);
+    expect(await blobs!.get('pdfs/2025_E.pdf')!.text()).toBe('PDF');
+    const dst = new Engine();
+    applyBundle(dst, bundle);
+    const want = strip(src.collections);
+    delete want.files; // files come back when the PDFs upload (wizard)
+    expect(strip(dst.collections)).toEqual(want);
   });
   it('CSV: papers, tags, auto tags, notes, Not required, column + template values', async () => {
     const src = sampleDb();

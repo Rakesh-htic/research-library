@@ -1,11 +1,13 @@
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { DbSession } from '../../core/sync';
-import { autoTagNames, colDefs, colVal, isAdded, noteText, paperLink, paperRef, tagDefs, type ColDef, type Paper } from '../../core/model';
+import type { Collections } from '../../core/schemas';
+import { colDefs, colVal, isAdded, noteText, paperLink, paperRef, tagDefs, type ColDef, type Paper } from '../../core/model';
 import { buildIndex } from './searchIndex';
-import { activeFilterCount, filterPapers, sortPapers, yearsOf, type ColOp } from './filters';
+import { filterPapers, sortPapers } from './filters';
+import { FilterBar, filterGroups } from './FilterBar';
 import { addTagOps, dbSettings, deleteForGoodOps, tickOps, untickOps } from './ops';
 import { buildTsv } from './tsv';
-import { toggle, useList } from './store';
+import { useList } from './store';
 import { TagCell } from './TagCell';
 import { allModules } from '../registry';
 import { Button } from '../../ui/ui';
@@ -19,28 +21,24 @@ import { newChoiceOps, setValOps } from '../columns/ops';
 import '../columns/columns.css';
 import './list.css';
 
-const KINDS = ['Journal', 'Conference', 'Preprint', 'Thesis', 'Other'];
-const COL_OPS: { v: ColOp; l: string }[] = [
-  { v: 'filled', l: 'is filled' },
-  { v: 'empty', l: 'is empty' },
-  { v: 'contains', l: 'contains' },
-  { v: 'eq', l: 'equals' },
-  { v: 'gt', l: '>' },
-  { v: 'lt', l: '<' },
-];
-
 export function ListView({ session, view }: { session: DbSession; view: 'list' | 'out' }) {
   const c = session.engine.collections;
   const rev = session.rev;
   const readOnly = session.engine.readOnly;
-  const { q, filters: f, sort, page, setFilters, clearFilters, sortBy, setPage, setShown } = useList();
+  const { q, filters: f, sort, page, setFilters, sortBy, setPage, setShown } = useList();
   const [msg, setMsg] = useState('');
   const [bulkTag, setBulkTag] = useState('');
   const [arm, setArm] = useState<string | null>(null);
 
   const mods = allModules();
   const extraSearch = useMemo(() => mods.flatMap(m => m.searchFields ?? []), [mods]);
-  const extraFilters = useMemo(() => mods.flatMap(m => (m.filters ?? []).map(x => x.test)), [mods]);
+  const extraFilters = useMemo(
+    () => [
+      ...mods.flatMap(m => (m.filters ?? []).map(x => x.test)),
+      ...filterGroups().flatMap(g => (g.test && f.ext[g.id] !== undefined ? [(p: Paper, cc: Collections) => g.test!(p, cc, f.ext[g.id])] : [])),
+    ],
+    [mods, f.ext],
+  );
   const badges = useMemo(() => mods.flatMap(m => m.rowBadges ?? []), [mods]);
 
   // rebuild the search index whenever the data changes (session.rev)
@@ -55,13 +53,6 @@ export function ListView({ session, view }: { session: DbSession; view: 'list' |
   const rows = shown.slice(pg * size, pg * size + size);
   const cols = colDefs(c).filter(d => !d.hidden);
   const tags = tagDefs(c);
-  const autos = autoTagNames(c);
-  const years = useMemo(() => yearsOf(idx), [idx]);
-  const kinds = useMemo(() => KINDS.filter(k => idx.some(i => i.p.kind === k)), [idx]);
-  const autoIdx = Object.keys(autos).map(Number);
-  const allCols = colDefs(c);
-  const addedCount = idx.filter(i => isAdded(i.p)).length;
-  const nFilters = activeFilterCount(f);
 
   const flash = (t: string) => {
     setMsg(t);
@@ -76,7 +67,7 @@ export function ListView({ session, view }: { session: DbSession; view: 'list' |
     return (
       <div className="list-empty">
         <h2>No papers yet</h2>
-        <p>Use <b>+ Add paper</b> (DOI, arXiv ID or title). Import arrives in Phase 8.</p>
+        <p>Use <b>+ Add paper</b> (DOI, arXiv ID or title). or <b>Import</b> on Home.</p>
         {!readOnly && (
           <Button variant="primary" onClick={() => session.engine.apply(makeSamplePapers(), { by: 'import', label: 'Sample papers' })}>
             Load 50 sample papers
@@ -94,93 +85,7 @@ export function ListView({ session, view }: { session: DbSession; view: 'list' |
         ))}
       </datalist>
 
-      <section className="filters" aria-label="Filters">
-        {tags.length > 0 && (
-          <div className="fgroup">
-            <span className="flab">My tags</span>
-            {tags.map(t => (
-              <button key={t.id} type="button" className="chip" aria-pressed={f.my.includes(t.id)} onClick={() => setFilters({ my: toggle(f.my, t.id) })}>
-                <span className="dot" style={{ background: `var(--tag-${t.color}-fg)` }} />
-                {t.name}
-              </button>
-            ))}
-            <button type="button" className="chip" aria-pressed={f.my.includes('__none')} onClick={() => setFilters({ my: toggle(f.my, '__none') })}>
-              No tags
-            </button>
-          </div>
-        )}
-        <div className="fgroup">
-          <span className="flab">My notes</span>
-          {(['all', 'has', 'none'] as const).map(v => (
-            <button key={v} type="button" className="chip" aria-pressed={f.notes === v} onClick={() => setFilters({ notes: v })}>
-              {v === 'all' ? 'All' : v === 'has' ? 'With notes' : 'No notes yet'}
-            </button>
-          ))}
-        </div>
-        {allCols.length > 0 && (
-          <div className="fgroup">
-            <span className="flab">My columns</span>
-            <select className="select fsel" aria-label="Filter by column" value={f.col.id} onChange={e => setFilters({ col: { ...f.col, id: e.target.value } })}>
-              <option value="">Any column…</option>
-              {allCols.map(d => (
-                <option key={d.id} value={d.id}>
-                  {d.name}
-                </option>
-              ))}
-            </select>
-            {f.col.id && (
-              <>
-                <select className="select fsel" aria-label="Condition" value={f.col.op} onChange={e => setFilters({ col: { ...f.col, op: e.target.value as ColOp } })}>
-                  {COL_OPS.map(o => (
-                    <option key={o.v} value={o.v}>
-                      {o.l}
-                    </option>
-                  ))}
-                </select>
-                {f.col.op !== 'filled' && f.col.op !== 'empty' && (
-                  <input className="input fsel" aria-label="Value" placeholder="value" value={f.col.val} onChange={e => setFilters({ col: { ...f.col, val: e.target.value } })} />
-                )}
-              </>
-            )}
-          </div>
-        )}
-        {autoIdx.length > 0 && (
-          <div className="fgroup">
-            <span className="flab">Auto tags shown</span>
-            {autoIdx.map(i => (
-              <button key={i} type="button" className={`chip${f.autoOff.includes(i) ? ' off' : ''}`} aria-pressed={!f.autoOff.includes(i)} onClick={() => setFilters({ autoOff: toggle(f.autoOff, i) })}>
-                {autos[i]}
-              </button>
-            ))}
-          </div>
-        )}
-        <div className="fgroup">
-          <span className="flab">Year</span>
-          {years.map(y => (
-            <button key={y} type="button" className={`chip${f.yearOff.includes(y) ? ' off' : ''}`} aria-pressed={!f.yearOff.includes(y)} onClick={() => setFilters({ yearOff: toggle(f.yearOff, y) })}>
-              {y}
-            </button>
-          ))}
-        </div>
-        <div className="fgroup">
-          <span className="flab">Kind</span>
-          {kinds.map(k => (
-            <button key={k} type="button" className={`chip${f.kindOff.includes(k) ? ' off' : ''}`} aria-pressed={!f.kindOff.includes(k)} onClick={() => setFilters({ kindOff: toggle(f.kindOff, k) })}>
-              {k}
-            </button>
-          ))}
-          {addedCount > 0 && (
-            <button type="button" className="chip" aria-pressed={f.addedOnly} onClick={() => setFilters({ addedOnly: !f.addedOnly })}>
-              Added by me ({addedCount})
-            </button>
-          )}
-          {nFilters > 0 && (
-            <button type="button" className="linkbtn" onClick={clearFilters}>
-              Clear filters ({nFilters})
-            </button>
-          )}
-        </div>
-      </section>
+      <FilterBar c={c} idx={idx} f={f} setFilters={setFilters} />
 
       <section className="bulk" aria-label="Actions on shown papers">
         <span className="count" data-testid="shown-count">

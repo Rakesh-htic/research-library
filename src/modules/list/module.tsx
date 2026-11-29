@@ -1,10 +1,11 @@
-// List module: List + Not required views, row badge, rows-per-page setting.
+// List module: List + Not required views, row badge, rows-per-page setting, pinned filter groups.
 import { Button } from '../../ui/ui';
 import { headerStats } from '../../core/stats';
 import type { ModuleDef, ViewProps } from '../types';
 import { ListView } from './ListView';
 import { dbSettings, setSettingOps } from './ops';
 import { makeSamplePapers } from '../sample/sample';
+import { PinSettings } from './FilterBar';
 
 function ListSettings({ session }: ViewProps) {
   const c = session.engine.collections;
@@ -38,5 +39,8 @@ export const listModule: ModuleDef = {
     { id: 'list', label: 'List', order: 10, component: ({ session }) => <ListView session={session} view="list" />, count: c => headerStats(c).inList },
     { id: 'out', label: 'Not required', order: 20, component: ({ session }) => <ListView session={session} view="out" />, count: c => headerStats(c).notRequired },
   ],
-  settingsSections: [{ id: 'list', order: 10, component: ListSettings }],
+  settingsSections: [
+    { id: 'list', order: 10, component: ListSettings },
+    { id: 'list-filters', order: 11, component: PinSettings },
+  ],
 };

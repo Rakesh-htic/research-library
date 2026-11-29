@@ -34,10 +34,12 @@ test('5000 papers: open, search, filter, sort, page', async ({ page }) => {
     await page.getByLabel('Search papers').fill('passivity tag:phri col:DOF>6');
     await expect(page.getByTestId('shown-count')).not.toHaveText('5,000 shown');
   });
+  await page.getByRole('button', { name: /^Filter/ }).click();
   const tFilter = await time(async () => {
     await page.getByRole('button', { name: 'With notes' }).click();
     await expect(page.getByRole('button', { name: 'With notes' })).toHaveAttribute('aria-pressed', 'true');
   });
+  await page.keyboard.press('Escape');
   await page.getByLabel('Search papers').fill('');
   const tSort = await time(async () => {
     await page.getByRole('button', { name: /^Title/ }).click();

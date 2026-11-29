@@ -13,8 +13,10 @@ export type ListFilters = {
   yearOff: string[];
   kindOff: string[];
   addedOnly: boolean;
+  /** State of module filter groups, by group id. */
+  ext: Record<string, unknown>;
 };
-export const emptyFilters = (): ListFilters => ({ my: [], notes: 'all', col: { id: '', op: 'filled', val: '' }, autoOff: [], yearOff: [], kindOff: [], addedOnly: false });
+export const emptyFilters = (): ListFilters => ({ my: [], notes: 'all', col: { id: '', op: 'filled', val: '' }, autoOff: [], yearOff: [], kindOff: [], addedOnly: false, ext: {} });
 
 export function activeFilterCount(f: ListFilters): number {
   return f.my.length + (f.notes !== 'all' ? 1 : 0) + (f.col.id ? 1 : 0) + f.autoOff.length + f.yearOff.length + f.kindOff.length + (f.addedOnly ? 1 : 0);

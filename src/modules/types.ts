@@ -4,6 +4,8 @@ import type { ComponentType, ReactNode } from 'react';
 import type { Collections } from '../core/schemas';
 import type { Paper } from '../core/model';
 import type { DbSession } from '../core/sync';
+import type { ListFilters } from './list/filters';
+import type { Indexed } from './list/searchIndex';
 
 export type ViewProps = { session: DbSession; dbId: string };
 
@@ -14,6 +16,31 @@ export type ToolbarButtonDef = { id: string; order: number; render: (ctx: { sess
 export type SettingsSectionDef = { id: string; order: number; component: ComponentType<ViewProps> };
 export type CommandDef = { id: string; label: string; run: (ctx: { session: DbSession | null; dbId: string }) => void };
 export type FilterDef = { id: string; test: (p: Paper, c: Collections) => boolean };
+/** Context a filter group renders with. `value` / `setValue` = this group's own state (module groups). */
+export type FilterGroupCtx = {
+  c: Collections;
+  idx: Indexed[];
+  f: ListFilters;
+  setFilters: (patch: Partial<ListFilters>) => void;
+  value: unknown;
+  setValue: (v: unknown) => void;
+};
+/** One filter group on the list page: pinned groups show on the page, the rest in the Filter panel. */
+export type FilterGroupDef = {
+  id: string;
+  label: string;
+  order: number;
+  /** Shown on the page by default (until the user picks in Settings). */
+  pinned?: boolean;
+  /** Hide the group when it has nothing to offer (e.g. no tags yet). */
+  available?: (ctx: FilterGroupCtx) => boolean;
+  /** Number of active filters in this group (0 = off). */
+  active: (ctx: FilterGroupCtx) => number;
+  clear: (ctx: FilterGroupCtx) => void;
+  render: (ctx: FilterGroupCtx) => ReactNode;
+  /** Module groups: filter rows using this group's own value. Built-in groups filter in filters.ts. */
+  test?: (p: Paper, c: Collections, value: unknown) => boolean;
+};
 
 export type ModuleDef = {
   id: string;
@@ -26,6 +53,7 @@ export type ModuleDef = {
   settingsSections?: SettingsSectionDef[];
   commands?: CommandDef[];
   filters?: FilterDef[];
+  filterGroups?: FilterGroupDef[];
   // later phases: editorPanels, importers, exporters, aiTasks
   editorPanels?: unknown[];
   importers?: unknown[];

@@ -66,3 +66,13 @@
 .ttable th { background: var(--surface-2); color: var(--fg-muted); font-weight: var(--weight-medium); }
 .ttable .input { min-height: 30px; }
 .ttable .swatch { width: 20px; height: 20px; }
+
+/* filter bar: pinned groups + "Filter ▾" panel */
+.fbar { min-height: 28px; }
+.fbtn { font-weight: var(--weight-medium); }
+.fbadge { margin-left: var(--space-1); background: var(--accent); color: var(--surface); border-radius: var(--radius-pill); padding: 0 6px; font-size: var(--text-xs); }
+.fon { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.fpanel { display: grid; gap: var(--space-3); max-height: min(70vh, 520px); overflow: auto; }
+.fpgroup { display: grid; gap: var(--space-1); }
+.fphead { display: flex; justify-content: space-between; align-items: center; }
+.fphead .flab { min-width: 0; }

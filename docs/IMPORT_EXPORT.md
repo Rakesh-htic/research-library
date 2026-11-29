@@ -13,7 +13,9 @@ Each format is one folder. The core never changes to add a format.
   "history": [ … ]                                           // optional: events, shown read-only after import
 }
 ```
-- `.rl.json`, or `.rl.zip` = `bundle.json` + `pdfs/<name>.pdf`.
+- `.rl.json`, or `.rl.zip` = `bundle.json` + `papers.csv` + `pdfs/<name>.pdf`.
+- **Save to folder…** (Chrome / Edge) writes the same files into a new folder `<name>-<date>/`. Import reads that folder back (*Choose a folder…*).
+- `papers.csv` is for reading in a spreadsheet; import ignores it.
 - Every importer turns its input into this bundle. `src/io/merge.ts` (`planMerge`) turns a bundle into ops for a target database.
 
 ## Importer = one folder `src/importers/<id>/index.ts`
@@ -34,6 +36,8 @@ export const exporter: Exporter = {
   async run(collections, ctx) { return { filename, blob } },  // ctx: name, pids, withPdfs, withHistory, download(fileId), history()
 };
 ```
+Optional `folder(c, ctx) → { name, files }` adds **Save to folder…** for that format.
+
 Register it in `src/exporters/index.ts`.
 
 ## The wizard (`src/io/ImportWizard.tsx`)
@@ -65,7 +69,7 @@ Opened from **Home → Import**, or **Settings → Import into this database…*
 
 | Exporter | Writes |
 |---|---|
-| `rl-interchange` | full backup (`.rl.json`), or `.rl.zip` with PDFs; optional history |
+| `rl-interchange` | full backup (`.rl.json`), or `.rl.zip` / folder with PDFs + `papers.csv`; optional history |
 | `bibtex` | whole database or current filter |
 | `ris` | whole database or current filter |
 | `csv` | all fields + my columns (`Template › Label`) + notes as Markdown |

@@ -53,6 +53,8 @@ export type Exporter = {
   version: number;
   scopes: ExportScope[];
   run(c: Collections, ctx: ExportCtx): Promise<{ filename: string; blob: Blob }>;
+  /** Optional: the same export as loose files, for "Save to folder" (paths may contain '/'). */
+  folder?(c: Collections, ctx: ExportCtx): Promise<{ name: string; files: Record<string, Uint8Array> }>;
 };
 
 export function emptyBundle(name: string): InterchangeBundle {

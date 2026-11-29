@@ -62,7 +62,9 @@ test('edit values inline: number, yes/no, choice + new choice, date, link; filte
   await page.getByLabel('Search papers').fill('col:DOF>6 col:"Stability / passivity proof"=yes');
   await expect(page.getByTestId('shown-count')).toHaveText('1 shown');
   await page.getByLabel('Search papers').fill('');
+  await page.getByRole('button', { name: /^Filter/ }).click();
   await page.getByLabel('Filter by column').selectOption({ label: 'Robot' });
+  await page.keyboard.press('Escape');
   await expect(page.getByTestId('shown-count')).toHaveText('2 shown');
   // values survive reload
   await expect(page.getByTestId('sync')).toHaveAttribute('data-state', 'saved', { timeout: 10_000 });

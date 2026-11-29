@@ -87,6 +87,7 @@ A module exports one `ModuleDef` (`src/modules/types.ts`) and is listed in `src/
 | `rowBadges` | title cell of each row | `{id, render(paper, ctx)}` |
 | `searchFields` | search index (`all` text) | `{id, text(paper, c)}` |
 | `filters` | list filter (AND) | `{id, test(paper, c)}` |
+| `filterGroups` | a filter group on the list page: pinned groups show on the page, the rest under **Filter ▾** (pins: Settings → List filters, app setting `pinnedFilters`) | `{id, label, order, pinned?, available?, active, clear, render(ctx), test?(paper, c, value)}`; own state in `ctx.value` / `ctx.setValue` |
 | `collections` | docs | owned collection names |
 | `commands` | Ctrl+K palette | `{id, label, run(ctx)}` |
 | `editorPanels`, `aiTasks` | Phase 11 (AI bridge) | declared, not used yet |

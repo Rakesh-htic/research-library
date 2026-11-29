@@ -32,3 +32,5 @@ seed*.json
 
 # local tooling
 .claude/
+*.rl.zip
+*.rl.json

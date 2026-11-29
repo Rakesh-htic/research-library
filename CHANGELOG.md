@@ -4,6 +4,17 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/); ve
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-11-29
+### Added
+- **Filter ▾** on the list page: My tags stay on the page; notes, columns, year, type, auto tags and *Added by me* move into one panel. Active hidden filters show as chips (✕ clears one group).
+- **Pin** any filter group to the page (in the panel, or Settings → List filters). App-wide setting.
+- Module hook `filterGroups` (docs/ARCHITECTURE.md).
+- Export **Save to folder…** (Chrome / Edge): `bundle.json` + `papers.csv` + `pdfs/`. Import reads the folder back.
+- Full backup with PDFs (.zip) now also holds a readable `papers.csv`.
+- Local tool `tests/unit/real-subset.test.ts`: desktop library → import file with only the papers you worked on.
+### Changed
+- The "Kind" filter is now called "Type".
+
 ## [1.0.0] - 2026-11-28
 First complete release: every feature of the desktop app, plus Drive sync, offline PWA, PDF viewer with highlights, and import / export.
 ### Added
