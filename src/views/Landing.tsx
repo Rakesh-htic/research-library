@@ -19,7 +19,7 @@ export function Landing() {
         <h1>Research Library</h1>
         <p className="landing-sub">Your paper databases. Saved in your Google Drive.</p>
         <ul className="landing-points">
-          <li>Tick, tag and annotate papers</li>
+          <li>Tag, note and annotate papers</li>
           <li>Notes in Markdown + LaTeX</li>
           <li>Works offline, syncs when back online</li>
         </ul>

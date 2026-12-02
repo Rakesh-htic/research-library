@@ -26,32 +26,33 @@ export function targetPath(c: Collections, pid: string, pattern = pdfPattern(c))
 }
 
 /** Check the rules before uploading. */
-export function checkAttach(c: Collections, pid: string, hash: string): void {
+export function checkAttach(c: Collections, pid: string, hash: string, replace = false): void {
   if (!c.papers?.[pid]) throw new PdfRuleError('Paper not found', 'no_paper');
   const dup = byHash(c, hash);
   if (dup) throw new PdfRuleError('This PDF is already in your database', 'exists', dup);
-  if (c.files?.[pid]) throw new PdfRuleError('This paper already has a PDF', 'has_pdf', pid);
+  if (c.files?.[pid] && !replace) throw new PdfRuleError('This paper already has a PDF', 'has_pdf', pid);
 }
 
 /** Upload, then record (upload event + files doc) as one undoable action. */
-export async function attachPdf(session: DbSession, pid: string, file: Blob & { name?: string }, hash: string, onProgress?: (sent: number, total: number) => void): Promise<{ path: string }> {
-  checkAttach(session.engine.collections, pid, hash);
+export async function attachPdf(session: DbSession, pid: string, file: Blob & { name?: string }, hash: string, onProgress?: (sent: number, total: number) => void, replace = false): Promise<{ path: string }> {
+  checkAttach(session.engine.collections, pid, hash, replace);
   const path = targetPath(session.engine.collections, pid);
   const ref = await session.uploadPdf(path.slice('pdfs/'.length), file, onProgress);
   const c = session.engine.collections;
   // rules again: something may have changed during the upload
   try {
-    checkAttach(c, pid, hash);
+    checkAttach(c, pid, hash, replace);
   } catch (e) {
     await session.deleteFile(ref.fileId).catch(() => undefined);
     throw e;
   }
   const title = String(c.papers?.[pid]?.title ?? '');
   const ops: Op[] = [
+    ...(replace ? removePdfOps(c, pid) : []), // the old PDF (and its highlights) go to Trash
     { op: 'file', kind: 'upload', to: path, driveId: ref.fileId },
     { op: 'set', col: 'files', id: pid, doc: { driveId: ref.fileId, path, sha256: hash, size: file.size, orig: file.name ?? '', added: new Date().toISOString(), title } },
   ];
-  session.engine.apply(ops, { label: 'Attach PDF' });
+  session.engine.apply(ops, { label: replace ? 'Replace PDF' : 'Attach PDF' });
   return { path };
 }
 
@@ -82,4 +83,11 @@ export function trashPdfOps(c: Collections, pid: string): Op[] {
     { op: 'file', kind: 'trash', from, to: 'trash/' + from.split('/').pop(), ...(d.driveId ? { driveId: String(d.driveId) } : {}) },
     { op: 'del', col: 'files', id: pid },
   ];
+}
+
+/** Remove a paper's PDF and its highlights (to Trash; Undo / Restore brings them back). */
+export function removePdfOps(c: Collections, pid: string): Op[] {
+  const ops = trashPdfOps(c, pid);
+  for (const [aid, a] of Object.entries(c.annotations ?? {})) if (a.pid === pid) ops.push({ op: 'del', col: 'annotations', id: aid });
+  return ops;
 }

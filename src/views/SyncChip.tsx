@@ -52,7 +52,7 @@ export function SyncChip({ session }: { session: DbSession }) {
   const nConf = Object.keys(session.engine.collections.conflicts ?? {}).length;
   return (
     <>
-    <div className={`sync sync-${tone}`} role="status" aria-live="polite" data-testid="sync" data-state={s.kind} title={s.kind === 'error' ? s.message : undefined}>
+    <div className={`sync sync-${tone}`} role="status" aria-live="polite" data-testid="sync" data-state={s.kind} title={s.kind === 'error' ? s.message : text}>
       <span className="sync-dot" aria-hidden="true" />
       <span className="sync-text">{text}</span>
       {action && (

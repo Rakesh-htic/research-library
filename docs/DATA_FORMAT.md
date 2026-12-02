@@ -57,7 +57,7 @@ Document id = paper id (`pid`) unless stated otherwise. Ids are kept from the de
 | `autotagdefs/{idx}` | `{name}`: labels for `papers.autoTags` |
 | `imported/history` | `{sources:[{app, importedAt, events:[…]}]}`: read-only log brought in by an import |
 | `conflicts/{id}` | `{col, docId, path[], local, remote, t}`: a text field changed on two devices; local kept, remote saved here for review |
-| `settings/db` | per-database settings: `{rowsPerPage, pdfPattern}` (more keys added by later phases) |
+| `settings/db` | per-database settings: `{rowsPerPage, pdfPattern, colWidths?: {key: px}}` (column keys: `date`, `title`, `venue`, `ref`, `tags`, `c:<colId>`, `notes`; more keys added by later phases) |
 
 Modules may add new collections.
 

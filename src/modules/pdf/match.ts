@@ -59,3 +59,20 @@ export function byHash(c: Collections, hash: string): string | null {
 
 /** Queries for an online lookup, most specific first. */
 export const lookupQueries = (info: PdfInfo) => [...info.dois.slice(0, 4), info.arxiv ? 'arXiv:' + info.arxiv : '', info.title].filter(Boolean);
+
+/** Is this PDF really that paper? Same DOI / arXiv id, or the paper's title on the first pages. */
+export type Fit = { ok: boolean; reason: string; pdfTitle: string };
+export function checkFit(info: PdfInfo, paper: { title?: unknown; doi?: unknown; arxiv?: unknown }): Fit {
+  const title = String(paper.title ?? '');
+  const doi = String(paper.doi ?? '').toLowerCase();
+  const arx = String(paper.arxiv ?? '');
+  const pdfTitle = info.title || '';
+  if (doi && info.dois.includes(doi)) return { ok: true, reason: 'Same DOI', pdfTitle };
+  if (info.arxiv && (arx === info.arxiv || doi.includes(info.arxiv.toLowerCase()))) return { ok: true, reason: 'Same arXiv id', pdfTitle };
+  const head = (info.text || '').slice(0, 6000);
+  if ((title.length > 15 && inText(title, head) >= 0.8) || (pdfTitle && sim(title, pdfTitle) >= 0.85)) return { ok: true, reason: 'Title found in the PDF', pdfTitle };
+  if (!info.text || info.text.trim().length < 50) return { ok: false, reason: 'No readable text in this PDF (scanned?), so it could not be checked.', pdfTitle };
+  const otherDoi = info.dois.find(d => d !== doi);
+  if (otherDoi && doi) return { ok: false, reason: `The PDF shows DOI ${otherDoi}; this paper has ${doi}.`, pdfTitle };
+  return { ok: false, reason: 'The paper’s title was not found on the first pages of the PDF.', pdfTitle };
+}

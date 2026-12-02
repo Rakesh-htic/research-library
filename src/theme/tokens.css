@@ -40,6 +40,7 @@
 
   /* ---------- layout ---------- */
   --sidebar-width: 240px;
+  --rail-width: 56px; /* sidebar folded to icons (Ctrl+B) */
   --topbar-height: 52px;
   --panel-width: min(920px, 92vw);
   --content-max: 1280px;

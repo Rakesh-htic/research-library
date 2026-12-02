@@ -63,3 +63,16 @@
   .side { border-right: 0; border-bottom: var(--border-width) solid var(--border); }
   .side-nav { grid-auto-flow: column; overflow-x: auto; }
 }
+
+/* sidebar folded to an icon rail (◧ / Ctrl+B) */
+.side-ico { display: none; width: 1.4em; text-align: center; }
+.side-min.shell { grid-template-columns: var(--rail-width) minmax(0, 1fr); }
+.side-min .side { padding: var(--space-3) var(--space-1); align-items: center; }
+.side-min .side-label, .side-min .side-count, .side-min .side-db-name, .side-min .side-db > span:last-child, .side-min .sync-text, .side-min .sync-act { display: none; }
+.side-min .side-ico { display: inline-block; }
+.side-min .side-link { justify-content: center; padding: var(--space-2); width: 40px; }
+.side-min .side-db { justify-content: center; width: 40px; padding: var(--space-2) 0; }
+.side-min .side-back { padding: var(--space-1); }
+.side-min .side-nav { justify-items: center; }
+.side-min .sync { padding: var(--space-2); justify-content: center; }
+.side-min .sync-conflicts { display: none; }

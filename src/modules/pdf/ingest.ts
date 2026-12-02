@@ -1,5 +1,5 @@
 // PDF ingest (port of the desktop pdf module pipeline):
-//   read → same file already here? → for a given paper: attach
+//   read → same file already here? → for a given paper: check it is that paper (warn if not) → attach / replace
 //   → local match (DOI, arXiv, title) → attach (unless the paper already has a PDF)
 //   → online lookup; a candidate that fits the PDF: add the paper + attach
 //   → otherwise a review card in Add paper.
@@ -9,7 +9,7 @@ import { addCandidatesOps, blankCandidate, dupOf, paperIndex, type Candidate } f
 import { useAddPaper } from '../add_paper/store';
 import { PdfRuleError, attachPdf } from './files';
 import { inspectPdf } from './inspect';
-import { byHash, fits, localMatch, lookupQueries, type PdfInfo } from './match';
+import { byHash, checkFit, fits, localMatch, lookupQueries, type Fit, type PdfInfo } from './match';
 
 export type LogState = 'busy' | 'added' | 'attached' | 'exists' | 'review' | 'error';
 export type LogLine = { id: number; name: string; st: LogState; text: string; pid?: string };
@@ -28,15 +28,32 @@ export const usePdfLog = create<PdfLog>(set => ({
   close: () => set({ open: false, lines: [] }),
 }));
 
+/** "Is this the right PDF?" question before attaching to a chosen paper (shown by PdfTools). */
+export type PdfAsk = { file: string; paper: string; fit: Fit; replace: boolean; answer(ok: boolean): void };
+export const usePdfAsk = create<{ ask: PdfAsk | null; set(a: PdfAsk | null): void }>(set => ({ ask: null, set: ask => set({ ask }) }));
+const confirmFit = (file: string, paper: string, fit: Fit, replace: boolean) =>
+  new Promise<boolean>(resolve =>
+    usePdfAsk.getState().set({
+      file,
+      paper,
+      fit,
+      replace,
+      answer: ok => {
+        usePdfAsk.getState().set(null);
+        resolve(ok);
+      },
+    }),
+  );
+
 const short = (s: string) => (s.length > 60 ? s.slice(0, 58) + '…' : s);
 const titleOf = (s: DbSession, pid: string) => String(s.engine.collections.papers?.[pid]?.title ?? pid);
 export type Lookup = (q: string) => Promise<Candidate[]>;
 
-async function attach(s: DbSession, file: File, info: PdfInfo, pid: string, st: 'added' | 'attached', id: number) {
+async function attach(s: DbSession, file: File, info: PdfInfo, pid: string, st: 'added' | 'attached', id: number, replace = false) {
   const L = usePdfLog.getState();
   try {
-    const r = await attachPdf(s, pid, file, info.hash, (sent, total) => L.set(id, { text: `Uploading ${Math.round((100 * sent) / Math.max(total, 1))} %…` }));
-    L.set(id, { st, pid, text: (st === 'added' ? 'Added to your list as “' : 'Attached to “') + short(titleOf(s, pid)) + '” → ' + r.path });
+    const r = await attachPdf(s, pid, file, info.hash, (sent, total) => L.set(id, { text: `Uploading ${Math.round((100 * sent) / Math.max(total, 1))} %…` }), replace);
+    L.set(id, { st, pid, text: (replace ? 'Replaced the PDF of “' : st === 'added' ? 'Added to your list as “' : 'Attached to “') + short(titleOf(s, pid)) + '” → ' + r.path });
   } catch (e) {
     if (e instanceof PdfRuleError && e.code === 'exists') return L.set(id, { st: 'exists', pid: e.pid, text: `Already exists: this file is in your database (${short(titleOf(s, e.pid ?? ''))})` });
     if (e instanceof PdfRuleError && e.code === 'has_pdf') return L.set(id, { st: 'exists', pid, text: `Already exists: “${short(titleOf(s, pid))}” already has a PDF. The new file was not added.` });
@@ -44,7 +61,7 @@ async function attach(s: DbSession, file: File, info: PdfInfo, pid: string, st: 
   }
 }
 
-export async function ingestOne(s: DbSession, file: File, lookup: Lookup, forPid?: string): Promise<void> {
+export async function ingestOne(s: DbSession, file: File, lookup: Lookup, forPid?: string, replace = false): Promise<void> {
   const L = usePdfLog.getState();
   const id = L.add(file.name);
   if (!/\.pdf$/i.test(file.name) && file.type !== 'application/pdf') return L.set(id, { st: 'error', text: 'Not a PDF' });
@@ -53,7 +70,15 @@ export async function ingestOne(s: DbSession, file: File, lookup: Lookup, forPid
   const c = s.engine.collections;
   const dup = byHash(c, info.hash);
   if (dup) return L.set(id, { st: 'exists', pid: dup, text: `Already exists: this file is in your database (${short(titleOf(s, dup))})` });
-  if (forPid) return attach(s, file, info, forPid, 'attached', id);
+  if (forPid) {
+    // chosen paper: check the PDF really is that paper before uploading
+    const fit = checkFit(info, c.papers?.[forPid] ?? {});
+    if (!fit.ok) {
+      L.set(id, { text: 'Waiting for your check…' });
+      if (!(await confirmFit(file.name, titleOf(s, forPid), fit, replace))) return L.set(id, { st: 'error', text: 'Cancelled: not attached' });
+    }
+    return attach(s, file, info, forPid, 'attached', id, replace);
+  }
   let pid = localMatch(info, c);
   let cand: Candidate | null = null;
   let netErr = false;
@@ -95,7 +120,7 @@ export async function ingestOne(s: DbSession, file: File, lookup: Lookup, forPid
 
 let busy: Promise<void> = Promise.resolve();
 /** One file at a time, in order. */
-export function ingest(s: DbSession, files: File[], lookup: Lookup, forPid?: string): Promise<void> {
+export function ingest(s: DbSession, files: File[], lookup: Lookup, forPid?: string, replace = false): Promise<void> {
   const pdfs = files.filter(f => /\.pdf$/i.test(f.name) || f.type === 'application/pdf');
   if (!pdfs.length) {
     const id = usePdfLog.getState().add(files[0]?.name ?? 'file');
@@ -103,7 +128,7 @@ export function ingest(s: DbSession, files: File[], lookup: Lookup, forPid?: str
     return busy;
   }
   busy = busy.then(async () => {
-    for (const f of pdfs) await ingestOne(s, f, lookup, forPid).catch(() => undefined);
+    for (const f of pdfs) await ingestOne(s, f, lookup, forPid, replace).catch(() => undefined);
   });
   return busy;
 }

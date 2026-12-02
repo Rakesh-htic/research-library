@@ -9,7 +9,7 @@ import type { Indexed } from './list/searchIndex';
 
 export type ViewProps = { session: DbSession; dbId: string };
 
-export type ViewDef = { id: string; label: string; order: number; component: ComponentType<ViewProps>; count?: (c: Collections) => number; hideWhenEmpty?: boolean };
+export type ViewDef = { id: string; label: string; icon?: string; order: number; component: ComponentType<ViewProps>; count?: (c: Collections) => number; hideWhenEmpty?: boolean };
 export type SearchFieldDef = { id: string; text: (p: Paper, c: Collections) => string };
 export type RowBadgeDef = { id: string; render: (p: Paper, ctx: { session: DbSession; view: string }) => ReactNode };
 /** A button above the paper table (e.g. Tags ▾, Columns ▾ panels). */

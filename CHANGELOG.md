@@ -3,6 +3,17 @@
 All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/); versions: [SemVer](https://semver.org/).
 
 ## [Unreleased]
+Planned ideas live in [docs/TODO.md](docs/TODO.md).
+
+## [1.3.0] - 2026-12-02
+### Added
+- **Fold the left sidebar** to an icon rail: ◧ in the top bar or **Ctrl+B** (outside text boxes). Remembered on this device.
+- **Resize table columns:** drag a header's right edge (or focus it and use ← →). Widths are saved in the database (synced to every device); double-click resets one.
+- **PDF ▾ menu** on a paper's PDF: *Replace PDF…* and *Remove PDF*. The old file and its highlights go to Trash (Undo / Restore bring them back).
+- **Wrong-PDF warning:** attaching or replacing a PDF on a paper checks DOI, arXiv id and title first. If they don't match: *Is this the right PDF?* with what the PDF looks like → *Attach anyway* / *Cancel*.
+- `docs/TODO.md`: ideas to build later.
+### Changed
+- Long tags wrap inside narrow columns. Landing text: "Tag, note and annotate papers".
 
 ## [1.2.1] - 2026-11-29
 ### Fixed

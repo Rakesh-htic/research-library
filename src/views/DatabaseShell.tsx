@@ -6,6 +6,7 @@ import { dbHref, navigate, rememberView } from '../router';
 import { Button, Menu, Tip } from '../ui/ui';
 import { SyncChip } from './SyncChip';
 import { DbSettings } from './DbSettings';
+import { useSidebar, VIEW_ICONS } from './sidebar';
 import { moduleOnOpen, moduleSettings, moduleToolbar, moduleViews } from '../modules/registry';
 import { SearchBox } from '../modules/list/SearchBox';
 import { useList } from '../modules/list/store';
@@ -18,7 +19,7 @@ import type { Collections } from '../core/schemas';
 import './shell.css';
 
 /** Sidebar: module views first (by order), then the shell's own views. */
-function navItems(): { id: string; label: string; order: number; count?: (c: Collections) => number }[] {
+function navItems(): { id: string; label: string; icon?: string; order: number; count?: (c: Collections) => number }[] {
   const shell = [
     { id: 'history', label: 'History', order: 80 },
     { id: 'trash', label: 'Trash', order: 85 },
@@ -81,6 +82,7 @@ export function DatabaseShell({ id, view }: { id: string; view: string }) {
   const entry = registry?.databases.find(d => d.id === id);
   const { session, error } = useSession(id);
   const editorOpen = useEditor(s => !!s.pid);
+  const { min, toggle: toggleSide } = useSidebar();
   // load the editor in the background so the first "+ Write" is instant (no lost keystrokes)
   useEffect(() => {
     if (!session) return;
@@ -113,7 +115,10 @@ export function DatabaseShell({ id, view }: { id: string; view: string }) {
       const t = e.target as HTMLElement | null;
       if (isTextBox(t)) return;
       const k = e.key.toLowerCase();
-      if (k === 'z' && !e.shiftKey) {
+      if (k === 'b' && !e.shiftKey && !e.altKey) {
+        e.preventDefault();
+        useSidebar.getState().toggle();
+      } else if (k === 'z' && !e.shiftKey) {
         e.preventDefault();
         session.engine.undo();
       } else if ((k === 'z' && e.shiftKey) || k === 'y') {
@@ -141,19 +146,19 @@ export function DatabaseShell({ id, view }: { id: string; view: string }) {
   const others = (registry?.databases ?? []).filter(d => !d.archived && d.id !== id);
 
   return (
-    <div className="shell">
+    <div className={min ? 'shell side-min' : 'shell'}>
       <a className="skip" href="#content" onClick={e => (e.preventDefault(), document.getElementById('content')?.focus())}>
         Skip to content
       </a>
       <aside className="side" aria-label="Database navigation">
-        <a className="side-back" href="#/">
-          ← All databases
+        <a className="side-back" href="#/" title="All databases" aria-label={min ? 'All databases' : undefined}>
+          ←<span className="side-label"> All databases</span>
         </a>
         <Menu
           label="Switch database"
           align="start"
           trigger={
-            <button type="button" className="side-db" aria-label="Switch database">
+            <button type="button" className="side-db" aria-label="Switch database" title={entry?.name}>
               <span aria-hidden="true">{entry?.icon ?? '📚'}</span>
               <span className="side-db-name">{entry?.name ?? '…'}</span>
               <span aria-hidden="true">▾</span>
@@ -163,8 +168,11 @@ export function DatabaseShell({ id, view }: { id: string; view: string }) {
         />
         <nav className="side-nav">
           {NAV.filter(n => !(n as { hideWhenEmpty?: boolean }).hideWhenEmpty || view === n.id || (n.count?.(c) ?? 0) > 0).map(n => (
-            <a key={n.id} href={dbHref(id, n.id)} className="side-link" aria-current={view === n.id ? 'page' : undefined}>
-              <span>{n.label}</span>
+            <a key={n.id} href={dbHref(id, n.id)} className="side-link" aria-current={view === n.id ? 'page' : undefined} title={n.label} aria-label={min ? n.label : undefined}>
+              <span className="side-ico" aria-hidden="true">
+                {n.icon ?? VIEW_ICONS[n.id] ?? n.label[0]}
+              </span>
+              <span className="side-label">{n.label}</span>
               {n.count && <span className="side-count">{n.count(c).toLocaleString()}</span>}
             </a>
           ))}
@@ -174,6 +182,11 @@ export function DatabaseShell({ id, view }: { id: string; view: string }) {
 
       <div className="main">
         <header className="topbar">
+          <Tip text={min ? 'Show sidebar (Ctrl+B)' : 'Hide sidebar (Ctrl+B)'}>
+            <Button variant="ghost" size="sm" aria-label={min ? 'Show sidebar' : 'Hide sidebar'} aria-expanded={!min} onClick={toggleSide}>
+              ◧
+            </Button>
+          </Tip>
           <SearchBox onType={() => view !== 'list' && navigate(dbHref(id, 'list'))} />
           <div className="topbar-actions">
             <Tip text="Undo (Ctrl+Z)">

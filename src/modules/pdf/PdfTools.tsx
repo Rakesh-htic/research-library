@@ -1,9 +1,9 @@
 import * as RDialog from '@radix-ui/react-dialog';
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import type { DbSession } from '../../core/sync';
-import { Button, Menu } from '../../ui/ui';
+import { Button, Dialog, Menu } from '../../ui/ui';
 import { useLookup } from '../add_paper/AddPaperPanel';
-import { ingest, summary, usePdfLog } from './ingest';
+import { ingest, summary, usePdfAsk, usePdfLog } from './ingest';
 import { usePdfViewer } from './viewerStore';
 import './pdf.css';
 
@@ -106,6 +106,7 @@ export function PdfTools({ session }: { session: DbSession | null }) {
         </div>
       )}
       <PdfLog />
+      <PdfCheck />
       <FullViewer session={session} />
     </>
   );
@@ -163,3 +164,36 @@ function FullViewer({ session }: { session: DbSession }) {
   );
 }
 export { PdfViewer };
+
+/** "Is this the right PDF?" before attaching / replacing on a chosen paper. */
+function PdfCheck() {
+  const ask = usePdfAsk(s => s.ask);
+  if (!ask) return null;
+  return (
+    <Dialog
+      open
+      onOpenChange={o => !o && ask.answer(false)}
+      title="Is this the right PDF?"
+      description={ask.fit.reason}
+      footer={
+        <>
+          <Button variant="ghost" onClick={() => ask.answer(false)}>
+            Cancel
+          </Button>
+          <Button variant="primary" onClick={() => ask.answer(true)}>
+            {ask.replace ? 'Replace anyway' : 'Attach anyway'}
+          </Button>
+        </>
+      }
+    >
+      <dl className="pdfcheck" data-testid="pdf-check">
+        <dt>Paper</dt>
+        <dd>{ask.paper}</dd>
+        <dt>PDF title</dt>
+        <dd>{ask.fit.pdfTitle || <span className="muted">not found</span>}</dd>
+        <dt>File</dt>
+        <dd className="muted">{ask.file}</dd>
+      </dl>
+    </Dialog>
+  );
+}

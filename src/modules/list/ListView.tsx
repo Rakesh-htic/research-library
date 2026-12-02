@@ -7,6 +7,7 @@ import { filterPapers, sortPapers } from './filters';
 import { FilterBar, filterGroups } from './FilterBar';
 import { addTagOps, dbSettings, deletePapersOps } from './ops';
 import { buildTsv } from './tsv';
+import { MIN_W, setWidthOps, widthsOf } from './colWidths';
 import { useList } from './store';
 import { TagCell } from './TagCell';
 import { allModules, moduleListButtons } from '../registry';
@@ -31,6 +32,7 @@ export function ListView({ session, dbId }: { session: DbSession; dbId: string }
   const [bulkTag, setBulkTag] = useState('');
   const [sel, setSel] = useState<Set<string>>(new Set());
   const [canUndo, setCanUndo] = useState(false);
+  const [draftW, setDraftW] = useState<Record<string, number>>({});
 
   const mods = allModules();
   const extraSearch = useMemo(() => mods.flatMap(m => m.searchFields ?? []), [mods]);
@@ -54,6 +56,7 @@ export function ListView({ session, dbId }: { session: DbSession; dbId: string }
   const pg = Math.min(page, pages - 1);
   const rows = shown.slice(pg * size, pg * size + size);
   const cols = colDefs(c).filter(d => !d.hidden);
+  const widths = widthsOf(c, cols, draftW);
   const tags = tagDefs(c);
 
   const flash = (t: string, undoable = false) => {
@@ -171,7 +174,12 @@ export function ListView({ session, dbId }: { session: DbSession; dbId: string }
       </section>
 
       <div className="table-wrap">
-        <table className="ptable">
+        <table className="ptable" style={{ width: widths.reduce((a, [, w]) => a + w, 0) }}>
+          <colgroup>
+            {widths.map(([k, w]) => (
+              <col key={k} style={{ width: w }} />
+            ))}
+          </colgroup>
           <thead>
             <tr>
               <th className="c-tick">
@@ -182,11 +190,15 @@ export function ListView({ session, dbId }: { session: DbSession; dbId: string }
               {sortTh('title', 'Title')}
               {sortTh('venue', 'Venue')}
               {sortTh('ref', 'DOI / arXiv / ID')}
-              <th>Tags</th>
+              <th className="rz-th">
+                Tags{grip('tags', 'Tags')}
+              </th>
               {cols.map(d => (
                 <Fragment key={d.id}>{sortTh('c:' + d.id, d.name)}</Fragment>
               ))}
-              <th className="c-notes">My notes</th>
+              <th className="c-notes rz-th">
+                My notes{grip('notes', 'My notes')}
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -233,12 +245,58 @@ export function ListView({ session, dbId }: { session: DbSession; dbId: string }
   function sortTh(k: string, label: string) {
     const on = sort.key === k;
     return (
-      <th className="sortable" aria-sort={on ? (sort.dir < 0 ? 'descending' : 'ascending') : 'none'}>
+      <th className="sortable rz-th" aria-sort={on ? (sort.dir < 0 ? 'descending' : 'ascending') : 'none'}>
         <button type="button" onClick={() => sortBy(k)}>
           {label}
           {on ? (sort.dir < 0 ? ' ↓' : ' ↑') : ''}
         </button>
+        {grip(k, label)}
       </th>
+    );
+  }
+
+  /** Drag handle on the right edge of a header: live width while dragging, saved (synced) on release. */
+  function grip(key: string, label: string) {
+    const cur = widths.find(([k]) => k === key)?.[1] ?? 100;
+    return (
+      <span
+        className="col-grip"
+        role="separator"
+        aria-orientation="vertical"
+        aria-valuenow={cur}
+        aria-valuemin={MIN_W}
+        aria-valuemax={2000}
+        aria-label={`Resize ${label} (double-click resets)`}
+        tabIndex={readOnly ? -1 : 0}
+        onPointerDown={e => {
+          if (readOnly) return;
+          e.preventDefault();
+          const x0 = e.clientX;
+          let w = cur;
+          const move = (ev: PointerEvent) => {
+            w = cur + ev.clientX - x0;
+            setDraftW(d => ({ ...d, [key]: w }));
+          };
+          const up = () => {
+            window.removeEventListener('pointermove', move);
+            window.removeEventListener('pointerup', up);
+            if (Math.round(w) !== cur) apply(setWidthOps(session.engine.collections, key, w), 'Column width');
+            setDraftW(d => {
+              const n = { ...d };
+              delete n[key];
+              return n;
+            });
+          };
+          window.addEventListener('pointermove', move);
+          window.addEventListener('pointerup', up);
+        }}
+        onDoubleClick={() => !readOnly && apply(setWidthOps(session.engine.collections, key, null), 'Reset column width')}
+        onKeyDown={e => {
+          if (readOnly || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+          e.preventDefault();
+          apply(setWidthOps(session.engine.collections, key, cur + (e.key === 'ArrowRight' ? 20 : -20)), 'Column width');
+        }}
+      />
     );
   }
 

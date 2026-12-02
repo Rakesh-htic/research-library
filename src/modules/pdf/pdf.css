@@ -15,3 +15,9 @@
 .pdfb { border: var(--border-width) solid var(--border-strong); background: var(--surface); border-radius: var(--radius-pill); font-size: var(--text-xs); padding: 0 var(--space-2); cursor: pointer; color: var(--fg); line-height: 1.6; }
 .pdfb.add { border-style: dashed; color: var(--fg-subtle); }
 .pdfb:hover { border-color: var(--accent); color: var(--accent); }
+.pdfb-group { display: inline-flex; gap: 1px; }
+.pdfb-group .pdfb:first-child { border-radius: var(--radius-pill) 0 0 var(--radius-pill); }
+.pdfb-more { border-radius: 0 var(--radius-pill) var(--radius-pill) 0; padding: 0 6px; }
+.pdfcheck { display: grid; grid-template-columns: max-content 1fr; gap: var(--space-1) var(--space-3); margin: 0; }
+.pdfcheck dt { color: var(--fg-muted); font-size: var(--text-sm); }
+.pdfcheck dd { margin: 0; overflow-wrap: anywhere; }

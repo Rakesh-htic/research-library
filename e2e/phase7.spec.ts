@@ -82,12 +82,16 @@ test('unknown paper: online match adds it; no match → review card in Add paper
   await expect(page.locator('.stat', { hasText: 'in the list' }).locator('b')).toHaveText('52');
 });
 
-test('row + PDF attaches to that paper; drop anywhere works', async ({ page }) => {
+test('row + PDF attaches to that paper (warns when it looks like another paper); drop anywhere works', async ({ page }) => {
   await openSample(page);
   const { row, title } = await firstPaper(page);
   const chooser = page.waitForEvent('filechooser');
   await row.getByRole('button', { name: /Attach a PDF/ }).click();
   await (await chooser).setFiles(file('anything.pdf', paperPdf({ title: 'Unrelated title text here' })));
+  // the PDF does not look like this paper → asked first
+  await expect(page.getByTestId('pdf-check')).toContainText(title);
+  await expect(page.getByRole('dialog')).toContainText('title was not found');
+  await page.getByRole('button', { name: 'Attach anyway' }).click();
   await expect(log(page)).toContainText(`Attached to “${title.slice(0, 20)}`);
   // drop a second file for paper 2 (matched by DOI)
   const row2 = page.locator('tbody tr').nth(1);
@@ -152,4 +156,34 @@ test('rename all PDFs to a pattern (undoable)', async ({ page }) => {
   await expect(page.getByText('Renamed 1 PDFs. Undo puts the old names back.')).toBeVisible();
   await page.locator('.side-nav').getByRole('link', { name: /^History/ }).click();
   await expect(page.getByTestId('history').locator('.hi').first()).toContainText('Rename PDFs to pattern');
+});
+
+test('PDF ▾ menu: replace (matching file → no question; wrong file → Cancel keeps the old one) and remove (undo brings it back)', async ({ page }) => {
+  await openSample(page);
+  const { row, title, doi } = await firstPaper(page);
+  await addFiles(page, [file('first.pdf', paperPdf({ title, doi }))]);
+  await expect(row.getByRole('button', { name: '📄 PDF' })).toBeVisible();
+  // wrong file → warning → Cancel: nothing changes
+  let chooser = page.waitForEvent('filechooser');
+  await row.getByRole('button', { name: `PDF options: ${title}` }).click();
+  await page.getByRole('menuitem', { name: 'Replace PDF…' }).click();
+  await (await chooser).setFiles(file('wrong.pdf', paperPdf({ title: 'Completely different study of bees', doi: '10.5555/other.999' })));
+  await expect(page.getByRole('dialog')).toContainText('10.5555/other.999');
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await expect(log(page)).toContainText('Cancelled: not attached');
+  // right file → replaced without a question
+  chooser = page.waitForEvent('filechooser');
+  await row.getByRole('button', { name: `PDF options: ${title}` }).click();
+  await page.getByRole('menuitem', { name: 'Replace PDF…' }).click();
+  await (await chooser).setFiles(file('better.pdf', paperPdf({ title, doi, extraPages: 3 })));
+  await expect(log(page)).toContainText(`Replaced the PDF of “${title.slice(0, 20)}`);
+  await expect(page.getByTestId('pdf-check')).toHaveCount(0);
+  // remove → undo
+  await page.getByRole('button', { name: 'Close PDF log' }).click();
+  await row.getByRole('button', { name: `PDF options: ${title}` }).click();
+  await page.getByRole('menuitem', { name: 'Remove PDF' }).click();
+  await expect(row.getByRole('button', { name: /Attach a PDF/ })).toBeVisible();
+  await page.locator('body').click({ position: { x: 5, y: 5 } });
+  await page.keyboard.press('Control+z');
+  await expect(row.getByRole('button', { name: '📄 PDF' })).toBeVisible();
 });

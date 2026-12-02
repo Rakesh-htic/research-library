@@ -83,3 +83,14 @@
 .row-del:hover { background: var(--danger-soft); }
 .ptable tr.is-sel td { background: var(--accent-soft); }
 .undo-btn { margin-left: var(--space-2); font-weight: var(--weight-bold); }
+
+/* fixed column widths (colgroup, settings/db.colWidths); drag the header edge to resize */
+.ptable { table-layout: fixed; min-width: 0; }
+.ptable td, .ptable th { min-width: 0 !important; max-width: none !important; overflow-wrap: anywhere; }
+.ptable th { white-space: normal; }
+/* .ptable th is position: sticky, which also anchors the grip */
+.col-grip { position: absolute; top: 0; right: 0; width: 8px; height: 100%; cursor: col-resize; z-index: 3; touch-action: none; }
+.col-grip::after { content: ''; position: absolute; top: 20%; bottom: 20%; right: 0; width: 1px; background: var(--border-strong); }
+.col-grip:hover::after, .col-grip:focus-visible::after { background: var(--accent); width: 2px; top: 0; bottom: 0; }
+.ptable .tag { white-space: normal; max-width: 100%; overflow-wrap: anywhere; }
+.ptable .tag-input { width: 100%; max-width: 130px; }

@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { useApp } from '../../state/app';
-import { Button } from '../../ui/ui';
+import { Button, Menu } from '../../ui/ui';
 import type { ModuleDef, ViewProps } from '../types';
 import { setSettingOps } from '../list/ops';
 import { useLookup } from '../add_paper/AddPaperPanel';
 import { PdfTools, pickPdfs } from './PdfTools';
 import { ingest } from './ingest';
 import { usePdfViewer } from './viewerStore';
-import { pdfPattern, renameAllOps } from './files';
+import { pdfPattern, removePdfOps, renameAllOps } from './files';
 import { pdfCache } from './cache';
 import type { Paper } from '../../core/model';
 import type { DbSession } from '../../core/sync';
@@ -17,9 +17,26 @@ function RowPdf({ p, session }: { p: Paper; session: DbSession }) {
   const f = session.engine.collections.files?.[p.id];
   if (f)
     return (
-      <button type="button" className="pdfb" title={`Open PDF: ${String(f.path)}`} onClick={() => usePdfViewer.getState().open(p.id)}>
-        📄 PDF
-      </button>
+      <span className="pdfb-group">
+        <button type="button" className="pdfb" title={`Open PDF: ${String(f.path)}`} onClick={() => usePdfViewer.getState().open(p.id)}>
+          📄 PDF
+        </button>
+        {!session.engine.readOnly && (
+          <Menu
+            label={`PDF options for ${p.title}`}
+            align="start"
+            trigger={
+              <button type="button" className="pdfb pdfb-more" aria-label={`PDF options: ${p.title}`}>
+                ▾
+              </button>
+            }
+            items={[
+              { label: 'Replace PDF…', onSelect: () => pickPdfs(fs => fs[0] && void ingest(session, [fs[0]], lookup.lookup, p.id, true)) },
+              { label: 'Remove PDF', danger: true, onSelect: () => session.engine.apply(removePdfOps(session.engine.collections, p.id), { label: 'Remove PDF' }) },
+            ]}
+          />
+        )}
+      </span>
     );
   if (session.engine.readOnly) return null;
   return (
