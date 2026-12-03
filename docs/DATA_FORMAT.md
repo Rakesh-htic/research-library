@@ -57,7 +57,8 @@ Document id = paper id (`pid`) unless stated otherwise. Ids are kept from the de
 | `autotagdefs/{idx}` | `{name}`: labels for `papers.autoTags` |
 | `imported/history` | `{sources:[{app, importedAt, events:[…]}]}`: read-only log brought in by an import |
 | `conflicts/{id}` | `{col, docId, path[], local, remote, t}`: a text field changed on two devices; local kept, remote saved here for review |
-| `settings/db` | per-database settings: `{rowsPerPage, pdfPattern, colWidths?: {key: px}}` (column keys: `date`, `title`, `venue`, `ref`, `tags`, `c:<colId>`, `notes`; more keys added by later phases) |
+| `stickies/{id}` | sticky note card on the list page: `{text (Markdown + LaTeX), color 0–7, order, updated}` |
+| `settings/db` | per-database settings: `{rowsPerPage, pdfPattern, colWidths?: {key: px}, hiddenCols?: string[]}` (column keys: `date`, `title`, `venue`, `ref`, `tags`, `c:<colId>`, `notes`; more keys added by later phases) |
 
 Modules may add new collections.
 
@@ -86,3 +87,10 @@ Pipeline:
 - the other collections as above
 
 Mapping to the web format is described in `docs/IMPORT_EXPORT.md`.
+
+## Side files (not in the history)
+Small JSON files next to `database.json` (`appProperties: rl_kind=side, rl_db, rl_side=<name>`), read / written with `StorageAdapter.readSide / writeSide`. Not versioned with the database and never in the history.
+
+| File | Content |
+|---|---|
+| `recent.json` | `{schema:"rl-recent", version:1, items:{[pid]: {t, what: "opened"\|"read"\|"edited", opened?, read?, edited?}}}` — newest 300 papers; merged per paper (newest time of each kind wins). Also cached in this browser (`localStorage rl-recent:<dbId>`). |

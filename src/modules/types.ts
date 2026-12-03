@@ -12,8 +12,11 @@ export type ViewProps = { session: DbSession; dbId: string };
 export type ViewDef = { id: string; label: string; icon?: string; order: number; component: ComponentType<ViewProps>; count?: (c: Collections) => number; hideWhenEmpty?: boolean };
 export type SearchFieldDef = { id: string; text: (p: Paper, c: Collections) => string };
 export type RowBadgeDef = { id: string; render: (p: Paper, ctx: { session: DbSession; view: string }) => ReactNode };
+/** A panel at the top of the list page (e.g. sticky notes). */
+export type ListPanelDef = { id: string; order: number; render: (ctx: { session: DbSession; dbId: string }) => ReactNode };
 /** A button above the paper table (e.g. Tags ▾, Columns ▾ panels). */
-export type ListButtonDef = { id: string; order: number; render: (ctx: { session: DbSession; dbId: string }) => ReactNode };
+/** `selected` = ticked rows that are shown; `clearSelection` empties it. */
+export type ListButtonDef = { id: string; order: number; render: (ctx: { session: DbSession; dbId: string; selected: string[]; clearSelection: () => void }) => ReactNode };
 export type ToolbarButtonDef = { id: string; order: number; render: (ctx: { session: DbSession | null; dbId: string }) => ReactNode };
 export type SettingsSectionDef = { id: string; order: number; component: ComponentType<ViewProps> };
 export type CommandDef = { id: string; label: string; run: (ctx: { session: DbSession | null; dbId: string }) => void };
@@ -53,6 +56,7 @@ export type ModuleDef = {
   rowBadges?: RowBadgeDef[];
   toolbarButtons?: ToolbarButtonDef[];
   listButtons?: ListButtonDef[];
+  listPanels?: ListPanelDef[];
   settingsSections?: SettingsSectionDef[];
   commands?: CommandDef[];
   filters?: FilterDef[];

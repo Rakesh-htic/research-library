@@ -51,7 +51,7 @@ export class DriveAdapter implements StorageAdapter {
     if (res.ok || res.status === 308) return res;
     if (res.status === 401 && !reauthed) {
       const t = await this.auth.refresh();
-      if (!t) throw new StorageError('Session expired: sign in again', 'auth', 401);
+      if (!t) throw new StorageError('Sync paused: click Resume sync, then try again', 'auth', 401);
       return this.req(method, url, init, attempt, true);
     }
     const text = await res.text().catch(() => '');
@@ -65,7 +65,7 @@ export class DriveAdapter implements StorageAdapter {
       await sleep(Math.min(32000, 500 * 2 ** attempt) + Math.random() * 300);
       return this.req(method, url, init, attempt + 1, reauthed);
     }
-    if (res.status === 401) throw new StorageError('Session expired: sign in again', 'auth', 401);
+    if (res.status === 401) throw new StorageError('Sync paused: click Resume sync, then try again', 'auth', 401);
     if (res.status === 404) throw new StorageError('Not found in Google Drive', 'not_found', 404);
     if (rate) throw new StorageError('Google Drive rate limit: try again soon', 'rate', res.status);
     throw new StorageError(`Google Drive error ${res.status}: ${text.slice(0, 200)}`, res.status >= 500 ? 'server' : 'other', res.status);
@@ -235,6 +235,34 @@ export class DriveAdapter implements StorageAdapter {
     const c = await this.createJson('database.json', db.folderId, { rl_kind: 'snapshot', rl_db: db.dbId, rl_schema: SNAPSHOT_SCHEMA }, doc);
     this.cache.set(`${db.dbId}:snapshot`, c.id);
     return c.version ?? '0';
+  }
+
+  // ---------- side files ----------
+  private async sideFile(db: DbRef, name: string): Promise<DFile | null> {
+    const key = `${db.dbId}:side:${name}`;
+    const id = this.cache.get(key);
+    if (id) return { id, name };
+    const f = (await this.query({ rl_kind: 'side', rl_db: db.dbId, rl_side: name }))[0] ?? null;
+    if (f) this.cache.set(key, f.id);
+    return f;
+  }
+  async readSide(db: DbRef, name: string) {
+    const f = await this.sideFile(db, name);
+    return f ? (JSON.parse(await this.readText(f.id)) as unknown) : null;
+  }
+  async writeSide(db: DbRef, name: string, doc: unknown) {
+    const f = await this.sideFile(db, name);
+    if (f) {
+      try {
+        await this.updateContent(f.id, JSON.stringify(doc));
+        return;
+      } catch (e) {
+        if (!(e instanceof StorageError && e.code === 'not_found')) throw e;
+        this.cache.delete(`${db.dbId}:side:${name}`);
+      }
+    }
+    const c = await this.createJson(name, db.folderId, { rl_kind: 'side', rl_db: db.dbId, rl_side: name }, doc);
+    this.cache.set(`${db.dbId}:side:${name}`, c.id);
   }
 
   // ---------- history chunks ----------

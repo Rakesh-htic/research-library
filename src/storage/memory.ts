@@ -43,7 +43,7 @@ export class MemoryAdapter implements StorageAdapter {
     if (this.tokens)
       await this.tokens.token().catch(async () => {
         await this.tokens!.refresh();
-        throw new StorageError('Session expired: sign in again', 'auth', 401);
+        throw new StorageError('Sync paused: click Resume sync, then try again', 'auth', 401);
       });
   }
   private add(f: Omit<FakeFile, 'id' | 'version' | 'trashed'>): FakeFile {
@@ -135,6 +135,21 @@ export class MemoryAdapter implements StorageAdapter {
     if (!f) f = this.add({ name: 'database.json', parent: db.folderId, kind: 'snapshot', db: db.dbId, text: JSON.stringify(doc) });
     else f.text = JSON.stringify(doc);
     return this.touch(f);
+  }
+
+  async readSide(db: DbRef, name: string) {
+    await this.gate('readSide');
+    const f = this.find(x => x.kind === 'side' && x.db === db.dbId && x.name === name);
+    return f ? (JSON.parse(f.text ?? 'null') as unknown) : null;
+  }
+  async writeSide(db: DbRef, name: string, doc: unknown) {
+    await this.gate('writeSide');
+    const f = this.find(x => x.kind === 'side' && x.db === db.dbId && x.name === name);
+    if (!f) this.add({ name, parent: db.folderId, kind: 'side', db: db.dbId, text: JSON.stringify(doc) });
+    else {
+      f.text = JSON.stringify(doc);
+      this.touch(f);
+    }
   }
 
   async listChunks(db: DbRef): Promise<ChunkInfo[]> {

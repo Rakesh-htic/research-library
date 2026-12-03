@@ -90,7 +90,9 @@ test('conflict review: link under the sync chip, keep both', async ({ page }) =>
 test('sign-in hour runs out: sync pauses quietly (no window), edits wait, Resume pushes them', async ({ page }) => {
   await openSample(page);
   await page.evaluate(() => {
-    (window as unknown as { RLAPI: { auth: { expired: boolean } } }).RLAPI.auth.expired = true;
+    const a = (window as unknown as { RLAPI: { auth: { expired: boolean; renewOnClick: boolean } } }).RLAPI.auth;
+    a.renewOnClick = false; // like a background sync with no click
+    a.expired = true;
   });
   await page.locator('tbody tr').first().getByRole('button', { name: /^Delete: / }).click();
   await expect(page.getByTestId('sync')).toHaveAttribute('data-state', 'auth', { timeout: 10_000 });
@@ -100,5 +102,16 @@ test('sign-in hour runs out: sync pauses quietly (no window), edits wait, Resume
   await expect(page.getByTestId('sync-paused')).toHaveCount(0);
   await expect(page.getByTestId('sync')).toHaveAttribute('data-state', 'saved', { timeout: 15_000 });
   await page.reload();
+  await expect(stat(page, 'in the list')).toHaveText('49');
+});
+
+test('laptop was locked (pass expired): a click renews it, no "session expired"', async ({ page }) => {
+  await openSample(page);
+  await page.evaluate(() => {
+    (window as unknown as { RLAPI: { auth: { expired: boolean } } }).RLAPI.auth.expired = true;
+  });
+  await page.locator('tbody tr').first().getByRole('button', { name: /^Delete: / }).click();
+  await expect(page.getByTestId('sync')).toHaveAttribute('data-state', 'saved', { timeout: 10_000 });
+  await expect(page.getByTestId('sync-paused')).toHaveCount(0);
   await expect(stat(page, 'in the list')).toHaveText('49');
 });

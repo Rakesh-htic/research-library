@@ -37,6 +37,12 @@ let booted = false;
 
 export const useApp = create<AppState>((set, get) => {
   auth.onExpired(() => set({ sessionExpired: true }));
+  // renewed on a click (e.g. opening a PDF after the laptop was locked): resume sync, push what waited
+  auth.onRenewed(() => {
+    if (!get().sessionExpired) return;
+    set({ sessionExpired: false });
+    void get().library?.flushAll();
+  });
 
   async function startLibrary(profile: Profile) {
     adapter = FAKE_BACKEND ? new MemoryAdapter(FAKE_DRIVE_KEY, auth) : new DriveAdapter(auth);

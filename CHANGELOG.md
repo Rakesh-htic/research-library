@@ -5,6 +5,16 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/); ve
 ## [Unreleased]
 Planned ideas live in [docs/TODO.md](docs/TODO.md).
 
+## [1.4.0] - 2026-12-03
+### Added
+- **Copy to… / Move to…** for ticked papers: to a new or an existing database, with notes, tags, column values, highlights and PDFs. Papers already there: choose *Replace* (old one to that database's Trash) or *Keep old*, per paper or for all. Move takes them out of this database (Undo brings them back).
+- **View ▾** above the table: tick which columns show (Date, Venue, DOI, Tags, My notes, #, and my columns), rows per page, reset widths. Synced.
+- **Recent** (sidebar): papers you opened, read (PDF) or edited, newest first, grouped by day; filter All / Read PDF / Edited / Opened. Synced through `recent.json` (not in History). Filter ▾ → *Recently used*: Today / 7 days / 30 days.
+- **📌 Sticky notes** on the list page: several cards per database, Markdown + LaTeX, colours, fold away (remembered). Undoable.
+- Module hooks `listPanels`; `listButtons` ctx gets `selected` / `clearSelection`. Storage: side files (`readSide` / `writeSide`).
+### Fixed
+- After the laptop was locked (sign-in hour over), clicking a paper / PDF no longer says "Session expired": that click renews the Google pass (the small window flashes once) and the action goes on.
+
 ## [1.3.0] - 2026-12-02
 ### Added
 - **Fold the left sidebar** to an icon rail: ◧ in the top bar or **Ctrl+B** (outside text boxes). Remembered on this device.

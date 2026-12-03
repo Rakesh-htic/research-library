@@ -13,6 +13,8 @@ Research-paper databases in your browser. Sign in with Google; all data and PDFs
    - **Tags ▾ / Columns ▾** above the table: manage tags; columns of any type, including templates (forms). One-click suggestions.
    - **+ Add paper** by DOI, arXiv ID or link, OpenAlex id, or title. Abstracts are fetched too.
    - **PDFs:** drop them anywhere, use **+ PDFs**, or **+ PDF** on a row. They are matched, uploaded to Drive, and open in the viewer with highlights.
+   - **Tick rows** → *Copy to…* / *Move to…* another database (new or existing; duplicates: Replace or Keep old).
+   - **View ▾**: choose the columns shown. **Recent**: papers you opened, read or edited. **📌 Notes**: sticky notes for the database.
    - **◧ / Ctrl+B** folds the left sidebar to icons. Drag a column header's edge to resize it (double-click resets).
    - **PDF ▾** on a row: *Replace PDF…* / *Remove PDF*. Attaching to a paper warns when the PDF looks like a different paper.
    - **History** (Revert anything), **Trash** (Restore), **Settings** (export, theme, PDF names, cache…).

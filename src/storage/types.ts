@@ -62,6 +62,10 @@ export interface StorageAdapter {
   listBackups(db: DbRef): Promise<{ day: string; fileId: string }[]>;
   readBackup(fileId: string): Promise<unknown>;
 
+  // ---------- side files (small JSON next to database.json, NOT in the history; e.g. recent.json) ----------
+  readSide(db: DbRef, name: string): Promise<unknown | null>;
+  writeSide(db: DbRef, name: string, doc: unknown): Promise<void>;
+
   // ---------- files (PDFs) ----------
   uploadFile(db: DbRef, folder: 'pdfs' | 'trash', name: string, data: Blob, onProgress?: (sent: number, total: number) => void): Promise<FileRef>;
   downloadFile(fileId: string): Promise<Blob>;

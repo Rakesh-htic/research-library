@@ -1,7 +1,8 @@
 // Google Identity Services, token model. The access token lives in memory only.
 // A token lasts 1 hour. The token model can only renew through a (briefly flashing) Google window,
-// so background sync NEVER renews by itself: it pauses quietly ("Sync paused · Resume") and edits
-// wait in IndexedDB. The window opens only on a user click (sign in / Resume).
+// so it renews only right after a user click or key press (e.g. opening a PDF after the laptop was
+// locked): the window flashes once and the action goes on. Without a click (background sync) it
+// pauses quietly ("Sync paused · Resume") and edits wait in IndexedDB.
 import { GOOGLE_CLIENT_ID, GOOGLE_SCOPES } from '../config';
 import type { TokenSource } from '../storage/drive';
 
@@ -9,6 +10,8 @@ export type Profile = { email: string; name: string; picture: string };
 
 export interface AuthProvider extends TokenSource {
   readonly kind: 'google' | 'fake';
+  /** Called after a token was renewed (on a click): sync can resume. */
+  onRenewed(fn: () => void): void;
   /** interactive=false: try without UI (may fail when the browser blocks the popup). */
   signIn(interactive: boolean): Promise<Profile>;
   signOut(): void;
@@ -50,6 +53,22 @@ export const lastEmail = (): string => {
   }
 };
 
+// "The user just clicked or typed": the browser allows the Google window then (transient activation).
+let lastGesture = 0;
+if (typeof window !== 'undefined')
+  for (const ev of ['pointerdown', 'keydown'])
+    window.addEventListener(
+      ev,
+      () => {
+        lastGesture = Date.now();
+      },
+      { capture: true, passive: true },
+    );
+export function userActive(now = Date.now()): boolean {
+  const ua = (typeof navigator !== 'undefined' ? (navigator as Navigator & { userActivation?: { isActive: boolean } }).userActivation : undefined);
+  return ua ? ua.isActive : now - lastGesture < 4000;
+}
+
 let gsiLoad: Promise<void> | null = null;
 function loadGsi(): Promise<void> {
   if (window.google?.accounts?.oauth2) return Promise.resolve();
@@ -76,6 +95,8 @@ export class GoogleAuth implements AuthProvider {
   private client: TokenClient | null = null;
   private pending: { resolve: (t: string) => void; reject: (e: Error) => void } | null = null;
   private expiredFns: (() => void)[] = [];
+  private renewedFns: (() => void)[] = [];
+  private renewing: Promise<string | null> | null = null;
   /** True after a token came back without drive.file: ask with prompt 'consent' next time. */
   driveMissing = false;
 
@@ -155,15 +176,35 @@ export class GoogleAuth implements AuthProvider {
   async token(): Promise<string> {
     if (this.accessToken && Date.now() < this.expiresAt - 60000) return this.accessToken;
     const t = await this.refresh();
-    if (!t) throw Object.assign(new Error('Session expired: sign in again'), { code: 'auth' });
+    if (!t) throw Object.assign(new Error('Sync paused: click Resume sync, then try again'), { code: 'auth' });
     return t;
   }
 
-  /** Background (sync, 401): never opens the Google window. Marks the session paused; Resume renews on a click. */
+  /** Renew: right after a click / key press the Google window may flash once; otherwise (background) pause quietly. */
   refresh(): Promise<string | null> {
-    this.accessToken = null;
-    this.expiredFns.forEach(f => f());
-    return Promise.resolve(null);
+    if (this.renewing) return this.renewing;
+    if (!userActive() || this.driveMissing) {
+      this.accessToken = null;
+      this.expiredFns.forEach(f => f());
+      return Promise.resolve(null);
+    }
+    this.renewing = this.requestToken('', 60000)
+      .then(t => {
+        this.renewedFns.forEach(f => f());
+        return t as string | null;
+      })
+      .catch(() => {
+        this.accessToken = null;
+        this.expiredFns.forEach(f => f());
+        return null;
+      })
+      .finally(() => {
+        this.renewing = null;
+      });
+    return this.renewing;
+  }
+  onRenewed(fn: () => void) {
+    this.renewedFns.push(fn);
   }
 
   scopeMissing() {
@@ -205,15 +246,27 @@ export class FakeAuth implements AuthProvider {
     return { email: 'test.user@example.com', name: 'Test User', picture: '' };
   }
   async token() {
-    if (!this.signedIn || this.expired) throw Object.assign(new Error('Session expired: sign in again'), { code: 'auth' });
+    if (this.signedIn && this.expired && (await this.refresh())) return 'fake-token';
+    if (!this.signedIn || this.expired) throw Object.assign(new Error('Sync paused: click Resume sync, then try again'), { code: 'auth' });
     return 'fake-token';
   }
+  /** e2e: true = like Google, a click renews an expired session. */
+  renewOnClick = true;
+  private renewedFns: (() => void)[] = [];
   async refresh() {
+    if (this.expired && this.renewOnClick && userActive()) {
+      this.expired = false;
+      this.renewedFns.forEach(f => f());
+      return 'fake-token';
+    }
     if (this.expired) {
       this.expiredFns.forEach(f => f());
       return null;
     }
     return 'fake-token';
+  }
+  onRenewed(fn: () => void) {
+    this.renewedFns.push(fn);
   }
   signOut() {
     this.signedIn = false;

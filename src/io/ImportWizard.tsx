@@ -2,16 +2,13 @@
 // duplicates → 3 new database or merge (keep mine / take theirs / keep both) → 4 apply as ONE undoable action,
 // uploading PDFs with progress.
 import { useMemo, useState } from 'react';
-import type { Op } from '../core/engine';
 import { useApp } from '../state/app';
 import { dbHref, navigate } from '../router';
 import { Button, Dialog } from '../ui/ui';
 import { IMPORTERS, detectFormat } from '../importers';
 import { TARGETS, guessMapping, readTable } from '../importers/csv-1';
-import { sha256 } from '../modules/pdf/inspect';
-import { baseName, uniquePath } from '../modules/pdf/naming';
-import { toPaper, paperRef } from '../core/model';
 import { bundleCounts, planMerge, type Policy } from './merge';
+import { applyBundleTo } from './applyBundle';
 import { fileFrom, type ImportFile, type Importer, type InterchangeBundle } from './types';
 import './io.css';
 
@@ -112,34 +109,11 @@ export function ImportWizard({ open, onOpenChange, intoDb }: { open: boolean; on
       }
       const s = await library.acquire(dbId);
       try {
-        const plan = planMerge(s.engine.collections, bundle, policy);
-        // upload PDFs first, then record everything as one action
-        const fileOps: Op[] = [];
-        const taken = new Set(Object.values(s.engine.collections.files ?? {}).map(f => String(f.path)));
-        const total = plan.pdfs.reduce((a, p) => a + (blobs.get(p.ref)?.size ?? 0), 0);
-        let sent = 0;
-        for (let i = 0; i < plan.pdfs.length; i++) {
-          const p = plan.pdfs[i]!;
-          const blob = blobs.get(p.ref);
-          if (!blob) continue;
-          const doc = (bundle.collections.papers?.[p.file.pid] ?? s.engine.collections.papers?.[p.pid])!;
-          const paper = toPaper(p.pid, doc);
-          const path = uniquePath(baseName({ date: paper.date, title: paper.title, venue: paper.venue, ref: paperRef(paper) }, String(s.engine.collections.settings?.db?.pdfPattern ?? bundle.database.settings?.pdfPattern ?? '{year}_{title}')), taken);
-          taken.add(path);
-          const ref = await s.uploadPdf(path.slice(5), blob, b => setProgress(`Uploading PDF ${i + 1} of ${plan.pdfs.length}: ${((sent + b) / 1048576).toFixed(1)} / ${(total / 1048576).toFixed(1)} MB`));
-          sent += blob.size;
-          const hash = p.file.sha256 || (await sha256(await blob.arrayBuffer()));
-          fileOps.push({ op: 'file', kind: 'upload', to: path, driveId: ref.fileId });
-          fileOps.push({ op: 'set', col: 'files', id: p.pid, doc: { driveId: ref.fileId, path, sha256: hash, size: blob.size, orig: p.file.name, added: new Date().toISOString(), title: paper.title } });
-        }
-        setProgress('Saving…');
-        const ops = [...plan.ops, ...fileOps];
-        if (ops.length) s.engine.apply(ops, { by: 'import', label: `Import: ${imp?.label ?? 'file'}` });
-        await s.flush();
+        const { plan, pdfs } = await applyBundleTo(s, bundle, blobs, { policy, label: `Import: ${imp?.label ?? 'file'}`, progress: setProgress });
         const st = plan.stats;
         setResult({
           dbId,
-          text: `${st.papersNew} new papers, ${st.papersMatched} matched · ${st.tags} tags · ${st.notes} notes · ${st.columns} columns · ${st.colvals} papers with column values · ${st.excluded} not required · ${fileOps.length / 2} PDFs${st.history ? ` · ${st.history} history events` : ''}`,
+          text: `${st.papersNew} new papers, ${st.papersMatched} matched · ${st.tags} tags · ${st.notes} notes · ${st.columns} columns · ${st.colvals} papers with column values · ${pdfs} PDFs${st.history ? ` · ${st.history} history events` : ''}`,
         });
         setStep('done');
       } finally {

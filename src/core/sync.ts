@@ -161,6 +161,13 @@ export class DbSession {
   downloadFile(fileId: string) {
     return this.adapter.downloadFile(fileId);
   }
+  /** Small JSON files next to the database that are not part of its history (e.g. recent.json). */
+  readSide(name: string) {
+    return this.adapter.readSide(this.ref, name);
+  }
+  writeSide(name: string, doc: unknown) {
+    return this.adapter.writeSide(this.ref, name, doc);
+  }
   deleteFile(fileId: string) {
     return this.adapter.deleteFile(fileId);
   }

@@ -47,6 +47,8 @@ export function evText(e: DocEvent | FileEvent, c: Collections): string {
       return v('Highlight on ', 'Deleted highlight on ', 'Edited highlight on ') + t;
     case 'settings':
       return 'Changed settings';
+    case 'stickies':
+      return v('New sticky note', 'Deleted sticky note', 'Edited sticky note');
     case 'conflicts':
       return v('Sync conflict on ', 'Resolved conflict on ', 'Conflict on ') + t;
     case 'autotagdefs':

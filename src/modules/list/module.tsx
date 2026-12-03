@@ -6,6 +6,7 @@ import { ListView } from './ListView';
 import { dbSettings, setSettingOps } from './ops';
 import { makeSamplePapers } from '../sample/sample';
 import { PinSettings } from './FilterBar';
+import { ViewPanel } from './ViewPanel';
 import { excludedToTagOps } from '../../core/notRequired';
 import { shortId } from '../../core/ids';
 
@@ -45,6 +46,7 @@ export const listModule: ModuleDef = {
     const ops = excludedToTagOps(session.engine.collections, () => shortId('t'));
     if (ops.length) session.engine.apply(ops, { by: 'import', label: 'Not required → tag' });
   },
+  listButtons: [{ id: 'view', order: 5, render: ({ session }) => <ViewPanel session={session} /> }],
   settingsSections: [
     { id: 'list', order: 10, component: ListSettings },
     { id: 'list-filters', order: 11, component: PinSettings },

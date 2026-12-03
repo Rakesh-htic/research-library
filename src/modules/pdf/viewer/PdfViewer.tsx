@@ -1,6 +1,7 @@
 // In-app PDF viewer (pdf.js): lazy pages with a text layer (select text), thumbnails, zoom / fit width,
 // search, highlights in 5 colours with comments, a highlights panel (click to jump), Markdown export, download.
 import 'pdfjs-dist/web/pdf_viewer.css';
+import { activity } from '../../../core/activity';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 import type { DbSession } from '../../../core/sync';
@@ -22,6 +23,7 @@ export function PdfViewer({ session, pid, embedded = false, onClose }: { session
   const driveId = String(file?.driveId ?? '');
   const ro = session.engine.readOnly;
   const cacheMB = useApp(s => Number(s.registry?.settings?.pdfCacheMB ?? 500));
+  useEffect(() => activity.emit(pid, 'read'), [pid]);
   const [lib, setLib] = useState<PdfjsLib | null>(null);
   const [doc, setDoc] = useState<PDFDocumentProxy | null>(null);
   const [blob, setBlob] = useState<Blob | null>(null);

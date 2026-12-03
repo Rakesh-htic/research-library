@@ -84,7 +84,8 @@ A module exports one `ModuleDef` (`src/modules/types.ts`) and is listed in `src/
 | `views` | sidebar + router | `{id, label, order, component, count?(c)}` |
 | `settingsSections` | Settings view | `{id, order, component}` |
 | `toolbarButtons` | top bar | `{id, order, render(ctx)}` |
-| `listButtons` | row above the paper table (Tags ▾, Columns ▾) | `{id, order, render({session, dbId})}` |
+| `listButtons` | row above the paper table (View ▾, Tags ▾, Columns ▾, Copy / Move to…) | `{id, order, render({session, dbId, selected, clearSelection})}` |
+| `listPanels` | top of the list page (sticky notes) | `{id, order, render({session, dbId})}` |
 | `onOpen` | once per opened session, not read-only (list: Not required → tag; history: trash auto-clear after 30 days) | `(session) => void` |
 | `rowBadges` | title cell of each row | `{id, render(paper, ctx)}` |
 | `searchFields` | search index (`all` text) | `{id, text(paper, c)}` |
@@ -115,3 +116,9 @@ Writes: modules build ops (e.g. `modules/list/ops.ts`) and call `session.engine.
 - `__APP_VERSION__` and `__BUILD_DATE__` are injected at build time.
 - A strict CSP meta tag is injected **only in the build** (`vite.config.ts`).
 - CI (`.github/workflows/ci.yml`) runs typecheck → lint → unit → build → e2e, then deploys `dist/` to GitHub Pages on `main`.
+
+## Activity bus (`src/core/activity.ts`)
+`activity.emit(pid, 'opened' | 'read' | 'edited')` — the editor (opened), the PDF viewer (read) and user edits (engine events) emit; the Recent module listens and writes `recent.json` (a side file, not in the history).
+
+## Sign-in renewal
+A Google token lasts 1 hour. `GoogleAuth.refresh()` renews only right after a click / key press (transient user activation): the Google window flashes once and the action goes on. Background sync never opens it: it pauses (*Sync paused · Resume*).

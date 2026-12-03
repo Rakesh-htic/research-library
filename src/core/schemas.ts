@@ -95,6 +95,8 @@ export const AnnotationDoc = z
   })
   .passthrough();
 export const AutoTagDefDoc = z.object({ name: z.string() }).passthrough();
+/** Sticky note card on the list page (Markdown + LaTeX). */
+export const StickyDoc = z.object({ text: z.string().default(''), color: z.number().int().min(0).max(7).default(0), order: z.number().default(0), updated: z.string().default('') }).passthrough();
 
 /** Known collections → schema. Unknown collections (from new modules) are accepted as plain objects. */
 export const COLLECTION_SCHEMAS: Record<string, z.ZodTypeAny> = {
@@ -108,6 +110,7 @@ export const COLLECTION_SCHEMAS: Record<string, z.ZodTypeAny> = {
   files: FileDoc,
   annotations: AnnotationDoc,
   autotagdefs: AutoTagDefDoc,
+  stickies: StickyDoc,
 };
 
 /** Validate one document before it is written. Returns the parsed doc (defaults filled). */

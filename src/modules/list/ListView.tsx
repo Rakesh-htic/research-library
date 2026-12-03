@@ -7,10 +7,10 @@ import { filterPapers, sortPapers } from './filters';
 import { FilterBar, filterGroups } from './FilterBar';
 import { addTagOps, dbSettings, deletePapersOps } from './ops';
 import { buildTsv } from './tsv';
-import { MIN_W, setWidthOps, widthsOf } from './colWidths';
+import { MIN_W, hiddenCols, setWidthOps, widthsOf } from './colWidths';
 import { useList } from './store';
 import { TagCell } from './TagCell';
-import { allModules, moduleListButtons } from '../registry';
+import { allModules, moduleListButtons, moduleListPanels } from '../registry';
 import { Button } from '../../ui/ui';
 import { makeSamplePapers } from '../sample/sample';
 import { RichText } from '../../rich/RichText';
@@ -57,6 +57,8 @@ export function ListView({ session, dbId }: { session: DbSession; dbId: string }
   const rows = shown.slice(pg * size, pg * size + size);
   const cols = colDefs(c).filter(d => !d.hidden);
   const widths = widthsOf(c, cols, draftW);
+  const hid = hiddenCols(c);
+  const show = (k: string) => !hid.has(k);
   const tags = tagDefs(c);
 
   const flash = (t: string, undoable = false) => {
@@ -109,6 +111,10 @@ export function ListView({ session, dbId }: { session: DbSession; dbId: string }
         ))}
       </datalist>
 
+      {moduleListPanels().map(m => (
+        <Fragment key={m.id}>{m.render({ session, dbId })}</Fragment>
+      ))}
+
       <FilterBar c={c} idx={idx} f={f} setFilters={setFilters} />
 
       <section className="bulk" aria-label="Actions on shown papers">
@@ -127,7 +133,7 @@ export function ListView({ session, dbId }: { session: DbSession; dbId: string }
           Copy shown rows (TSV)
         </Button>
         {moduleListButtons().map(b => (
-          <span key={b.id}>{b.render({ session, dbId })}</span>
+          <span key={b.id}>{b.render({ session, dbId, selected: picked, clearSelection: () => setSel(new Set()) })}</span>
         ))}
         {!readOnly && picked.length > 0 && (
           <>
@@ -185,20 +191,24 @@ export function ListView({ session, dbId }: { session: DbSession; dbId: string }
               <th className="c-tick">
                 <input type="checkbox" aria-label="Select all on this page" checked={allOnPage} disabled={!pageIds.length} onChange={e => pick(pageIds, e.target.checked)} />
               </th>
-              <th className="c-n">#</th>
-              {sortTh('date', 'Date')}
+              {show('n') && <th className="c-n">#</th>}
+              {show('date') && sortTh('date', 'Date')}
               {sortTh('title', 'Title')}
-              {sortTh('venue', 'Venue')}
-              {sortTh('ref', 'DOI / arXiv / ID')}
-              <th className="rz-th">
-                Tags{grip('tags', 'Tags')}
-              </th>
+              {show('venue') && sortTh('venue', 'Venue')}
+              {show('ref') && sortTh('ref', 'DOI / arXiv / ID')}
+              {show('tags') && (
+                <th className="rz-th">
+                  Tags{grip('tags', 'Tags')}
+                </th>
+              )}
               {cols.map(d => (
                 <Fragment key={d.id}>{sortTh('c:' + d.id, d.name)}</Fragment>
               ))}
-              <th className="c-notes rz-th">
-                My notes{grip('notes', 'My notes')}
-              </th>
+              {show('notes') && (
+                <th className="c-notes rz-th">
+                  My notes{grip('notes', 'My notes')}
+                </th>
+              )}
             </tr>
           </thead>
           <tbody>
@@ -219,7 +229,7 @@ export function ListView({ session, dbId }: { session: DbSession; dbId: string }
               ))
             ) : (
               <tr>
-                <td colSpan={8 + cols.length} className="empty">
+                <td colSpan={widths.length} className="empty">
                   No papers match. Clear the search or turn a filter off.
                 </td>
               </tr>
@@ -326,8 +336,8 @@ export function ListView({ session, dbId }: { session: DbSession; dbId: string }
             </button>
           )}
         </td>
-        <td className="c-n">{props.n}</td>
-        <td className="c-date">{p.date}</td>
+        {show('n') && <td className="c-n">{props.n}</td>}
+        {show('date') && <td className="c-date">{p.date}</td>}
         <td className="c-title">
           {link ? (
             <a href={link} target="_blank" rel="noopener noreferrer">
@@ -346,11 +356,13 @@ export function ListView({ session, dbId }: { session: DbSession; dbId: string }
             {props.badges}
           </div>
         </td>
-        <td className="c-venue">{p.venue || '—'}</td>
-        <td className="c-ref">{paperRef(p)}</td>
-        <td className="c-tags">
-          <TagCell p={p} session={props.session} readOnly={props.readOnly} />
-        </td>
+        {show('venue') && <td className="c-venue">{p.venue || '—'}</td>}
+        {show('ref') && <td className="c-ref">{paperRef(p)}</td>}
+        {show('tags') && (
+          <td className="c-tags">
+            <TagCell p={p} session={props.session} readOnly={props.readOnly} />
+          </td>
+        )}
         {props.cols.map(d => (
           <td key={d.id} className="c-col">
             {d.type === 'text' ? (
@@ -370,9 +382,11 @@ export function ListView({ session, dbId }: { session: DbSession; dbId: string }
             )}
           </td>
         ))}
-        <td className="c-notes">
-          <RichCell pid={p.id} field="n" text={note} readOnly={props.readOnly} />
-        </td>
+        {show('notes') && (
+          <td className="c-notes">
+            <RichCell pid={p.id} field="n" text={note} readOnly={props.readOnly} />
+          </td>
+        )}
       </tr>
     );
   }

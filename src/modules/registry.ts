@@ -1,5 +1,5 @@
 // The list of modules. Add a module = add one import + one entry here.
-import type { ListButtonDef, ModuleDef, SettingsSectionDef, ToolbarButtonDef, ViewDef } from './types';
+import type { ListButtonDef, ListPanelDef, ModuleDef, SettingsSectionDef, ToolbarButtonDef, ViewDef } from './types';
 import { listModule } from './list/module';
 import { tagsModule } from './tags/module';
 import { aiModule } from './ai/module';
@@ -9,12 +9,16 @@ import { addPaperModule } from './add_paper/module';
 import { pdfModule } from './pdf/module';
 import { ioModule } from './io/module';
 import { conflictsModule } from './conflicts/module';
+import { transferModule } from './transfer/module';
+import { recentModule } from './recent/module';
+import { stickiesModule } from './stickies/module';
 
-const MODULES: ModuleDef[] = [listModule, tagsModule, columnsModule, historyModule, addPaperModule, pdfModule, ioModule, conflictsModule, aiModule];
+const MODULES: ModuleDef[] = [listModule, tagsModule, columnsModule, historyModule, addPaperModule, pdfModule, ioModule, conflictsModule, transferModule, recentModule, stickiesModule, aiModule];
 
 export const allModules = (): ModuleDef[] => MODULES;
 export const moduleViews = (): ViewDef[] => MODULES.flatMap(m => m.views ?? []).sort((a, b) => a.order - b.order);
 export const moduleSettings = (): SettingsSectionDef[] => MODULES.flatMap(m => m.settingsSections ?? []).sort((a, b) => a.order - b.order);
 export const moduleListButtons = (): ListButtonDef[] => MODULES.flatMap(m => m.listButtons ?? []).sort((a, b) => a.order - b.order);
+export const moduleListPanels = (): ListPanelDef[] => MODULES.flatMap(m => m.listPanels ?? []).sort((a, b) => a.order - b.order);
 export const moduleOnOpen = () => MODULES.flatMap(m => (m.onOpen ? [m.onOpen] : []));
 export const moduleToolbar = (): ToolbarButtonDef[] => MODULES.flatMap(m => m.toolbarButtons ?? []).sort((a, b) => a.order - b.order);
