@@ -3,10 +3,10 @@ import { useApp } from '../state/app';
 import type { DbSession } from '../core/sync';
 import { headerStats } from '../core/stats';
 import { dbHref, navigate, rememberView } from '../router';
-import { Button, Menu, Tip } from '../ui/ui';
+import { Button, Menu, Popover, Tip } from '../ui/ui';
 import { SyncChip } from './SyncChip';
 import { DbSettings } from './DbSettings';
-import { useSidebar, VIEW_ICONS } from './sidebar';
+import { useSidebar, useStatsBar, VIEW_ICONS } from './sidebar';
 import { moduleOnOpen, moduleSettings, moduleToolbar, moduleViews } from '../modules/registry';
 import { SearchBox } from '../modules/list/SearchBox';
 import { useList } from '../modules/list/store';
@@ -83,6 +83,7 @@ export function DatabaseShell({ id, view }: { id: string; view: string }) {
   const { session, error } = useSession(id);
   const editorOpen = useEditor(s => !!s.pid);
   const { min, toggle: toggleSide } = useSidebar();
+  const { on: statsOn, set: setStats } = useStatsBar();
   // load the editor in the background so the first "+ Write" is instant (no lost keystrokes)
   useEffect(() => {
     if (!session) return;
@@ -199,6 +200,20 @@ export function DatabaseShell({ id, view }: { id: string; view: string }) {
                 ↷
               </Button>
             </Tip>
+            <Popover
+              label="Database info"
+              align="end"
+              trigger={
+                <Button variant="ghost" size="sm" aria-label="Database info">
+                  ⓘ
+                </Button>
+              }
+            >
+              <StatsList st={st} inPop />
+              <label className="viewp-row small" style={{ marginTop: 8 }}>
+                <input type="checkbox" checked={statsOn} onChange={e => setStats(e.target.checked)} /> Always show on the page
+              </label>
+            </Popover>
             {moduleToolbar().map(b => (
               <span key={b.id}>{b.render({ session, dbId: id })}</span>
             ))}
@@ -219,22 +234,7 @@ export function DatabaseShell({ id, view }: { id: string; view: string }) {
           </div>
         )}
 
-        <section className="stats" aria-label="Stats">
-          {(
-            [
-              [st.inList, 'in the list'],
-              [st.tags, 'my tags'],
-              [st.tagged, 'papers I tagged'],
-              [st.withNotes, 'papers with my notes'],
-              [st.columns, 'my columns'],
-            ] as const
-          ).map(([v, l]) => (
-            <div key={l} className="stat">
-              <b>{v.toLocaleString()}</b>
-              <span>{l}</span>
-            </div>
-          ))}
-        </section>
+        {statsOn && <StatsList st={st} />}
 
         <main className="content" data-testid="view" id="content" tabIndex={-1}>
           {!session ? (
@@ -265,5 +265,27 @@ export function DatabaseShell({ id, view }: { id: string; view: string }) {
         </Suspense>
       )}
     </div>
+  );
+}
+
+/** The database's numbers: the optional bar, and the ⓘ pop-up in the top bar. */
+function StatsList({ st, inPop = false }: { st: ReturnType<typeof headerStats>; inPop?: boolean }) {
+  return (
+    <section className={inPop ? 'stats stats-pop' : 'stats'} aria-label="Stats">
+      {(
+        [
+          [st.inList, 'in the list'],
+          [st.tags, 'my tags'],
+          [st.tagged, 'papers I tagged'],
+          [st.withNotes, 'papers with my notes'],
+          [st.columns, 'my columns'],
+        ] as const
+      ).map(([v, l]) => (
+        <div key={l} className="stat">
+          <b>{v.toLocaleString()}</b>
+          <span>{l}</span>
+        </div>
+      ))}
+    </section>
   );
 }

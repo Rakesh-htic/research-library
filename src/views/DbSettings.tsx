@@ -5,7 +5,8 @@ import { useApp } from '../state/app';
 import { APP_VERSION, BUILD_DATE } from '../config';
 import { versionLabel } from '../core/version';
 import { Button } from '../ui/ui';
-import { DB_ICONS, DeleteDialog } from './Home';
+import { DeleteDialog } from './Home';
+import { EmojiPicker } from '../ui/EmojiPicker';
 import { useInstall } from '../pwa/install';
 import { PRESETS, useTheme } from '../theme/theme';
 
@@ -62,15 +63,8 @@ export function DbSettings({ entry, session }: { entry: DbEntry; session: DbSess
         </div>
         <div className="field">
           <span>Icon</span>
-          <div className="swatches" role="radiogroup" aria-label="Icon">
-            {DB_ICONS.map(ic => (
-              <button key={ic} type="button" role="radio" aria-checked={entry.icon === ic} className="icon-pick" onClick={() => void library?.setAppearance(entry.id, { icon: ic })}>
-                {ic}
-              </button>
-            ))}
-          </div>
+          <EmojiPicker value={entry.icon} onChange={icon => void library?.setAppearance(entry.id, { icon })} />
         </div>
-        <p className="muted small">More settings (PDF names, rows per page, OpenAlex email, cache size, theme, export/import) arrive with their phases.</p>
       </section>
 
       <section className="set-card">

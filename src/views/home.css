@@ -39,3 +39,4 @@
 .linkish { border: 0; background: none; color: var(--fg-muted); cursor: pointer; padding: var(--space-1) 0; font-weight: var(--weight-medium); }
 .linkish:hover { color: var(--fg); }
 @media (max-width: 600px) { .home-main { padding: var(--space-5) var(--space-4); } .home-top { padding: 0 var(--space-4); } }
+.newdb-name { display: flex; gap: var(--space-3); align-items: flex-end; }

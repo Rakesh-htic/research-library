@@ -115,7 +115,7 @@ export function ListView({ session, dbId }: { session: DbSession; dbId: string }
         <Fragment key={m.id}>{m.render({ session, dbId })}</Fragment>
       ))}
 
-      <FilterBar c={c} idx={idx} f={f} setFilters={setFilters} />
+      <FilterBar c={c} idx={idx} f={f} setFilters={setFilters} apply={(ops, label) => apply(ops, label)} readOnly={readOnly} />
 
       <section className="bulk" aria-label="Actions on shown papers">
         <span className="count" data-testid="shown-count">

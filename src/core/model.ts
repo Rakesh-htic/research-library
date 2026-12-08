@@ -66,10 +66,13 @@ export const isAdded = (p: Paper) => p.origin !== 'seed';
 export const dateKey = (d: string) => (d.length === 4 ? d + '-00-00' : d);
 
 export type TagDef = { id: string; name: string; color: number };
+/** Tags in the user's order (tagdefs.order, set by dragging in Tags ▾); tags without an order follow A→Z. */
 export function tagDefs(c: Collections): TagDef[] {
+  const ord = (d: { order?: unknown }) => (typeof d.order === 'number' ? d.order : Infinity);
   return Object.entries(c.tagdefs ?? {})
-    .map(([id, d]) => ({ id, name: str(d.name), color: typeof d.color === 'number' ? d.color : 0 }))
-    .sort((a, b) => a.name.localeCompare(b.name));
+    .map(([id, d]) => ({ id, name: str(d.name), color: typeof d.color === 'number' ? d.color : 0, o: ord(d) }))
+    .sort((a, b) => (a.o !== b.o ? (a.o < b.o ? -1 : 1) : a.name.localeCompare(b.name)))
+    .map(({ o: _o, ...t }) => t);
 }
 export const paperTags = (c: Collections, pid: string): string[] => {
   const t = c.papertags?.[pid]?.tags;

@@ -1,6 +1,6 @@
 // Wrong-PDF check, PDF remove, column widths. SYNTHETIC data only.
 import { describe, expect, it } from 'vitest';
-import { checkFit, type PdfInfo } from '../../src/modules/pdf/match';
+import { checkFit, localMatch, phraseIn, type PdfInfo } from '../../src/modules/pdf/match';
 import { removePdfOps } from '../../src/modules/pdf/files';
 import { setWidthOps, widthsOf } from '../../src/modules/list/colWidths';
 import type { Collections } from '../../src/core/schemas';
@@ -50,5 +50,19 @@ describe('column widths', () => {
     expect(Object.fromEntries(widthsOf(c, cols)).title).toBe(60);
     expect(Object.fromEntries(widthsOf(c, cols, { title: 500 })).title).toBe(500);
     expect((setWidthOps(c, 'title', null)[0] as { doc: Record<string, unknown> }).doc.colWidths).toEqual({});
+  });
+});
+
+describe('phraseIn: the title must appear in order, not just its words', () => {
+  const title = 'Admittance-based robot force control without velocity and force sensors';
+  it('in order → 1; scattered over an abstract → low', () => {
+    expect(phraseIn(title, 'IEEE RAL. Admittance-based robot force control without velocity and force sensors. J. Doe')).toBe(1);
+    const abstract = 'We present adaptive impedance and admittance controls for robot interaction without force sensors; velocity is estimated and based on control of force.';
+    expect(phraseIn(title, abstract)).toBeLessThan(0.5);
+  });
+  it('localMatch ignores a paper whose title words are only scattered in the PDF', () => {
+    const c = { papers: { P1: { title } } };
+    const info = { name: 'x.pdf', size: 1, hash: 'h', dois: [], arxiv: '', title: 'Adaptive impedance and admittance controls for pHRI with force-sensorless', text: 'Adaptive impedance and admittance controls for pHRI with force-sensorless … admittance based robot force control without velocity measurement and force sensors is studied', pages: 1, error: '' };
+    expect(localMatch(info, c)).toBeNull();
   });
 });

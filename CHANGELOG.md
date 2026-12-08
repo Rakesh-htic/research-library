@@ -5,6 +5,20 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/); ve
 ## [Unreleased]
 Planned ideas live in [docs/TODO.md](docs/TODO.md).
 
+## [1.5.0] - 2026-12-08
+### Added
+- **Arrange tags:** drag a tag chip in the filter bar onto another, or use ⠿ / ↑ ↓ in *Tags ▾*. The order is synced and used everywhere (filters, each paper's tags, "Tag this page"). New tags go to the end.
+- **Floating sticky notes:** drag by the top bar, resize from the corner, minimise to a 📌 tab (bottom right), colours on hover. Position and size are synced.
+- **ⓘ Database info** in the top bar: the numbers (in the list, my tags, …). The stats bar is now off by default; *Always show on the page* (ⓘ or View ▾) brings it back, per device.
+- **Emoji picker** for a database's icon (New database and Settings): 7 groups, ~250 emoji, plus *type or paste any emoji*.
+- *Tags ▾*: unused tags are marked, and **Remove unused tags** clears old leftovers.
+### Changed
+- **Tag typos:** removing a tag from its last paper deletes the tag too (one action; Undo brings it back).
+- **Dropped PDFs:** a paper's title must appear *as a phrase* (words in order) on the PDF's first page to match. Before, a related paper whose abstract used all the same words could match the wrong paper.
+- A dropped PDF that matches a paper which already has a (different) PDF now asks: **Replace its PDF**, **Add as a new paper**, or **Skip**, instead of an "Already exists" error.
+### Fixed
+- Pop-ups (menus, pickers) opened inside a dialog now show above it.
+
 ## [1.4.0] - 2026-12-03
 ### Added
 - **Copy to… / Move to…** for ticked papers: to a new or an existing database, with notes, tags, column values, highlights and PDFs. Papers already there: choose *Replace* (old one to that database's Trash) or *Keep old*, per paper or for all. Move takes them out of this database (Undo brings them back).

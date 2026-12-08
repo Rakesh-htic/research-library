@@ -1,6 +1,6 @@
 // Write helpers: they only BUILD ops; callers pass them to engine.apply (one undoable action).
 import type { Op } from '../../core/engine';
-import { paperRef, paperTags, toPaper } from '../../core/model';
+import { paperRef, paperTags, tagDefs, toPaper } from '../../core/model';
 import { shortId } from '../../core/ids';
 import { trashPdfOps } from '../pdf/files';
 import type { Collections } from '../../core/schemas';
@@ -47,7 +47,10 @@ export function ensureTagOps(c: Collections, name: string): { id: string | null;
   const ex = tagByName(c, clean);
   if (ex) return { id: ex, ops: [] };
   const id = shortId('t');
-  return { id, ops: [{ op: 'set', col: 'tagdefs', id, doc: { name: clean, color: Object.keys(c.tagdefs ?? {}).length % NCOL } }] };
+  // arranged tags: a new one goes to the end
+  const orders = Object.values(c.tagdefs ?? {}).map(d => d.order).filter((o): o is number => typeof o === 'number');
+  const order = orders.length ? { order: Math.max(...orders) + 1 } : {};
+  return { id, ops: [{ op: 'set', col: 'tagdefs', id, doc: { name: clean, color: Object.keys(c.tagdefs ?? {}).length % NCOL, ...order } }] };
 }
 export function addTagOps(c: Collections, pids: string[], tid: string): Op[] {
   const ops: Op[] = [];
@@ -63,6 +66,26 @@ export function removeTagOps(c: Collections, pid: string, tid: string): Op[] {
   if (left.length === paperTags(c, pid).length) return [];
   return left.length ? [{ op: 'set', col: 'papertags', id: pid, doc: { ...(c.papertags?.[pid] ?? {}), tags: left } }] : [{ op: 'del', col: 'papertags', id: pid }];
 }
+/** Remove a tag from a paper; when no paper uses it any more, the tag itself goes too (typo clean-up). */
+export function removeTagCleanOps(c: Collections, pid: string, tid: string): Op[] {
+  const ops = removeTagOps(c, pid, tid);
+  if (ops.length && tagUsage(c, tid) <= 1 && c.tagdefs?.[tid]) ops.push({ op: 'del', col: 'tagdefs', id: tid });
+  return ops;
+}
+/** Tags no paper uses. */
+export const unusedTags = (c: Collections): string[] => Object.keys(c.tagdefs ?? {}).filter(tid => tagUsage(c, tid) === 0);
+/** Set the order of all tags (drag in Tags ▾): one action. */
+export function reorderTagsOps(c: Collections, ids: string[]): Op[] {
+  return ids.flatMap((id, i) => (c.tagdefs?.[id] && c.tagdefs[id]!.order !== i + 1 ? [{ op: 'set' as const, col: 'tagdefs', id, doc: { ...c.tagdefs[id]!, order: i + 1 } }] : []));
+}
+/** A paper's tags in the user's tag order. */
+export function orderedPaperTags(c: Collections, pid: string): string[] {
+  const rank = new Map(tagDefs(c).map((t, i) => [t.id, i]));
+  return paperTags(c, pid)
+    .slice()
+    .sort((a, b) => (rank.get(a) ?? 1e9) - (rank.get(b) ?? 1e9));
+}
+
 export function tagUsage(c: Collections, tid: string): number {
   let n = 0;
   for (const d of Object.values(c.papertags ?? {})) if (Array.isArray(d.tags) && d.tags.includes(tid)) n++;

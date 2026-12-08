@@ -1,11 +1,23 @@
-.stickies { display: grid; gap: var(--space-2); }
+.stickies { display: flex; }
 .stk-head { display: flex; align-items: center; gap: var(--space-3); }
 .stk-toggle { font-weight: var(--weight-medium); text-decoration: none; color: var(--fg); }
-.stk-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--space-3); }
-.stk { position: relative; border-radius: var(--radius-md); padding: var(--space-3); padding-right: var(--space-5); color: var(--fg); box-shadow: var(--shadow-sm); min-height: 72px; font-size: var(--text-sm); overflow-wrap: anywhere; }
-.stk-text { cursor: text; min-height: 40px; }
-.stk-del { position: absolute; top: var(--space-1); right: var(--space-1); border: 0; background: none; cursor: pointer; color: var(--fg-muted); opacity: 0.6; }
-.stk-del:hover { opacity: 1; color: var(--danger); }
-.stk-ed { min-height: 110px; resize: vertical; font-family: var(--font-mono); font-size: var(--text-sm); width: 100%; }
-.stk-bar { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); margin-top: var(--space-2); flex-wrap: wrap; }
-.stk-sw { width: 16px; height: 16px; }
+
+/* floating notes (portal on <body>; position: fixed) */
+.stk-layer { position: fixed; inset: 0; pointer-events: none; z-index: 20; } /* above the page, below the PDF log, editor, viewer and dialogs */
+.stk { position: fixed; pointer-events: auto; display: flex; flex-direction: column; border-radius: var(--radius-md); color: var(--fg); box-shadow: var(--shadow-lg); border: var(--border-width) solid var(--border-strong); font-size: var(--text-sm); overflow: hidden; }
+.stk-bar-top { display: flex; align-items: center; gap: var(--space-1); padding: 2px var(--space-2); cursor: move; user-select: none; touch-action: none; background: color-mix(in srgb, var(--fg) 6%, transparent); }
+.stk-grip { color: var(--fg-muted); margin-right: auto; }
+.stk-sws { display: none; gap: 3px; }
+.stk:hover .stk-sws, .stk:focus-within .stk-sws { display: inline-flex; }
+.stk-sw { width: 12px; height: 12px; border-radius: var(--radius-pill); border: 1px solid var(--surface); padding: 0; cursor: pointer; }
+.stk-sw[aria-checked='true'] { box-shadow: 0 0 0 1.5px var(--fg); }
+.stk-btn { border: 0; background: none; cursor: pointer; color: var(--fg-muted); padding: 0 var(--space-1); font-size: var(--text-sm); line-height: 1.6; }
+.stk-btn:hover { color: var(--fg); }
+.stk-x:hover { color: var(--danger); }
+.stk-text { flex: 1; overflow: auto; padding: var(--space-2) var(--space-3); cursor: text; overflow-wrap: anywhere; }
+.stk-edit { flex: 1; display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-2); min-height: 0; }
+.stk-edit .btn { align-self: flex-end; }
+.stk-ed { flex: 1; min-height: 0; resize: none; font-family: var(--font-mono); font-size: var(--text-sm); width: 100%; }
+.stk-resize { position: absolute; right: 0; bottom: 0; width: 14px; height: 14px; cursor: nwse-resize; touch-action: none; background: linear-gradient(135deg, transparent 50%, var(--fg-subtle) 50%, var(--fg-subtle) 60%, transparent 60%, transparent 75%, var(--fg-subtle) 75%, var(--fg-subtle) 85%, transparent 85%); }
+.stk-dock { position: fixed; right: var(--space-4); bottom: var(--space-4); display: flex; flex-wrap: wrap-reverse; justify-content: flex-end; gap: var(--space-2); max-width: 60vw; pointer-events: auto; }
+.stk-tab { border: var(--border-width) solid var(--border-strong); border-radius: var(--radius-pill); padding: 2px var(--space-3); font-size: var(--text-xs); color: var(--fg); cursor: pointer; box-shadow: var(--shadow-sm); }

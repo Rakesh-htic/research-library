@@ -76,3 +76,4 @@
 .side-min .side-nav { justify-items: center; }
 .side-min .sync { padding: var(--space-2); justify-content: center; }
 .side-min .sync-conflicts { display: none; }
+.stats-pop { padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }

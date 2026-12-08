@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { DbSession } from '../../core/sync';
-import { autoTagNames, paperTags, type Paper } from '../../core/model';
-import { addTagOps, ensureTagOps, removeTagOps } from './ops';
+import { autoTagNames, type Paper } from '../../core/model';
+import { addTagOps, ensureTagOps, orderedPaperTags, removeTagCleanOps } from './ops';
 
 export function TagChip({ name, color, onRemove }: { name: string; color: number; onRemove?: () => void }) {
   return (
@@ -36,7 +36,7 @@ export function TagCell({ p, session, readOnly }: { p: Paper; session: DbSession
   };
   return (
     <div className="tagcell">
-      {paperTags(c, p.id).map(tid => {
+      {orderedPaperTags(c, p.id).map(tid => {
         const d = c.tagdefs?.[tid];
         if (!d) return null;
         return (
@@ -44,7 +44,7 @@ export function TagCell({ p, session, readOnly }: { p: Paper; session: DbSession
             key={tid}
             name={String(d.name)}
             color={Number(d.color) || 0}
-            {...(readOnly ? {} : { onRemove: () => session.engine.apply(removeTagOps(c, p.id, tid)) })}
+            {...(readOnly ? {} : { onRemove: () => session.engine.apply(removeTagCleanOps(c, p.id, tid), { label: `Remove tag “${String(d.name)}”` }) })}
           />
         );
       })}

@@ -8,7 +8,8 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? 'github' : 'list',
   // service workers are off by default (route mocks + clean state); the PWA spec turns them on
-  use: { baseURL: 'http://localhost:4173/research-library/', trace: 'on-first-retry', serviceWorkers: 'block' },
+  // e2e/storage.json: the stats bar is on, so specs can read the numbers (the app default is off: ⓘ)
+  use: { baseURL: 'http://localhost:4173/research-library/', trace: 'on-first-retry', serviceWorkers: 'block', storageState: 'e2e/storage.json' },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: { command: 'npm run preview:e2e', url: 'http://localhost:4173/research-library/', reuseExistingServer: !process.env.CI },
 });

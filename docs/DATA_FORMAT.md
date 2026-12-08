@@ -48,7 +48,7 @@ Document id = paper id (`pid`) unless stated otherwise. Ids are kept from the de
 | `papers/{pid}` | `{title, date, year, venue, kind: Journal\|Conference\|Preprint\|Thesis\|Other, doi, arxiv, openalexId, s2Id, link, authors[], abstract?, autoTags[], origin: seed\|lookup\|manual\|pdf\|import, source, addedAt}` |
 | `excluded/{pid}` | `{title, date, ref}`: **legacy** *Not required* tick (≤ 1.1). Turned into the tag "Not required" when a database opens and on import (`src/core/notRequired.ts`). Not written any more. |
 | `papertags/{pid}` | `{tags:[tagId]}` |
-| `tagdefs/{tagId}` | `{name, color: 0..7}` |
+| `tagdefs/{tagId}` | `{name, color: 0..7, order?}` — `order` set by arranging (drag); tags without it follow A→Z. A tag removed from its last paper is deleted with it (same action). |
 | `notes/{pid}` | `{text, updated}` |
 | `coldefs/{colId}` | `{name, type: text\|number\|yesno\|choice\|date\|link\|template, options[], fields[{id,label,type,options[]}], order, hidden}` |
 | `colvals/{pid}` | `{vals:{colId: value}}`; number → number, yes/no → `'yes'`/`'no'`, date → `'YYYY-MM-DD'`, choice/text/link → string, template → `{fieldId: value}`. Empty values are removed; a paper with no values has no doc. |
@@ -57,7 +57,7 @@ Document id = paper id (`pid`) unless stated otherwise. Ids are kept from the de
 | `autotagdefs/{idx}` | `{name}`: labels for `papers.autoTags` |
 | `imported/history` | `{sources:[{app, importedAt, events:[…]}]}`: read-only log brought in by an import |
 | `conflicts/{id}` | `{col, docId, path[], local, remote, t}`: a text field changed on two devices; local kept, remote saved here for review |
-| `stickies/{id}` | sticky note card on the list page: `{text (Markdown + LaTeX), color 0–7, order, updated}` |
+| `stickies/{id}` | floating sticky note: `{text (Markdown + LaTeX), color 0–7, order, x, y, w, h (px, window), min (minimised), updated}` |
 | `settings/db` | per-database settings: `{rowsPerPage, pdfPattern, colWidths?: {key: px}, hiddenCols?: string[]}` (column keys: `date`, `title`, `venue`, `ref`, `tags`, `c:<colId>`, `notes`; more keys added by later phases) |
 
 Modules may add new collections.

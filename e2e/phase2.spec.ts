@@ -88,7 +88,7 @@ test('tags: add, filter, bulk, rename, delete', async ({ page }) => {
   // Tags ▾ panel: rename + delete
   await page.getByRole('button', { name: /^Tags \(/ }).click();
   await expect(page.locator('.ttable tbody tr')).toHaveCount(1);
-  await expect(page.locator('.ttable tbody tr td').nth(2)).toHaveText('50');
+  await expect(page.locator('.ttable tbody tr td').nth(3)).toHaveText('50');
   const name = page.getByLabel('Rename tag Energy tank');
   await name.fill('Passivity');
   await name.press('Enter');

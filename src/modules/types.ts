@@ -4,6 +4,7 @@ import type { ComponentType, ReactNode } from 'react';
 import type { Collections } from '../core/schemas';
 import type { Paper } from '../core/model';
 import type { DbSession } from '../core/sync';
+import type { Op } from '../core/engine';
 import type { ListFilters } from './list/filters';
 import type { Indexed } from './list/searchIndex';
 
@@ -29,6 +30,9 @@ export type FilterGroupCtx = {
   setFilters: (patch: Partial<ListFilters>) => void;
   value: unknown;
   setValue: (v: unknown) => void;
+  /** Write to the database (one undoable action), e.g. reorder tags by dragging chips. */
+  apply: (ops: Op[], label: string) => void;
+  readOnly: boolean;
 };
 /** One filter group on the list page: pinned groups show on the page, the rest in the Filter panel. */
 export type FilterGroupDef = {

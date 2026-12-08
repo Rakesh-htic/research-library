@@ -50,9 +50,11 @@ test('attach by DOI match; "Already exists" for the same file and for a paper th
   // same file again
   await addFiles(page, [file('copy.pdf', paperPdf({ title: 'Some other words', doi, extraPages: 2 }))]);
   await expect(log(page)).toContainText('Already exists: this file is in your database');
-  // a different file for the same paper
+  // a different file for the same paper → asked: Replace / Add as a new paper / Skip
   await addFiles(page, [file('v2.pdf', paperPdf({ title: 'Different bytes now', doi }))]);
-  await expect(log(page)).toContainText('already has a PDF. The new file was not added.');
+  await expect(page.getByTestId('pdf-choice')).toContainText(title);
+  await page.getByRole('button', { name: 'Skip' }).click();
+  await expect(log(page)).toContainText('keeps its PDF');
   await expect(log(page).getByRole('status')).toHaveText('1 attached · 2 already existed');
   // undo the attach → PDF moves to trash
   await page.getByRole('button', { name: 'Close PDF log' }).click();

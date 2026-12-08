@@ -2,11 +2,11 @@ import { useState } from 'react';
 import { tagDefs } from '../../core/model';
 import { dbHref, navigate } from '../../router';
 import { Button } from '../../ui/ui';
-import { deleteTagOps, ensureTagOps, recolorTagOps, renameTagOps, tagUsage, NCOL } from '../list/ops';
+import { deleteTagOps, ensureTagOps, recolorTagOps, renameTagOps, reorderTagsOps, tagUsage, unusedTags, NCOL } from '../list/ops';
 import { useList } from '../list/store';
 import type { ViewProps } from '../types';
 
-/** My tags: create, rename, recolour, usage count, show papers, delete (with confirm). */
+/** My tags: create, arrange (drag / ↑↓), rename, recolour, usage count, show papers, delete, remove unused. */
 export function TagsView({ session, dbId }: ViewProps) {
   const c = session.engine.collections;
   const ro = session.engine.readOnly;
@@ -14,6 +14,13 @@ export function TagsView({ session, dbId }: ViewProps) {
   const [name, setName] = useState('');
   const [confirm, setConfirm] = useState<string | null>(null);
   const [err, setErr] = useState('');
+  const [drag, setDrag] = useState<string | null>(null);
+  const unused = unusedTags(c);
+  const move = (id: string, to: number) => {
+    const ids = tags.map(t => t.id).filter(x => x !== id);
+    ids.splice(Math.max(0, Math.min(to, ids.length)), 0, id);
+    session.engine.apply(reorderTagsOps(c, ids), { label: 'Arrange tags' });
+  };
   const run = (fn: () => void) => {
     setErr('');
     try {
@@ -43,9 +50,19 @@ export function TagsView({ session, dbId }: ViewProps) {
         </form>
       )}
       {err && <p className="form-error">{err}</p>}
+      {!ro && unused.length > 0 && (
+        <p className="set-row small" style={{ margin: 0 }}>
+          <span className="muted">{unused.length} tag{unused.length > 1 ? 's' : ''} not on any paper.</span>
+          <Button size="sm" variant="ghost" onClick={() => session.engine.apply(unused.flatMap(id => deleteTagOps(c, id)), { label: 'Remove unused tags' })}>
+            Remove unused tags
+          </Button>
+        </p>
+      )}
+      {!ro && tags.length > 1 && <p className="muted small" style={{ margin: 0 }}>Drag ⠿ to arrange. The order is used in filters and on every paper.</p>}
       <table className="ttable">
         <thead>
           <tr>
+            <th aria-label="Order" />
             <th>Tag</th>
             <th>Colour</th>
             <th>Papers</th>
@@ -55,10 +72,37 @@ export function TagsView({ session, dbId }: ViewProps) {
         </thead>
         <tbody>
           {tags.length ? (
-            tags.map(t => {
+            tags.map((t, i) => {
               const n = tagUsage(c, t.id);
               return (
-                <tr key={t.id}>
+                <tr
+                  key={t.id}
+                  className={drag === t.id ? 'dragging' : ''}
+                  draggable={!ro}
+                  onDragStart={e => (setDrag(t.id), e.dataTransfer.setData('text/plain', t.id))}
+                  onDragEnd={() => setDrag(null)}
+                  onDragOver={e => drag && e.preventDefault()}
+                  onDrop={e => {
+                    e.preventDefault();
+                    if (drag && drag !== t.id) move(drag, tags.findIndex(x => x.id === t.id));
+                    setDrag(null);
+                  }}
+                >
+                  <td className="tg-order">
+                    {!ro && (
+                      <>
+                        <span className="tg-grip" aria-hidden="true">
+                          ⠿
+                        </span>
+                        <button type="button" className="mini" aria-label={`Move ${t.name} up`} disabled={i === 0} onClick={() => move(t.id, i - 1)}>
+                          ↑
+                        </button>
+                        <button type="button" className="mini" aria-label={`Move ${t.name} down`} disabled={i === tags.length - 1} onClick={() => move(t.id, i + 1)}>
+                          ↓
+                        </button>
+                      </>
+                    )}
+                  </td>
                   <td>
                     <input
                       className="input"
@@ -88,7 +132,7 @@ export function TagsView({ session, dbId }: ViewProps) {
                       ))}
                     </div>
                   </td>
-                  <td>{n}</td>
+                  <td>{n || <span className="muted small">unused</span>}</td>
                   <td>
                     <Button
                       size="sm"
@@ -124,7 +168,7 @@ export function TagsView({ session, dbId }: ViewProps) {
             })
           ) : (
             <tr>
-              <td colSpan={5} className="muted">
+              <td colSpan={6} className="muted">
                 No tags yet. Create one above, or use + Tag on any paper.
               </td>
             </tr>

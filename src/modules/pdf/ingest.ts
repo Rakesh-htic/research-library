@@ -1,6 +1,6 @@
 // PDF ingest (port of the desktop pdf module pipeline):
 //   read → same file already here? → for a given paper: check it is that paper (warn if not) → attach / replace
-//   → local match (DOI, arXiv, title) → attach (unless the paper already has a PDF)
+//   → local match (DOI, arXiv, title phrase) → attach; paper already has a PDF → ask: replace / new paper / skip
 //   → online lookup; a candidate that fits the PDF: add the paper + attach
 //   → otherwise a review card in Add paper.
 import { create } from 'zustand';
@@ -45,6 +45,24 @@ const confirmFit = (file: string, paper: string, fit: Fit, replace: boolean) =>
     }),
   );
 
+/** "This paper already has a PDF" → Replace its PDF / Add as a new paper / Skip (shown by PdfTools). */
+export type PdfChoice = 'replace' | 'new' | 'skip';
+export type PdfChoiceAsk = { file: string; paper: string; pdfTitle: string; allowNew: boolean; answer(c: PdfChoice): void };
+export const usePdfChoice = create<{ ask: PdfChoiceAsk | null; set(a: PdfChoiceAsk | null): void }>(set => ({ ask: null, set: ask => set({ ask }) }));
+const chooseExisting = (file: string, paper: string, pdfTitle: string, allowNew = true) =>
+  new Promise<PdfChoice>(resolve =>
+    usePdfChoice.getState().set({
+      file,
+      paper,
+      pdfTitle,
+      allowNew,
+      answer: ch => {
+        usePdfChoice.getState().set(null);
+        resolve(ch);
+      },
+    }),
+  );
+
 const short = (s: string) => (s.length > 60 ? s.slice(0, 58) + '…' : s);
 const titleOf = (s: DbSession, pid: string) => String(s.engine.collections.papers?.[pid]?.title ?? pid);
 export type Lookup = (q: string) => Promise<Candidate[]>;
@@ -80,6 +98,17 @@ export async function ingestOne(s: DbSession, file: File, lookup: Lookup, forPid
     return attach(s, file, info, forPid, 'attached', id, replace);
   }
   let pid = localMatch(info, c);
+  /** A paper this file is NOT (the user said "add as a new paper"). */
+  let notPid = '';
+  if (pid && c.files?.[pid]) {
+    // matched a paper that already has a (different) PDF: ask instead of failing
+    L.set(id, { text: 'Waiting for your choice…' });
+    const ch = await chooseExisting(file.name, titleOf(s, pid), info.title);
+    if (ch === 'skip') return L.set(id, { st: 'exists', pid, text: `Skipped: “${short(titleOf(s, pid))}” keeps its PDF.` });
+    if (ch === 'replace') return attach(s, file, info, pid, 'attached', id, true);
+    notPid = pid;
+    pid = null;
+  }
   let cand: Candidate | null = null;
   let netErr = false;
   if (!pid) {
@@ -99,9 +128,18 @@ export async function ingestOne(s: DbSession, file: File, lookup: Lookup, forPid
       }
     }
     if (cand) pid = dupOf(cand, paperIndex(s.engine.collections));
+    if (pid && pid === notPid) {
+      pid = null;
+      cand = null; // the lookup found that same paper again: let the user check a card
+    }
   }
   if (pid) {
-    if (s.engine.collections.files?.[pid]) return L.set(id, { st: 'exists', pid, text: `Already exists: “${short(titleOf(s, pid))}” already has a PDF. The new file was not added.` });
+    if (s.engine.collections.files?.[pid]) {
+      L.set(id, { text: 'Waiting for your choice…' });
+      const ch = await chooseExisting(file.name, titleOf(s, pid), info.title, false);
+      if (ch === 'replace') return attach(s, file, info, pid, 'attached', id, true);
+      return L.set(id, { st: 'exists', pid, text: `Skipped: “${short(titleOf(s, pid))}” keeps its PDF.` });
+    }
     return attach(s, file, info, pid, 'attached', id);
   }
   if (cand) {

@@ -1,3 +1,4 @@
+import { EmojiPicker } from '../ui/EmojiPicker';
 import { useState } from 'react';
 import { useApp } from '../state/app';
 import type { DbEntry } from '../core/schemas';
@@ -10,7 +11,6 @@ const ImportWizard = lazy(() => import('../io/ImportWizard').then(m => ({ defaul
 import { useInstall } from '../pwa/install';
 import './home.css';
 
-export const DB_ICONS = ['📚', '🤖', '🦾', '📐', '🧪', '🧠', '⚙️', '📈'];
 
 export function Home() {
   const registry = useApp(s => s.registry);
@@ -143,6 +143,7 @@ export function NewDatabaseDialog({ open, onOpenChange }: { open: boolean; onOpe
   const registry = useApp(s => s.registry);
   const others = (registry?.databases ?? []).filter(d => !d.archived);
   const [name, setName] = useState('');
+  const [icon, setIcon] = useState('📚');
   const [kind, setKind] = useState<StartingPoint['kind']>('empty');
   const [from, setFrom] = useState('');
   const [busy, setBusy] = useState(false);
@@ -155,7 +156,7 @@ export function NewDatabaseDialog({ open, onOpenChange }: { open: boolean; onOpe
     setErr('');
     try {
       const start: StartingPoint = kind === 'empty' ? { kind } : { kind, from: src };
-      const e = await library.create(name, start);
+      const e = await library.create(name, start, { icon });
       onOpenChange(false);
       setName('');
       setKind('empty');
@@ -189,10 +190,16 @@ export function NewDatabaseDialog({ open, onOpenChange }: { open: boolean; onOpe
           void submit();
         }}
       >
-        <label className="field">
-          <span>Name</span>
-          <input className="input" autoFocus value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Admittance control 2024–26" />
-        </label>
+        <div className="newdb-name">
+          <div className="field">
+            <span>Icon</span>
+            <EmojiPicker value={icon} onChange={setIcon} />
+          </div>
+          <label className="field" style={{ flex: 1 }}>
+            <span>Name</span>
+            <input className="input" autoFocus value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Admittance control 2024–26" />
+          </label>
+        </div>
         <fieldset className="radio-list" style={{ border: 0, padding: 0, margin: 0 }}>
           <legend className="field" style={{ marginBottom: 'var(--space-2)' }}>
             <span>Start with</span>

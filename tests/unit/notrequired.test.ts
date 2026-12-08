@@ -4,7 +4,8 @@ import { Engine } from '../../src/core/engine';
 import type { RLEvent } from '../../src/core/schemas';
 import { excludedToTag, excludedToTagOps } from '../../src/core/notRequired';
 import { expiredTrash, trashOf, type Act } from '../../src/modules/history/history';
-import { deletePapersOps } from '../../src/modules/list/ops';
+import { deletePapersOps, orderedPaperTags, removeTagCleanOps, reorderTagsOps, unusedTags } from '../../src/modules/list/ops';
+import { tagDefs } from '../../src/core/model';
 
 const paper = (title: string) => ({ title, date: '2025', year: 2025, venue: 'V', kind: 'Journal', authors: [], origin: 'seed' });
 
@@ -69,5 +70,23 @@ describe('delete + trash', () => {
     const now = Date.parse(acts[0]!.t);
     expect(expiredTrash(acts, now + 29 * day)).toEqual([]);
     expect(expiredTrash(acts, now + 31 * day).map((a: Act) => a.act)).toEqual([acts[0]!.act]);
+  });
+});
+
+describe('tags: clean-up and order', () => {
+  it('removing a tag from its last paper deletes the tag; still used → kept', () => {
+    const c = { tagdefs: { t1: { name: 'tagg', color: 0 }, t2: { name: 'keep', color: 1 } }, papertags: { A: { tags: ['t1', 't2'] }, B: { tags: ['t2'] } } };
+    expect(removeTagCleanOps(c, 'A', 't1')).toEqual([{ op: 'set', col: 'papertags', id: 'A', doc: { tags: ['t2'] } }, { op: 'del', col: 'tagdefs', id: 't1' }]);
+    expect(removeTagCleanOps(c, 'A', 't2')).toEqual([{ op: 'set', col: 'papertags', id: 'A', doc: { tags: ['t1'] } }]);
+    expect(unusedTags({ ...c, tagdefs: { ...c.tagdefs, t3: { name: 'lonely', color: 2 } } })).toEqual(['t3']);
+  });
+  it('arranged order is used for the tag list and on each paper; unarranged tags go A→Z after', () => {
+    const c = { tagdefs: { a: { name: 'zeta', color: 0 }, b: { name: 'alpha', color: 0 }, d: { name: 'mid', color: 0 } }, papertags: { P: { tags: ['b', 'a', 'd'] } } };
+    expect(tagDefs(c).map(t => t.name)).toEqual(['alpha', 'mid', 'zeta']);
+    const ops = reorderTagsOps(c, ['a', 'b']);
+    const c2 = { ...c, tagdefs: { ...c.tagdefs, a: { ...c.tagdefs.a, order: 1 }, b: { ...c.tagdefs.b, order: 2 } } };
+    expect(ops).toHaveLength(2);
+    expect(tagDefs(c2).map(t => t.name)).toEqual(['zeta', 'alpha', 'mid']);
+    expect(orderedPaperTags(c2, 'P')).toEqual(['a', 'b', 'd']);
   });
 });

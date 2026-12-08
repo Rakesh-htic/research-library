@@ -25,3 +25,23 @@ export const useSidebar = create<{ min: boolean; toggle(): void }>(set => ({
 
 /** Rail icons of the database views (modules may set `icon` on their ViewDef). */
 export const VIEW_ICONS: Record<string, string> = { list: '☰', history: '🕘', trash: '🗑', conflicts: '⚠', settings: '⚙' };
+
+/** The stats bar (in the list · my tags · …) above the content: off by default; ⓘ shows the same numbers. */
+const STATS = 'rl-stats-bar';
+export const useStatsBar = create<{ on: boolean; set(on: boolean): void }>(set => ({
+  on: (() => {
+    try {
+      return localStorage.getItem(STATS) === '1';
+    } catch {
+      return false;
+    }
+  })(),
+  set: on => {
+    try {
+      localStorage.setItem(STATS, on ? '1' : '0');
+    } catch {
+      /* private mode */
+    }
+    set({ on });
+  },
+}));

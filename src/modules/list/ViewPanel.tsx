@@ -6,6 +6,7 @@ import { Button, Popover } from '../../ui/ui';
 import { setHiddenOps } from '../columns/ops';
 import { BUILTIN_COLS, hiddenCols, savedWidths, setHiddenColOps } from './colWidths';
 import { dbSettings, setSettingOps } from './ops';
+import { useStatsBar } from '../../views/sidebar';
 
 export function ViewPanel({ session }: { session: DbSession }) {
   const c = session.engine.collections;
@@ -13,6 +14,7 @@ export function ViewPanel({ session }: { session: DbSession }) {
   const hid = hiddenCols(c);
   const mine = colDefs(c);
   const nHidden = BUILTIN_COLS.filter(b => hid.has(b.key)).length + mine.filter(d => d.hidden).length;
+  const stats = useStatsBar();
   const apply = (ops: Parameters<typeof session.engine.apply>[0], label: string) => ops.length && session.engine.apply(ops, { label });
   return (
     <Popover
@@ -40,6 +42,9 @@ export function ViewPanel({ session }: { session: DbSession }) {
           </label>
         ))}
         <div className="viewp-foot">
+          <label className="viewp-row">
+            <input type="checkbox" checked={stats.on} onChange={e => stats.set(e.target.checked)} /> Show stats bar (this device)
+          </label>
           <label className="viewp-row">
             Rows per page
             <select className="select fsel" value={dbSettings(c).rowsPerPage} disabled={ro} onChange={e => apply(setSettingOps(c, { rowsPerPage: Number(e.target.value) }), 'Rows per page')}>

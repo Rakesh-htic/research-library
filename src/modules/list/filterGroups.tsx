@@ -2,8 +2,50 @@
 // Pinned groups show on the page; the rest live in the Filter panel (FilterBar.tsx).
 import { autoTagNames, colDefs, isAdded, tagDefs } from '../../core/model';
 import type { FilterGroupDef } from '../types';
+import { useState } from 'react';
+import type { FilterGroupCtx } from '../types';
 import { yearsOf, type ColOp } from './filters';
+import { reorderTagsOps } from './ops';
 import { toggle } from './store';
+
+/** My tags chips: click filters; drag a chip onto another to arrange the order (synced, used everywhere). */
+function TagChips({ ctx: { c, f, setFilters, apply, readOnly } }: { ctx: FilterGroupCtx }) {
+  const [drag, setDrag] = useState<string | null>(null);
+  const [over, setOver] = useState<string | null>(null);
+  const tags = tagDefs(c);
+  const drop = (target: string) => {
+    if (!drag || drag === target) return;
+    const ids = tags.map(t => t.id).filter(id => id !== drag);
+    ids.splice(ids.indexOf(target), 0, drag);
+    apply(reorderTagsOps(c, ids), 'Arrange tags');
+  };
+  return (
+    <>
+      {tags.map(t => (
+        <button
+          key={t.id}
+          type="button"
+          className={`chip${over === t.id && drag && drag !== t.id ? ' chip-drop' : ''}${drag === t.id ? ' dragging' : ''}`}
+          aria-pressed={f.my.includes(t.id)}
+          draggable={!readOnly}
+          title={readOnly ? undefined : 'Click to filter · drag to arrange'}
+          onClick={() => setFilters({ my: toggle(f.my, t.id) })}
+          onDragStart={e => (setDrag(t.id), e.dataTransfer.setData('text/plain', t.id), (e.dataTransfer.effectAllowed = 'move'))}
+          onDragEnd={() => (setDrag(null), setOver(null))}
+          onDragOver={e => drag && (e.preventDefault(), setOver(t.id))}
+          onDragLeave={() => setOver(o => (o === t.id ? null : o))}
+          onDrop={e => (e.preventDefault(), drop(t.id), setDrag(null), setOver(null))}
+        >
+          <span className="dot" style={{ background: `var(--tag-${t.color}-fg)` }} />
+          {t.name}
+        </button>
+      ))}
+      <button type="button" className="chip" aria-pressed={f.my.includes('__none')} onClick={() => setFilters({ my: toggle(f.my, '__none') })}>
+        No tags
+      </button>
+    </>
+  );
+}
 
 const KINDS = ['Journal', 'Conference', 'Preprint', 'Thesis', 'Other'];
 const COL_OPS: { v: ColOp; l: string }[] = [
@@ -24,19 +66,7 @@ export const BUILTIN_FILTER_GROUPS: FilterGroupDef[] = [
     available: ({ c }) => tagDefs(c).length > 0,
     active: ({ f }) => f.my.length,
     clear: ({ setFilters }) => setFilters({ my: [] }),
-    render: ({ c, f, setFilters }) => (
-      <>
-        {tagDefs(c).map(t => (
-          <button key={t.id} type="button" className="chip" aria-pressed={f.my.includes(t.id)} onClick={() => setFilters({ my: toggle(f.my, t.id) })}>
-            <span className="dot" style={{ background: `var(--tag-${t.color}-fg)` }} />
-            {t.name}
-          </button>
-        ))}
-        <button type="button" className="chip" aria-pressed={f.my.includes('__none')} onClick={() => setFilters({ my: toggle(f.my, '__none') })}>
-          No tags
-        </button>
-      </>
-    ),
+    render: ctx => <TagChips ctx={ctx} />,
   },
   {
     id: 'notes',

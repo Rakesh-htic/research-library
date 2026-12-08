@@ -3,7 +3,7 @@ import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import type { DbSession } from '../../core/sync';
 import { Button, Dialog, Menu } from '../../ui/ui';
 import { useLookup } from '../add_paper/AddPaperPanel';
-import { ingest, summary, usePdfAsk, usePdfLog } from './ingest';
+import { ingest, summary, usePdfAsk, usePdfChoice, usePdfLog } from './ingest';
 import { usePdfViewer } from './viewerStore';
 import './pdf.css';
 
@@ -107,6 +107,7 @@ export function PdfTools({ session }: { session: DbSession | null }) {
       )}
       <PdfLog />
       <PdfCheck />
+      <PdfChoiceDialog />
       <FullViewer session={session} />
     </>
   );
@@ -191,6 +192,40 @@ function PdfCheck() {
         <dd>{ask.paper}</dd>
         <dt>PDF title</dt>
         <dd>{ask.fit.pdfTitle || <span className="muted">not found</span>}</dd>
+        <dt>File</dt>
+        <dd className="muted">{ask.file}</dd>
+      </dl>
+    </Dialog>
+  );
+}
+
+/** A dropped PDF matched a paper that already has a PDF: replace it, add as a new paper, or skip. */
+function PdfChoiceDialog() {
+  const ask = usePdfChoice(s => s.ask);
+  if (!ask) return null;
+  return (
+    <Dialog
+      open
+      onOpenChange={o => !o && ask.answer('skip')}
+      title="This paper already has a PDF"
+      description="The new file is different. What should happen?"
+      footer={
+        <>
+          <Button variant="ghost" onClick={() => ask.answer('skip')}>
+            Skip
+          </Button>
+          {ask.allowNew && <Button onClick={() => ask.answer('new')}>Add as a new paper</Button>}
+          <Button variant="primary" onClick={() => ask.answer('replace')}>
+            Replace its PDF
+          </Button>
+        </>
+      }
+    >
+      <dl className="pdfcheck" data-testid="pdf-choice">
+        <dt>Paper</dt>
+        <dd>{ask.paper}</dd>
+        <dt>PDF title</dt>
+        <dd>{ask.pdfTitle || <span className="muted">not found</span>}</dd>
         <dt>File</dt>
         <dd className="muted">{ask.file}</dd>
       </dl>
