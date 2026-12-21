@@ -221,13 +221,13 @@ test('PDF reader has its own address: Back closes it, Ctrl+F searches only the P
   await expect(tab).toHaveTitle(new RegExp(title.slice(0, 20)));
 });
 
-test('clicking a title opens the paper in the app; Ctrl+click opens it in a new tab', async ({ page, context }) => {
+test('clicking a title opens its Details panel; Ctrl+click opens it in a new tab', async ({ page, context }) => {
   await openSample(page);
   const { row, title } = await firstPaper(page);
   await row.locator('.c-title a.ptitle').click();
-  await expect(page.locator('.ed-title h2')).toHaveText(title);
-  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(page.getByTestId('details').locator('.details-title')).toHaveText(title);
+  await page.getByRole('button', { name: 'Close details' }).click();
   const [tab] = await Promise.all([context.waitForEvent('page'), row.locator('.c-title a.ptitle').click({ modifiers: ['Control'] })]);
   await tab.waitForLoadState();
-  await expect(tab.locator('.ed-title h2')).toHaveText(title, { timeout: 15_000 });
+  await expect(tab.getByTestId('details').locator('.details-title')).toHaveText(title, { timeout: 15_000 });
 });

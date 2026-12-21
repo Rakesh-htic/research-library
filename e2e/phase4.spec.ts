@@ -39,7 +39,7 @@ test('create columns of every type; one-click suggestions; manage', async ({ pag
   await page.getByRole('button', { name: 'Move F/T sensor down' }).click();
   await expect(page.locator('.ctable tbody tr').nth(1).getByLabel(/Rename column/)).toHaveValue('F/T sensor');
   await page.getByLabel('Show DOF in table').uncheck();
-  await goto(page, /^List/);
+  await goto(page, /^All papers/);
   await expect(page.locator('thead')).not.toContainText('DOF');
   await expect(page.locator('thead')).toContainText('F/T sensor');
 });
@@ -51,7 +51,7 @@ test('edit values inline: number, yes/no, choice + new choice, date, link; filte
   await page.getByLabel('Column name').fill('Published');
   await page.getByLabel('Column type').selectOption('date');
   await page.getByRole('button', { name: 'Create column' }).click();
-  await goto(page, /^List/);
+  await goto(page, /^All papers/);
   const row = firstRow(page);
   const title = await row.locator('.c-title a.ptitle').innerText();
   await row.getByLabel(`Robot: ${title}`).selectOption('UR5e');
@@ -88,7 +88,7 @@ test('template: fill in the table (view shows filled labels only), add a label f
   await openSample(page);
   await goto(page, /^My columns/);
   await page.getByRole('button', { name: '+ Paper card', exact: true }).click();
-  await goto(page, /^List/);
+  await goto(page, /^All papers/);
   const row = firstRow(page);
   await row.getByRole('button', { name: '+ Fill Paper card' }).click();
   await row.getByLabel('Paper card › Hardware', { exact: true }).fill('UR5e, $f_s = 1$ kHz');
@@ -142,7 +142,7 @@ test('delete a column removes its values; undo restores them', async ({ page }) 
   await openSample(page);
   await goto(page, /^My columns/);
   await page.getByRole('button', { name: '+ DOF', exact: true }).click();
-  await goto(page, /^List/);
+  await goto(page, /^All papers/);
   const row = firstRow(page);
   const title = await row.locator('.c-title a.ptitle').innerText();
   await row.getByLabel(`DOF: ${title}`).fill('6');

@@ -118,3 +118,13 @@
 .filters { border-radius: 14px; }
 /* "+ PDF", "+ Tag", "+ Write" and 🗑 show when you point at (or tab into) a row */
 .ptable tbody tr:not(:hover):not(:focus-within) :is(.tag-add, .pdfb.add, .rcell-empty, .row-del) { opacity: 0; }
+
+/* list page layout: content + the Details panel on the right */
+.list-layout { display: flex; gap: var(--space-4); align-items: flex-start; min-width: 0; }
+.list-layout > .list { flex: 1; min-width: 0; }
+.list-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-3); }
+.list-head h1 { font-size: 2rem; }
+.list-sub { margin: var(--space-1) 0 0; color: var(--fg-muted); font-size: var(--text-md); }
+.saveview { display: grid; gap: var(--space-3); min-width: 280px; }
+.ptable tr.is-open td { background: var(--surface-2); }
+.ptable tr.is-open td:first-child { box-shadow: inset 3px 0 0 var(--accent); }

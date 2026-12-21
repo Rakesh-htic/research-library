@@ -5,6 +5,16 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/); ve
 ## [Unreleased]
 Planned ideas live in [docs/TODO.md](docs/TODO.md).
 
+## [1.8.0] - 2026-12-21
+2.0, step 2 of 4: the Atelier layout.
+### Added
+- **Details panel** on the right of the list: click a paper title to see everything about it (authors, venue, DOI ↗, Read PDF / Attach PDF, tags, my columns, notes, highlights that open the PDF at that page, abstract, added / opened / read). **↑ ↓** move to the previous / next paper, **Esc** closes. Ctrl+click a title: the paper in a new tab.
+- **Page header**: the view's name ("All papers" or a saved view) and counts.
+- **Saved views**: *Save view* names the current search + filters; they appear in the sidebar (click to apply, ✕ to delete, undoable). Synced.
+- **Sidebar tags** with counts (in your order): click to show that tag's papers.
+### Changed
+- *List* is now called **All papers**. A paper's address (`…/paper/<id>`) opens its Details panel.
+
 ## [1.7.0] - 2026-12-21
 2.0, step 1 of 4: the **Atelier** look.
 ### Changed

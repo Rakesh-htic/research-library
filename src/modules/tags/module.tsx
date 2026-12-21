@@ -2,10 +2,12 @@
 import { Button, Popover } from '../../ui/ui';
 import type { ModuleDef } from '../types';
 import { TagsView } from './TagsView';
+import { SideTags } from './SideTags';
 
 export const tagsModule: ModuleDef = {
   id: 'tags',
   collections: ['tagdefs', 'papertags', 'autotagdefs'],
+  sideSections: [{ id: 'tags', order: 20, render: ({ session, dbId }) => <SideTags session={session} dbId={dbId} /> }],
   listButtons: [
     {
       id: 'tags',

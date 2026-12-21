@@ -32,6 +32,6 @@ test('filter panel: hidden groups, summary chip, pin to page, unpin in Settings'
   // Settings → List filters: untick Year
   await page.locator('.side-nav').getByRole('link', { name: /^Settings/ }).click();
   await page.locator('.set-card', { hasText: 'List filters' }).getByLabel('Year').uncheck();
-  await page.locator('.side-nav').getByRole('link', { name: /^List/ }).click();
+  await page.locator('.side-nav').getByRole('link', { name: /^All papers/ }).click();
   await expect(page.locator('.filters > .fgroup[data-group="year"]')).toHaveCount(0);
 });

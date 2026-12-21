@@ -1,4 +1,4 @@
-import { Ico, Trash2 } from '../../ui/icons';
+import { Bookmark, Ico, Trash2 } from '../../ui/icons';
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { DbSession } from '../../core/sync';
 import type { Collections } from '../../core/schemas';
@@ -12,7 +12,13 @@ import { paperHref, plainClick } from '../../router';
 import { MIN_W, hiddenCols, setWidthOps, widthsOf } from './colWidths';
 import { useList } from './store';
 import { TagCell } from './TagCell';
-import { allModules, moduleListButtons, moduleListPanels } from '../registry';
+import { allModules, moduleListAside, moduleListButtons, moduleListPanels } from '../registry';
+import { useDetails } from '../details/store';
+import { headerStats } from '../../core/stats';
+import { activeFilterCount, type ListFilters } from './filters';
+import { saveViewOps, savedViews } from './views';
+import { Popover } from '../../ui/ui';
+
 import { Button } from '../../ui/ui';
 import { makeSamplePapers } from '../sample/sample';
 import { RichText } from '../../rich/RichText';
@@ -29,7 +35,8 @@ export function ListView({ session, dbId }: { session: DbSession; dbId: string }
   const c = session.engine.collections;
   const rev = session.rev;
   const readOnly = session.engine.readOnly;
-  const { q, filters: f, sort, page, setFilters, sortBy, setPage, setShown } = useList();
+  const { q, filters: f, sort, page, setFilters, sortBy, setPage, setShown, activeView } = useList();
+  const openPid = useDetails(s => s.pid);
   const [msg, setMsg] = useState('');
   const [bulkTag, setBulkTag] = useState('');
   const [sel, setSel] = useState<Set<string>>(new Set());
@@ -105,8 +112,23 @@ export function ListView({ session, dbId }: { session: DbSession; dbId: string }
       </div>
     );
 
+  const hs = headerStats(c);
+  const views = savedViews(c);
+  const viewName = views.find(v => v.id === activeView)?.name ?? 'All papers';
+  const canSave = !readOnly && (q.trim() !== '' || activeFilterCount(f) > 0 || Object.values(f.ext).some(v => v !== undefined)) && !activeView;
+  const aside = moduleListAside().map(a => <Fragment key={a.id}>{a.render({ session, dbId })}</Fragment>);
   return (
+    <div className="list-layout">
     <div className="list">
+      <header className="list-head">
+        <div>
+          <h1>{viewName}</h1>
+          <p className="list-sub" data-testid="list-sub">
+            {hs.inList.toLocaleString()} papers · {hs.tagged.toLocaleString()} tagged · {hs.withNotes.toLocaleString()} with notes
+          </p>
+        </div>
+        {canSave && <SaveView session={session} q={q} f={f} />}
+      </header>
       <datalist id="rl-tag-names">
         {tags.map(t => (
           <option key={t.id} value={t.name} />
@@ -252,6 +274,8 @@ export function ListView({ session, dbId }: { session: DbSession; dbId: string }
         </Button>
       </nav>
     </div>
+    {aside}
+    </div>
   );
 
   function sortTh(k: string, label: string) {
@@ -328,7 +352,7 @@ export function ListView({ session, dbId }: { session: DbSession; dbId: string }
     const link = paperLink(p);
     const note = noteText(c, p.id);
     return (
-      <tr key={p.id} className={props.selected ? 'is-sel' : ''}>
+      <tr key={p.id} data-pid={p.id} className={[props.selected ? 'is-sel' : '', openPid === p.id ? 'is-open' : ''].filter(Boolean).join(' ') || undefined}>
         <td className="c-tick">
           <input type="checkbox" aria-label={`Select: ${p.title}`} checked={props.selected} onChange={e => props.onSelect(e.target.checked)} />
           {!props.readOnly && (
@@ -344,11 +368,11 @@ export function ListView({ session, dbId }: { session: DbSession; dbId: string }
           <a
             className="ptitle"
             href={paperHref(dbId, p.id)}
-            title="Open (Ctrl+click: new tab)"
+            title="Show details (Ctrl+click: new tab)"
             onClick={e => {
               if (!plainClick(e)) return;
               e.preventDefault();
-              useEditor.getState().open(p.id, 'n');
+              useDetails.getState().open(p.id);
             }}
           >
             {p.title}
@@ -438,5 +462,48 @@ function RichCell({ pid, field, text, readOnly }: { pid: string; field: string; 
         </button>
       )}
     </div>
+  );
+}
+
+/** "Save view": name the current search + filters; it appears in the sidebar. */
+function SaveView({ session, q, f }: { session: DbSession; q: string; f: ListFilters }) {
+  const [name, setName] = useState('');
+  const [open, setOpen] = useState(false);
+  const save = () => {
+    if (!name.trim()) return;
+    const r = saveViewOps(session.engine.collections, name, q, f);
+    session.engine.apply(r.ops, { label: `Save view “${name.trim()}”` });
+    useList.getState().applyView(r.id, q, f);
+    setName('');
+    setOpen(false);
+  };
+  return (
+    <Popover
+      label="Save view"
+      align="end"
+      open={open}
+      onOpenChange={setOpen}
+      trigger={
+        <Button size="sm">
+          <Ico icon={Bookmark} /> Save view
+        </Button>
+      }
+    >
+      <form
+        className="saveview"
+        onSubmit={e => {
+          e.preventDefault();
+          save();
+        }}
+      >
+        <label className="field" style={{ margin: 0 }}>
+          <span>Name this view (search + filters)</span>
+          <input className="input" autoFocus value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Must cite, 2023+" maxLength={60} />
+        </label>
+        <Button type="submit" variant="primary" disabled={!name.trim()}>
+          Save
+        </Button>
+      </form>
+    </Popover>
   );
 }

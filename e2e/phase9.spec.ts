@@ -81,7 +81,7 @@ test('conflict review: link under the sync chip, keep both', async ({ page }) =>
   await item.getByRole('button', { name: 'Keep both' }).click();
   await expect(page.getByText('No conflicts.')).toBeVisible();
   await expect(page.getByTestId('conflict-link')).toHaveCount(0);
-  await page.locator('.side-nav').getByRole('link', { name: /^List/ }).click();
+  await page.locator('.side-nav').getByRole('link', { name: /^All papers/ }).click();
   await page.getByLabel('Search papers').fill('note:"other device"');
   await expect(page.getByTestId('shown-count')).toHaveText('1 shown');
   expect(title).toBeTruthy();

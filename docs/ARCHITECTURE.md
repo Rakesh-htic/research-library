@@ -86,6 +86,8 @@ A module exports one `ModuleDef` (`src/modules/types.ts`) and is listed in `src/
 | `toolbarButtons` | top bar | `{id, order, render(ctx)}` |
 | `listButtons` | row above the paper table (View ▾, Tags ▾, Columns ▾, Copy / Move to…) | `{id, order, render({session, dbId, selected, clearSelection})}` |
 | `pages` | a full-window page at `#/db/<id>/<page>/<arg>` that replaces the shell (the PDF reader) | `{id, title?({session, arg}), component({session, dbId, arg})}` |
+| `listAside` | right of the list page (paper Details) | `{id, render({session, dbId})}` |
+| `sideSections` | left sidebar under the views (Saved views, Tags); hidden when folded | `{id, order, render({session, dbId})}` |
 | `listPanels` | top of the list page (sticky notes) | `{id, order, render({session, dbId})}` |
 | `onOpen` | once per opened session, not read-only (list: Not required → tag; history: trash auto-clear after 30 days) | `(session) => void` |
 | `rowBadges` | title cell of each row | `{id, render(paper, ctx)}` |

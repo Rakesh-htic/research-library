@@ -8,10 +8,11 @@ import { Button, Menu, Popover, Tip } from '../ui/ui';
 import { SyncChip } from './SyncChip';
 import { DbSettings } from './DbSettings';
 import { useSidebar, useStatsBar, VIEW_ICONS } from './sidebar';
-import { moduleOnOpen, modulePages, moduleSettings, moduleToolbar, moduleViews } from '../modules/registry';
+import { moduleOnOpen, modulePages, moduleSideSections, moduleSettings, moduleToolbar, moduleViews } from '../modules/registry';
 import { SearchBox } from '../modules/list/SearchBox';
 import { useList } from '../modules/list/store';
 import { useEditor } from '../modules/editor/store';
+import { useDetails } from '../modules/details/store';
 import { useCurrent } from '../palette/current';
 
 // the editor (CodeMirror) loads on first use
@@ -110,6 +111,7 @@ export function DatabaseShell({ id, view: rawView, arg }: { id: string; view: st
   useEffect(() => {
     useList.getState().reset(id);
     useEditor.getState().close();
+    useDetails.getState().close();
   }, [id]);
 
   // Ctrl+Z / Ctrl+Shift+Z outside text boxes (inside a text box they undo typing)
@@ -136,12 +138,13 @@ export function DatabaseShell({ id, view: rawView, arg }: { id: string; view: st
 
   // paper address → open it in the editor once the session is there
   useEffect(() => {
-    if (session && rawView === 'paper' && arg && session.engine.collections.papers?.[arg]) useEditor.getState().open(arg, 'n');
+    if (session && rawView === 'paper' && arg && session.engine.collections.papers?.[arg]) useDetails.getState().open(arg);
   }, [session, rawView, arg]);
-  // closing the editor on a paper address goes back to the plain list address
+  // closing the Details panel on a paper address goes back to the plain list address
+  const detailsPid = useDetails(s => s.pid);
   useEffect(() => {
-    if (!editorOpen && rawView === 'paper' && session) location.replace(dbHref(id, 'list'));
-  }, [editorOpen, rawView, session, id]);
+    if (!detailsPid && rawView === 'paper' && session) location.replace(dbHref(id, 'list'));
+  }, [detailsPid, rawView, session, id]);
   const page = arg ? modulePages().find(p => p.id === rawView) : undefined;
   useEffect(() => {
     if (!page || !session || !arg) return;
@@ -207,6 +210,12 @@ export function DatabaseShell({ id, view: rawView, arg }: { id: string; view: st
             </a>
           ))}
         </nav>
+        {session &&
+          moduleSideSections().map(sec => (
+            <div key={sec.id} className="side-sec">
+              {sec.render({ session, dbId: id })}
+            </div>
+          ))}
         <div className="side-foot">{session && <SyncChip session={session} />}</div>
       </aside>
 

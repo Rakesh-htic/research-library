@@ -58,7 +58,7 @@ Document id = paper id (`pid`) unless stated otherwise. Ids are kept from the de
 | `imported/history` | `{sources:[{app, importedAt, events:[…]}]}`: read-only log brought in by an import |
 | `conflicts/{id}` | `{col, docId, path[], local, remote, t}`: a text field changed on two devices; local kept, remote saved here for review |
 | `stickies/{id}` | floating sticky note: `{text (Markdown + LaTeX), color 0–7, order, x, y, w, h (px, window), min (minimised), updated}` |
-| `settings/db` | per-database settings: `{rowsPerPage, pdfPattern, colWidths?: {key: px}, hiddenCols?: string[]}` (column keys: `date`, `title`, `venue`, `ref`, `tags`, `c:<colId>`, `notes`; more keys added by later phases) |
+| `settings/db` | per-database settings: `{rowsPerPage, pdfPattern, colWidths?: {key: px}, hiddenCols?: string[], views?: {id, name, q, f}[]}` (views = saved views: search text + list filters) (column keys: `date`, `title`, `venue`, `ref`, `tags`, `c:<colId>`, `notes`; more keys added by later phases) |
 
 Modules may add new collections.
 

@@ -16,6 +16,10 @@ export type SearchFieldDef = { id: string; text: (p: Paper, c: Collections) => s
 export type RowBadgeDef = { id: string; render: (p: Paper, ctx: { session: DbSession; view: string }) => ReactNode };
 /** A full-window page at #/db/<id>/<id>/<arg> (e.g. the PDF reader): replaces the shell. */
 export type PageDef = { id: string; title?: (ctx: { session: DbSession; arg: string }) => string; component: ComponentType<{ session: DbSession; dbId: string; arg: string }> };
+/** A panel on the right of the list page (paper Details). */
+export type ListAsideDef = { id: string; render: (ctx: { session: DbSession; dbId: string }) => ReactNode };
+/** A section in the left sidebar under the views (Saved views, Tags); hidden when the sidebar is folded. */
+export type SideSectionDef = { id: string; order: number; render: (ctx: { session: DbSession; dbId: string }) => ReactNode };
 /** A panel at the top of the list page (e.g. sticky notes). */
 export type ListPanelDef = { id: string; order: number; render: (ctx: { session: DbSession; dbId: string }) => ReactNode };
 /** A button above the paper table (e.g. Tags ▾, Columns ▾ panels). */
@@ -64,6 +68,8 @@ export type ModuleDef = {
   toolbarButtons?: ToolbarButtonDef[];
   listButtons?: ListButtonDef[];
   listPanels?: ListPanelDef[];
+  listAside?: ListAsideDef[];
+  sideSections?: SideSectionDef[];
   pages?: PageDef[];
   settingsSections?: SettingsSectionDef[];
   commands?: CommandDef[];

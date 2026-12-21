@@ -103,7 +103,7 @@ test('CSV with column mapping, merged into an existing database (keep both)', as
   await page.keyboard.press('Escape');
   await expect(stat(page, 'in the list')).toHaveText('51');
   await expect(stat(page, 'my columns')).toHaveText('1');
-  await page.locator('.side-nav').getByRole('link', { name: /^List/ }).click();
+  await page.locator('.side-nav').getByRole('link', { name: /^All papers/ }).click();
   await page.getByLabel('Search papers').fill('note:"csv note" col:"Robot model"=ur5e tag:"new tag"');
   await expect(page.getByTestId('shown-count')).toHaveText('1 shown');
 });

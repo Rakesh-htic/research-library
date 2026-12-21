@@ -57,7 +57,7 @@ test('trash: deleted items appear, Restore brings them back, Empty trash (two cl
   await page.getByRole('button', { name: /Remove from 0 papers/ }).click();
   await expect(stat(page, 'my tags')).toHaveText('0');
   // write + delete a note
-  await goto(page, /^List/);
+  await goto(page, /^All papers/);
   await page.locator('tbody tr').first().locator('.c-notes').getByRole('button', { name: '+ Write' }).click();
   await expect(page.getByRole('textbox', { name: /\(Markdown\)/ })).toBeFocused();
   await page.keyboard.type('temporary note');

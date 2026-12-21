@@ -105,7 +105,7 @@ test('Recent: opened / read / edited papers, synced; Recently used filter', asyn
   await page.reload();
   await expect(page.getByTestId('recent').locator('.recent-row')).toHaveCount(2);
   // filter in the list
-  await page.locator('.side-nav').getByRole('link', { name: /^List/ }).click();
+  await page.locator('.side-nav').getByRole('link', { name: /^All papers/ }).click();
   await page.getByRole('button', { name: /^Filter/ }).click();
   await page.locator('.fpgroup[data-group="recent"]').getByRole('button', { name: 'Today' }).click();
   await page.keyboard.press('Escape');
