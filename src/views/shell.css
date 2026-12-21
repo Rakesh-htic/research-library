@@ -79,3 +79,13 @@
 .stats-pop { padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
 .fullpage { height: 100vh; display: flex; flex-direction: column; background: var(--bg); }
 .fullpage-msg { padding: var(--space-6); text-align: center; }
+
+/* ---------- Atelier (2.0): sidebar on the paper ground, quiet active state ---------- */
+.side { background: var(--bg); }
+.side-db { background: var(--surface); box-shadow: var(--shadow-sm); }
+.side-link { font-weight: var(--weight-normal); color: var(--fg-muted); }
+.side-link[aria-current='page'] { background: var(--surface-3); color: var(--fg); font-weight: var(--weight-medium); }
+.side-link[aria-current='page'] .side-count { color: var(--fg-muted); }
+.side-link .side-ico { color: var(--fg-muted); }
+.topbar { background: var(--surface); }
+.set-card h2 { font-family: var(--font-display); font-weight: 500; font-size: var(--text-xl); }

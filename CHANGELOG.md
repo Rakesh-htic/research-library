@@ -5,6 +5,14 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/); ve
 ## [Unreleased]
 Planned ideas live in [docs/TODO.md](docs/TODO.md).
 
+## [1.7.0] - 2026-12-21
+2.0, step 1 of 4: the **Atelier** look.
+### Changed
+- New default look **Atelier**: warm paper ground, ink-blue accent, *Newsreader* serif for headings and paper titles, *Inter* for the interface. A matching warm dark mode. The 1.x look is still there: Settings → Look → *Calm blue (1.x)*.
+- One icon set everywhere (Lucide line icons) instead of mixed symbols (◧ ↶ ⓘ 🗑 ▤ ✎ ⤓ ✕ …).
+- Calmer list: serif paper titles, softer table, sidebar on the page ground. *+ PDF*, *+ Tag*, *+ Write* and the delete icon show when you point at (or tab into) a row.
+- The disabled *AI* button is gone until the AI bridge exists.
+
 ## [1.6.0] - 2026-12-21
 ### Added
 - **PDF reader has its own address:** Back closes it; **Ctrl+click / middle-click** on 📄 PDF (or *PDF ▾ → Open in new tab*) opens the reader alone in a new tab, titled with the paper.

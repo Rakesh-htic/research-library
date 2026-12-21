@@ -13,11 +13,11 @@ All look-and-feel lives in **tokens**. Components never hard-code a colour, font
 - `<html data-theme="light">`, `"dark"` or no attribute (= follow the system).
 - `<html data-preset="…">` applies a preset.
 - **Settings → Look** switches both per device (`src/theme/theme.ts`, saved in localStorage, applied before first paint). The palette has *Theme: …* too.
-- Presets: *(default)* calm blue, `teal` (desktop app), `paper` (warm reading), `contrast` (high contrast).
+- Presets: *(default)* **Atelier** (warm paper ground, ink-blue accent, Newsreader + Inter; 2.0), `blue` (the calm blue of 1.x), `teal` (desktop app), `paper` (warm reading), `contrast` (high contrast).
 - To add a preset: create `themes/<id>.css`, import it in `base.css`, and add `{ id, label }` to `PRESETS` in `src/theme/theme.ts`.
 
 ## Token groups
-- **Typography:** `--font-ui`, `--font-reading`, `--font-mono`, `--text-xs…2xl`, `--weight-*`, `--leading-*`
+- **Typography:** `--font-ui` (Inter), `--font-display` (Newsreader: headings, paper titles), `--font-reading` (Newsreader: notes), `--font-mono`, `--text-xs…2xl`, `--weight-*`, `--leading-*`
 - **Spacing:** `--space-1…7` (4 px grid)
 - **Shape:** `--radius-sm|md|lg|pill`, `--border-width`
 - **Surfaces / text:** `--bg`, `--surface`, `--surface-2|3`, `--overlay`, `--fg`, `--fg-muted`, `--fg-subtle`, `--border`, `--border-strong`
@@ -41,3 +41,6 @@ The AI should:
 1. Define it in `tokens.css` (light) and in **both** dark blocks.
 2. Use it in components as `var(--name)`.
 3. List it above.
+
+## Icons
+One set only: [Lucide](https://lucide.dev) stroke icons, through `src/ui/icons.tsx`: `<Ico icon={Trash2} />` (size 16, stroke 1.75, hidden from screen readers unless given `label`). Add an icon by re-exporting it there. No emoji or text symbols as icons (a database's own emoji icon is content, not UI).

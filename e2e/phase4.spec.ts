@@ -53,7 +53,7 @@ test('edit values inline: number, yes/no, choice + new choice, date, link; filte
   await page.getByRole('button', { name: 'Create column' }).click();
   await goto(page, /^List/);
   const row = firstRow(page);
-  const title = await row.locator('.c-title a').innerText();
+  const title = await row.locator('.c-title a.ptitle').innerText();
   await row.getByLabel(`Robot: ${title}`).selectOption('UR5e');
   await row.getByLabel(`DOF: ${title}`).fill('7');
   await row.getByLabel(`DOF: ${title}`).press('Enter');
@@ -63,7 +63,7 @@ test('edit values inline: number, yes/no, choice + new choice, date, link; filte
   await row.getByLabel(`Published: ${title}`).fill('2025-03-01');
   // new choice on the second row
   const row2 = page.locator('tbody tr').nth(1);
-  const t2 = await row2.locator('.c-title a').innerText();
+  const t2 = await row2.locator('.c-title a.ptitle').innerText();
   await row2.getByLabel(`Robot: ${t2}`).selectOption('__new');
   await row2.getByLabel('New choice for Robot').fill('Xarm 7');
   await row2.getByLabel('New choice for Robot').press('Enter');
@@ -144,7 +144,7 @@ test('delete a column removes its values; undo restores them', async ({ page }) 
   await page.getByRole('button', { name: '+ DOF', exact: true }).click();
   await goto(page, /^List/);
   const row = firstRow(page);
-  const title = await row.locator('.c-title a').innerText();
+  const title = await row.locator('.c-title a.ptitle').innerText();
   await row.getByLabel(`DOF: ${title}`).fill('6');
   await row.getByLabel(`DOF: ${title}`).press('Enter');
   await goto(page, /^My columns/);

@@ -1,3 +1,4 @@
+import { GripVertical, Ico } from '../../ui/icons';
 import { useState } from 'react';
 import { tagDefs } from '../../core/model';
 import { dbHref, navigate } from '../../router';
@@ -58,7 +59,7 @@ export function TagsView({ session, dbId }: ViewProps) {
           </Button>
         </p>
       )}
-      {!ro && tags.length > 1 && <p className="muted small" style={{ margin: 0 }}>Drag ⠿ to arrange. The order is used in filters and on every paper.</p>}
+      {!ro && tags.length > 1 && <p className="muted small" style={{ margin: 0 }}>Drag the grip to arrange. The order is used in filters and on every paper.</p>}
       <table className="ttable">
         <thead>
           <tr>
@@ -92,7 +93,7 @@ export function TagsView({ session, dbId }: ViewProps) {
                     {!ro && (
                       <>
                         <span className="tg-grip" aria-hidden="true">
-                          ⠿
+                          <Ico icon={GripVertical} size={14} />
                         </span>
                         <button type="button" className="mini" aria-label={`Move ${t.name} up`} disabled={i === 0} onClick={() => move(t.id, i - 1)}>
                           ↑

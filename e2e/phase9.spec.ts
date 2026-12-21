@@ -63,7 +63,7 @@ test.describe('PWA', () => {
 
 test('conflict review: link under the sync chip, keep both', async ({ page }) => {
   await openSample(page);
-  const title = await page.locator('tbody tr').first().locator('.c-title a').innerText();
+  const title = await page.locator('tbody tr').first().locator('.c-title a.ptitle').innerText();
   await page.evaluate(async () => {
     const api = (window as unknown as { RLAPI: { library: { open(id: string): Promise<{ engine: { apply(o: unknown[], m?: unknown): void; collections: Record<string, Record<string, unknown>> } }> } } }).RLAPI;
     const s = await api.library.open(location.hash.split('/')[2]!);

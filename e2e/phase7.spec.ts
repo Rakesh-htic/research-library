@@ -34,7 +34,7 @@ async function openSample(page: Page) {
 /** First row: its title + DOI (sample DOIs are 10.5555/sample.NNN). */
 async function firstPaper(page: Page) {
   const row = page.locator('tbody tr').first();
-  return { row, title: await row.locator('.c-title a').innerText(), doi: (await row.locator('.c-ref').innerText()).trim() };
+  return { row, title: await row.locator('.c-title a.ptitle').innerText(), doi: (await row.locator('.c-ref').innerText()).trim() };
 }
 const file = (name: string, bytes: Uint8Array) => ({ name, mimeType: 'application/pdf', buffer: Buffer.from(bytes) });
 const addFiles = (page: Page, files: ReturnType<typeof file>[]) => page.setInputFiles('#rl-pdf-input', files);
@@ -46,7 +46,7 @@ test('attach by DOI match; "Already exists" for the same file and for a paper th
   await addFiles(page, [file('download (3).pdf', paperPdf({ title: 'Some other words', doi, extraPages: 2 }))]);
   await expect(log(page)).toContainText(`Attached to “${title.slice(0, 20)}`);
   await expect(log(page)).toContainText('pdfs/');
-  await expect(row.getByRole('link', { name: '📄 PDF' })).toBeVisible();
+  await expect(row.getByRole('link', { name: 'PDF', exact: true })).toBeVisible();
   // same file again
   await addFiles(page, [file('copy.pdf', paperPdf({ title: 'Some other words', doi, extraPages: 2 }))]);
   await expect(log(page)).toContainText('Already exists: this file is in your database');
@@ -77,7 +77,7 @@ test('unknown paper: online match adds it; no match → review card in Add paper
   await expect(log(page)).toContainText('Not sure which paper this is');
   const card = page.getByTestId('ap-card');
   await expect(card.getByLabel('Title')).toHaveValue('A mysterious unpublished manuscript draft');
-  await expect(card).toContainText('📄 mystery.pdf');
+  await expect(card).toContainText('mystery.pdf');
   await page.getByRole('button', { name: 'Add selected' }).click();
   await page.keyboard.press('Escape');
   await expect(log(page)).toContainText('Added to your list as “A mysterious unpublished');
@@ -105,15 +105,15 @@ test('row + PDF attaches to that paper (warns when it looks like another paper);
     window.dispatchEvent(new DragEvent('dragenter', { dataTransfer: dt, bubbles: true }));
     window.dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true }));
   }, bytes);
-  await expect(row2.getByRole('link', { name: '📄 PDF' })).toBeVisible();
+  await expect(row2.getByRole('link', { name: 'PDF', exact: true })).toBeVisible();
 });
 
 test('viewer: pages render, search, highlight a selection, comment, side panel; split view in the editor', async ({ page }) => {
   await openSample(page);
   const { row, doi } = await firstPaper(page);
   await addFiles(page, [file('v.pdf', paperPdf({ title: 'Viewer test paper title', doi, body: 'The energy tank keeps the admittance controller passive at all times.', extraPages: 2 }))]);
-  await expect(row.getByRole('link', { name: '📄 PDF' })).toBeVisible();
-  await row.getByRole('link', { name: '📄 PDF' }).click();
+  await expect(row.getByRole('link', { name: 'PDF', exact: true })).toBeVisible();
+  await row.getByRole('link', { name: 'PDF', exact: true }).click();
   const v = page.getByTestId('pdf-viewer');
   await expect(v.locator('.pdfpage')).toHaveCount(3);
   await expect(v.locator('.pdfv-page')).toHaveText('1 / 3');
@@ -164,7 +164,7 @@ test('PDF ▾ menu: replace (matching file → no question; wrong file → Cance
   await openSample(page);
   const { row, title, doi } = await firstPaper(page);
   await addFiles(page, [file('first.pdf', paperPdf({ title, doi }))]);
-  await expect(row.getByRole('link', { name: '📄 PDF' })).toBeVisible();
+  await expect(row.getByRole('link', { name: 'PDF', exact: true })).toBeVisible();
   // wrong file → warning → Cancel: nothing changes
   let chooser = page.waitForEvent('filechooser');
   await row.getByRole('button', { name: `PDF options: ${title}` }).click();
@@ -187,16 +187,16 @@ test('PDF ▾ menu: replace (matching file → no question; wrong file → Cance
   await expect(row.getByRole('button', { name: /Attach a PDF/ })).toBeVisible();
   await page.locator('body').click({ position: { x: 5, y: 5 } });
   await page.keyboard.press('Control+z');
-  await expect(row.getByRole('link', { name: '📄 PDF' })).toBeVisible();
+  await expect(row.getByRole('link', { name: 'PDF', exact: true })).toBeVisible();
 });
 
 test('PDF reader has its own address: Back closes it, Ctrl+F searches only the PDF, middle-click opens a new tab', async ({ page, context }) => {
   await openSample(page);
   const { row, title, doi } = await firstPaper(page);
   await addFiles(page, [file('r.pdf', paperPdf({ title, doi, body: 'Damping is adapted online. The damping law keeps it passive.', extraPages: 2 }))]);
-  await expect(row.getByRole('link', { name: '📄 PDF' })).toBeVisible();
+  await expect(row.getByRole('link', { name: 'PDF', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Close PDF log' }).click();
-  await row.getByRole('link', { name: '📄 PDF' }).click();
+  await row.getByRole('link', { name: 'PDF', exact: true }).click();
   await expect(page).toHaveURL(/\/pdf\//);
   const v = page.getByTestId('pdf-viewer');
   await expect(v.locator('.pdfpage')).toHaveCount(3);
@@ -215,7 +215,7 @@ test('PDF reader has its own address: Back closes it, Ctrl+F searches only the P
   await expect(page.getByTestId('pdf-viewer')).toHaveCount(0);
   await expect(page.getByTestId('shown-count')).toHaveText('50 shown');
   // middle-click → a new tab with only the reader
-  const [tab] = await Promise.all([context.waitForEvent('page'), row.getByRole('link', { name: '📄 PDF' }).click({ button: 'middle' })]);
+  const [tab] = await Promise.all([context.waitForEvent('page'), row.getByRole('link', { name: 'PDF', exact: true }).click({ button: 'middle' })]);
   await tab.waitForLoadState();
   await expect(tab.getByTestId('pdf-viewer').locator('.pdfpage')).toHaveCount(3, { timeout: 15_000 });
   await expect(tab).toHaveTitle(new RegExp(title.slice(0, 20)));
@@ -224,10 +224,10 @@ test('PDF reader has its own address: Back closes it, Ctrl+F searches only the P
 test('clicking a title opens the paper in the app; Ctrl+click opens it in a new tab', async ({ page, context }) => {
   await openSample(page);
   const { row, title } = await firstPaper(page);
-  await row.locator('.c-title a').click();
+  await row.locator('.c-title a.ptitle').click();
   await expect(page.locator('.ed-title h2')).toHaveText(title);
   await page.getByRole('button', { name: 'Done' }).click();
-  const [tab] = await Promise.all([context.waitForEvent('page'), row.locator('.c-title a').click({ modifiers: ['Control'] })]);
+  const [tab] = await Promise.all([context.waitForEvent('page'), row.locator('.c-title a.ptitle').click({ modifiers: ['Control'] })]);
   await tab.waitForLoadState();
   await expect(tab.locator('.ed-title h2')).toHaveText(title, { timeout: 15_000 });
 });

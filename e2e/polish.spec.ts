@@ -96,7 +96,7 @@ test('sticky notes float: drag to move, corner to resize, minimise to a tab; syn
   // minimise → tab → open again
   await page.getByRole('button', { name: 'Minimise sticky note' }).click();
   await expect(page.getByTestId('sticky')).toHaveCount(0);
-  await page.getByRole('button', { name: /📌 Read \*\*Hogan/ }).click();
+  await page.getByRole('button', { name: /Read \*\*Hogan/ }).click();
   await expect(page.getByTestId('sticky')).toBeVisible();
 });
 
@@ -119,10 +119,10 @@ test('new database: pick any emoji (grid or typed)', async ({ page }) => {
 test('dropped PDF of a related paper is NOT matched to the paper whose title words it merely contains', async ({ page }) => {
   await openSample(page);
   const row = page.locator('tbody tr').first();
-  const title = await row.locator('.c-title a').innerText();
+  const title = await row.locator('.c-title a.ptitle').innerText();
   // page 1 of another paper whose abstract happens to use every word of the first paper's title, scattered
   const words = title.split(/\s+/).reverse().join(' and also ');
   await page.setInputFiles('#rl-pdf-input', [{ name: 'other.pdf', mimeType: 'application/pdf', buffer: Buffer.from(paperPdf({ title: 'A different study of sensorless interaction', body: words })) }]);
   await expect(page.getByTestId('pdf-log')).toContainText(/Not sure which paper|Check the card/);
-  await expect(row.getByRole('link', { name: '📄 PDF' })).toHaveCount(0);
+  await expect(row.getByRole('link', { name: 'PDF', exact: true })).toHaveCount(0);
 });

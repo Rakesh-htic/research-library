@@ -4,7 +4,8 @@ import { create } from 'zustand';
 
 export type Mode = 'system' | 'light' | 'dark';
 export const PRESETS: { id: string; label: string }[] = [
-  { id: '', label: 'Calm blue (default)' },
+  { id: '', label: 'Atelier (default)' },
+  { id: 'blue', label: 'Calm blue (1.x)' },
   { id: 'teal', label: 'Teal (desktop app)' },
   { id: 'paper', label: 'Paper (warm, for reading)' },
   { id: 'contrast', label: 'High contrast' },

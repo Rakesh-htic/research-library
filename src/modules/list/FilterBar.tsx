@@ -1,5 +1,6 @@
 // Filter bar of the list page: pinned groups on the page, the rest behind one "Filter" button.
 // Which groups are pinned is an app setting (registry.settings.pinnedFilters), set here or in Settings.
+import { Ico, X } from '../../ui/icons';
 import { useMemo } from 'react';
 import { useApp } from '../../state/app';
 import { Popover } from '../../ui/ui';
@@ -77,7 +78,7 @@ export function FilterBar(props: BarProps) {
         )}
         {hidden.map(g => (
           <button key={g.id} type="button" className="chip fon" onClick={() => g.clear(ctxOf(g))} aria-label={`Clear ${g.label} filter`}>
-            {g.label} ({g.active(ctxOf(g))}) ✕
+            {g.label} ({g.active(ctxOf(g))}) <Ico icon={X} size={13} />
           </button>
         ))}
         {total > 0 && (

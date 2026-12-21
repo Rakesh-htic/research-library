@@ -1,0 +1,87 @@
+/* Preset "blue": the calm-blue look of versions 1.x. */
+:root[data-preset='blue'] {
+  --bg: #f5f6f8;
+  --surface: #ffffff;
+  --surface-2: #f0f2f5;
+  --surface-3: #e6e9ee;
+  --overlay: rgb(15 20 30 / 0.45);
+  --fg: #18202b;
+  --fg-muted: #586273;
+  --fg-subtle: #5f6978;
+  --fg-on-accent: #ffffff;
+  --border: #dde1e7;
+  --border-strong: #c3c9d2;
+  --accent: #2f5d8a;
+  --accent-hover: #264d74;
+  --accent-soft: #e4edf6;
+  --focus-ring: #3b82c4;
+  --success: #1f7a4d;
+  --success-soft: #e1f3e9;
+  --warning: #9a5b13;
+  --warning-soft: #f8ecd9;
+  --danger: #b4232f;
+  --danger-soft: #fbe4e6;
+  --info: #2f5d8a;
+  --info-soft: #e4edf6;
+  --shadow-sm: 0 1px 2px rgb(16 24 40 / 0.06);
+  --shadow-md: 0 4px 12px rgb(16 24 40 / 0.08), 0 1px 3px rgb(16 24 40 / 0.06);
+  --shadow-lg: 0 16px 40px rgb(16 24 40 / 0.16);
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-preset='blue']:not([data-theme='light']) {
+    --bg: #11151b;
+    --surface: #171c24;
+    --surface-2: #1d232d;
+    --surface-3: #252c38;
+    --overlay: rgb(0 0 0 / 0.6);
+    --fg: #e4e8ee;
+    --fg-muted: #a1aab8;
+    --fg-subtle: #8d97a7;
+    --fg-on-accent: #0d1520;
+    --border: #2a313d;
+    --border-strong: #3a4352;
+    --accent: #79aee0;
+    --accent-hover: #93bfe8;
+    --accent-soft: #1c2c3e;
+    --focus-ring: #79aee0;
+    --success: #5cc48d;
+    --success-soft: #16301f;
+    --warning: #e2a95e;
+    --warning-soft: #3a2c19;
+    --danger: #f07a83;
+    --danger-soft: #3b1a1e;
+    --info: #79aee0;
+    --info-soft: #1c2c3e;
+    --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
+    --shadow-md: 0 4px 12px rgb(0 0 0 / 0.45);
+    --shadow-lg: 0 16px 40px rgb(0 0 0 / 0.55);
+  }
+}
+:root[data-preset='blue'][data-theme='dark'] {
+  --bg: #11151b;
+  --surface: #171c24;
+  --surface-2: #1d232d;
+  --surface-3: #252c38;
+  --overlay: rgb(0 0 0 / 0.6);
+  --fg: #e4e8ee;
+  --fg-muted: #a1aab8;
+  --fg-subtle: #8d97a7;
+  --fg-on-accent: #0d1520;
+  --border: #2a313d;
+  --border-strong: #3a4352;
+  --accent: #79aee0;
+  --accent-hover: #93bfe8;
+  --accent-soft: #1c2c3e;
+  --focus-ring: #79aee0;
+  --success: #5cc48d;
+  --success-soft: #16301f;
+  --warning: #e2a95e;
+  --warning-soft: #3a2c19;
+  --danger: #f07a83;
+  --danger-soft: #3b1a1e;
+  --info: #79aee0;
+  --info-soft: #1c2c3e;
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-md: 0 4px 12px rgb(0 0 0 / 0.45);
+  --shadow-lg: 0 16px 40px rgb(0 0 0 / 0.55);
+}

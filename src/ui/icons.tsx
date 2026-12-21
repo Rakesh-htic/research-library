@@ -1,0 +1,29 @@
+// One icon set for the whole app (Lucide, stroke icons). Use <Ico icon={X} /> so size and stroke stay consistent.
+import type { LucideIcon } from 'lucide-react';
+
+export function Ico({ icon: C, size = 16, label, className }: { icon: LucideIcon; size?: number; label?: string; className?: string }) {
+  return <C size={size} strokeWidth={1.75} className={className ? `ico ${className}` : 'ico'} {...(label ? { 'aria-label': label, role: 'img' } : { 'aria-hidden': true })} />;
+}
+export type { LucideIcon };
+export {
+  ChevronDown,
+  Clock,
+  Columns3,
+  Download,
+  FileText,
+  GripVertical,
+  Highlighter,
+  History,
+  Info,
+  List,
+  PanelLeft,
+  PanelsTopLeft,
+  Pin,
+  Redo2,
+  Settings,
+  Tags,
+  Trash2,
+  TriangleAlert,
+  Undo2,
+  X,
+} from 'lucide-react';

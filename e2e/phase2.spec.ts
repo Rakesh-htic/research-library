@@ -44,10 +44,10 @@ test('search, advanced syntax, filters', async ({ page }) => {
 test('delete: 🗑 on a row → Undo pop-up; select several → Delete selected; Trash → Restore', async ({ page }) => {
   await openSample(page);
   const first = page.locator('tbody tr').first();
-  const title = await first.locator('.c-title a').innerText();
+  const title = await first.locator('.c-title a.ptitle').innerText();
   await first.getByRole('button', { name: `Delete: ${title}` }).click();
   await expect(stat(page, 'in the list')).toHaveText('49');
-  await expect(page.locator('tbody .c-title a', { hasText: title })).toHaveCount(0);
+  await expect(page.locator('tbody .c-title a.ptitle', { hasText: title })).toHaveCount(0);
   await page.locator('.undo-btn').click();
   await expect(stat(page, 'in the list')).toHaveText('50');
   await page.waitForTimeout(700); // separate undo step
@@ -102,7 +102,7 @@ test('tags: add, filter, bulk, rename, delete', async ({ page }) => {
 test('sort by header, pagination with rows-per-page setting', async ({ page }) => {
   await openSample(page);
   await page.getByRole('button', { name: /^Title/ }).click();
-  const titles = await page.locator('tbody .c-title a').allInnerTexts();
+  const titles = await page.locator('tbody .c-title a.ptitle').allInnerTexts();
   expect(titles).toEqual([...titles].sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase())));
   await page.getByRole('link', { name: 'Settings' }).click();
   await page.getByLabel('Rows per page').selectOption('25');

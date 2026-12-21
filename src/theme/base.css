@@ -1,8 +1,10 @@
 /* Element defaults. Uses tokens only. */
 @import '@fontsource-variable/inter';
 @import '@fontsource-variable/source-serif-4';
+@import '@fontsource-variable/newsreader';
 @import '@fontsource-variable/jetbrains-mono';
 @import './tokens.css';
+@import './themes/blue.css';
 @import './themes/teal.css';
 @import './themes/paper.css';
 @import './themes/contrast.css';
@@ -19,6 +21,7 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 h1, h2, h3 { line-height: var(--leading-tight); margin: 0; }
+h1, h2 { font-family: var(--font-display); font-weight: 500; letter-spacing: -0.01em; }
 a { color: var(--accent); }
 code, kbd, pre { font-family: var(--font-mono); }
 :focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }

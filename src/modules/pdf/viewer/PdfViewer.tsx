@@ -1,5 +1,6 @@
 // In-app PDF viewer (pdf.js): lazy pages with a text layer (select text), thumbnails, zoom / fit width,
 // search (every occurrence marked, prev / next, Ctrl+F), highlights in 5 colours with comments, a highlights panel (click to jump), Markdown export, download.
+import { Download, Highlighter, Ico, PanelsTopLeft, X } from '../../../ui/icons';
 import 'pdfjs-dist/web/pdf_viewer.css';
 import { activity } from '../../../core/activity';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -196,7 +197,7 @@ export function PdfViewer({ session, pid, embedded = false, onClose }: { session
     <div className={`pdfv${embedded ? ' embedded' : ''}`} data-testid="pdf-viewer" ref={root}>
       <div className="pdfv-bar" role="toolbar" aria-label="PDF">
         <button type="button" className="tool" aria-pressed={thumbs} aria-label="Thumbnails" title="Thumbnails" onClick={() => setThumbs(!thumbs)}>
-          ▤
+          <Ico icon={PanelsTopLeft} />
         </button>
         {!embedded && (
           <span className="pdfv-title" title={String(c.papers?.[pid]?.title ?? '')}>
@@ -260,14 +261,14 @@ export function PdfViewer({ session, pid, embedded = false, onClose }: { session
         </form>
         <span className="pdfv-right">
           <button type="button" className="tool" aria-pressed={side} aria-label="Highlights panel" onClick={() => setSide(!side)}>
-            ✎ {anns.length}
+            <Ico icon={Highlighter} /> {anns.length}
           </button>
           <button type="button" className="tool" aria-label="Download PDF" title="Download" onClick={download} disabled={!blob}>
-            ⤓
+            <Ico icon={Download} />
           </button>
           {onClose && (
             <button type="button" className="tool" aria-label="Close PDF" onClick={onClose}>
-              ✕
+              <Ico icon={X} />
             </button>
           )}
         </span>
@@ -477,7 +478,7 @@ function AnnPanel({ session, pid, anns, flash, onJump, onExport, ro }: { session
                   <button key={col} type="button" className="sw sw-sm" aria-label={`Colour ${col}`} aria-pressed={a.color === col} style={{ background: `var(--pdf-h-${col})` }} onClick={() => apply(updateAnnOps(session.engine.collections, a.id, { color: col }))} />
                 ))}
                 <button type="button" className="mini" aria-label="Delete highlight" onClick={() => apply(deleteAnnOps(session.engine.collections, a.id), 'Delete highlight')}>
-                  ✕
+                  <Ico icon={X} />
                 </button>
               </div>
             )}

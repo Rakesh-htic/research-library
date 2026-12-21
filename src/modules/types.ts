@@ -1,5 +1,6 @@
 // The module contract. A feature lives in src/modules/<name>/ and exports one ModuleDef.
 // The core reads these hooks; it changes only to ADD a hook (AI_RULES.md §3).
+import type { LucideIcon } from '../ui/icons';
 import type { ComponentType, ReactNode } from 'react';
 import type { Collections } from '../core/schemas';
 import type { Paper } from '../core/model';
@@ -10,7 +11,7 @@ import type { Indexed } from './list/searchIndex';
 
 export type ViewProps = { session: DbSession; dbId: string };
 
-export type ViewDef = { id: string; label: string; icon?: string; order: number; component: ComponentType<ViewProps>; count?: (c: Collections) => number; hideWhenEmpty?: boolean };
+export type ViewDef = { id: string; label: string; icon?: LucideIcon | string; order: number; component: ComponentType<ViewProps>; count?: (c: Collections) => number; hideWhenEmpty?: boolean };
 export type SearchFieldDef = { id: string; text: (p: Paper, c: Collections) => string };
 export type RowBadgeDef = { id: string; render: (p: Paper, ctx: { session: DbSession; view: string }) => ReactNode };
 /** A full-window page at #/db/<id>/<id>/<arg> (e.g. the PDF reader): replaces the shell. */

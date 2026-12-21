@@ -1,6 +1,7 @@
 // Sticky notes, per database (collection `stickies`, synced, undoable): free-floating windows over the
 // list page. Drag the top bar to move, the corner to resize, – to minimise to a tab, ✕ to delete.
 // Markdown + LaTeX like other notes. Position, size and minimised state are synced; "show notes" is per device.
+import { GripVertical, Ico, Pin, X } from '../../ui/icons';
 import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
 import { createPortal } from 'react-dom';
 import type { DbSession } from '../../core/sync';
@@ -80,7 +81,7 @@ export function Stickies({ session }: { session: DbSession }) {
     <section className="stickies" aria-label="Sticky notes" data-testid="stickies">
       <div className="stk-head">
         <button type="button" className="linkbtn stk-toggle" aria-expanded={open} onClick={toggle}>
-          📌 Notes ({cards.length}) {open ? '▴' : '▾'}
+          <Ico icon={Pin} /> Notes ({cards.length}) {open ? '▴' : '▾'}
         </button>
         {!ro && (
           <Button size="sm" variant="ghost" onClick={add}>
@@ -100,7 +101,7 @@ export function Stickies({ session }: { session: DbSession }) {
               .filter(k => k.min)
               .map(k => (
                 <button key={k.id} type="button" className="stk-tab" style={{ background: `var(--tag-${k.color}-bg)` }} title="Open this note" onClick={() => (set(k.id, { min: false }, 'Open sticky note'), raise(k.id))}>
-                  📌 {k.text.trim().split('\n')[0]?.slice(0, 24) || 'Note'}
+                  <Ico icon={Pin} size={12} /> {k.text.trim().split('\n')[0]?.slice(0, 24) || 'Note'}
                 </button>
               ))}
           </div>
@@ -179,7 +180,7 @@ function Note(props: { k: Card; ro: boolean; z: number; editing: boolean; setEdi
     >
       <header className="stk-bar-top" onPointerDown={startMove} title={ro ? undefined : 'Drag to move'}>
         <span className="stk-grip" aria-hidden="true">
-          ⠿
+          <Ico icon={GripVertical} size={14} />
         </span>
         {!ro && (
           <span className="stk-sws" role="radiogroup" aria-label="Colour">
@@ -194,7 +195,7 @@ function Note(props: { k: Card; ro: boolean; z: number; editing: boolean; setEdi
               –
             </button>
             <button type="button" className="stk-btn stk-x" aria-label="Delete sticky note" title="Delete (Undo brings it back)" onClick={props.onDelete}>
-              ✕
+              <Ico icon={X} size={14} />
             </button>
           </>
         )}

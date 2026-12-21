@@ -1,3 +1,4 @@
+import { Ico, X } from '../../ui/icons';
 import { useState } from 'react';
 import { colDefs, type ColDef } from '../../core/model';
 import type { Op } from '../../core/engine';
@@ -272,7 +273,7 @@ function LabelManager({ d, ro, run, session }: { d: ColDef; ro: boolean; run: (f
               </>
             ) : (
               <button type="button" className="mini" aria-label={`Remove label ${f.label}`} onClick={() => setConfirm(f.id)}>
-                ✕
+                <Ico icon={X} />
               </button>
             ))}
         </div>

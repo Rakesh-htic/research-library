@@ -84,7 +84,7 @@ test('duplicates are flagged and unticked; added pill shows', async ({ page }) =
   await page.keyboard.press('Escape');
   // "added" lives in the paper's details now, not as a pill in the list
   await expect(page.locator('tbody tr .pill-added')).toHaveCount(0);
-  await page.locator('tbody tr').first().locator('.c-title a').click();
+  await page.locator('tbody tr').first().locator('.c-title a.ptitle').click();
   await expect(page.getByTestId('paper-info')).toContainText(/Added .* from /);
 });
 

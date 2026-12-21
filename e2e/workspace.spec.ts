@@ -20,7 +20,7 @@ const tick = (page: Page, i: number) => page.locator('tbody tr').nth(i).getByRol
 test('copy selected papers to a new database; move into an existing one with Replace / Keep old', async ({ page }) => {
   await signIn(page);
   await newDb(page, 'Source');
-  const t0 = await page.locator('tbody tr').nth(0).locator('.c-title a').innerText();
+  const t0 = await page.locator('tbody tr').nth(0).locator('.c-title a.ptitle').innerText();
   // a note on paper 0 travels along
   await page.locator('tbody tr').nth(0).locator('.c-notes').getByRole('button', { name: '+ Write' }).click();
   await expect(page.getByRole('textbox', { name: /\(Markdown\)/ })).toBeFocused();
@@ -83,8 +83,8 @@ test('View ▾: hide / show columns (synced), rows per page', async ({ page }) =
 test('Recent: opened / read / edited papers, synced; Recently used filter', async ({ page }) => {
   await signIn(page);
   await newDb(page, 'Recent');
-  const t1 = await page.locator('tbody tr').nth(1).locator('.c-title a').innerText();
-  const t3 = await page.locator('tbody tr').nth(3).locator('.c-title a').innerText();
+  const t1 = await page.locator('tbody tr').nth(1).locator('.c-title a.ptitle').innerText();
+  const t3 = await page.locator('tbody tr').nth(3).locator('.c-title a.ptitle').innerText();
   // open paper 1 in the editor (opened), tag paper 3 (edited)
   await page.locator('tbody tr').nth(1).locator('.c-notes').getByRole('button', { name: '+ Write' }).click();
   await page.getByRole('button', { name: 'Done' }).click();
@@ -124,11 +124,11 @@ test('sticky notes: add, write (Markdown + LaTeX), colour, fold away, delete + u
   await expect(page.getByTestId('sync')).toHaveAttribute('data-state', 'saved', { timeout: 10_000 });
   await page.reload();
   await expect(page.getByTestId('sticky')).toHaveCount(1);
-  await page.getByRole('button', { name: /📌 Notes \(1\)/ }).click(); // fold
+  await page.getByRole('button', { name: /Notes \(1\)/ }).click(); // fold
   await expect(page.getByTestId('sticky')).toHaveCount(0);
   await page.reload();
   await expect(page.getByTestId('sticky')).toHaveCount(0); // remembered
-  await page.getByRole('button', { name: /📌 Notes \(1\)/ }).click();
+  await page.getByRole('button', { name: /Notes \(1\)/ }).click();
   await page.getByRole('button', { name: 'Delete sticky note' }).click();
   await expect(page.getByTestId('sticky')).toHaveCount(0);
   await page.locator('body').click({ position: { x: 600, y: 5 } });

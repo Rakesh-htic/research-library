@@ -1,3 +1,4 @@
+import { Ico, X } from '../../ui/icons';
 import { lazy, useEffect, useRef, useState } from 'react';
 import type { DbSession } from '../../core/sync';
 import { Button, Dialog, Menu } from '../../ui/ui';
@@ -124,7 +125,7 @@ function PdfLog() {
           {summary(lines)}
         </span>
         <button type="button" className="mini" aria-label="Close PDF log" onClick={close}>
-          ✕
+          <Ico icon={X} />
         </button>
       </div>
       <ul>

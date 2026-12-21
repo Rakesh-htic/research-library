@@ -1,4 +1,5 @@
 // Recent: papers you opened, read (PDF) or edited. A view, a "Recently used" filter, synced in recent.json.
+import { Clock } from '../../ui/icons';
 import { activity } from '../../core/activity';
 import type { DbSession } from '../../core/sync';
 import { useEditor } from '../editor/store';
@@ -32,7 +33,7 @@ const WINDOWS: { v: number; l: string }[] = [
 
 export const recentModule: ModuleDef = {
   id: 'recent',
-  views: [{ id: 'recent', label: 'Recent', icon: '⏱', order: 15, component: RecentView }],
+  views: [{ id: 'recent', label: 'Recent', icon: Clock, order: 15, component: RecentView }],
   onOpen: s => {
     void startRecent(s);
     watchEdits(s);

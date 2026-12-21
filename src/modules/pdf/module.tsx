@@ -1,3 +1,4 @@
+import { Ico, FileText } from '../../ui/icons';
 import { Suspense, useState } from 'react';
 import { useApp } from '../../state/app';
 import { Button, Menu } from '../../ui/ui';
@@ -29,7 +30,7 @@ function RowPdf({ p, session }: { p: Paper; session: DbSession }) {
             usePdfViewer.getState().open(p.id);
           }}
         >
-          📄 PDF
+          <Ico icon={FileText} size={14} /> PDF
         </a>
         {!session.engine.readOnly && (
           <Menu

@@ -1,4 +1,5 @@
 // Small styled wrappers around Radix primitives. All styling via tokens (ui.css).
+import { Ico, X } from './icons';
 import * as RDialog from '@radix-ui/react-dialog';
 import * as RMenu from '@radix-ui/react-dropdown-menu';
 import * as RTip from '@radix-ui/react-tooltip';
@@ -23,7 +24,7 @@ export function Dialog(props: { open: boolean; onOpenChange: (o: boolean) => voi
           {props.footer && <div className="dlg-foot">{props.footer}</div>}
           <RDialog.Close asChild>
             <button type="button" className="dlg-x" aria-label="Close">
-              ✕
+              <Ico icon={X} />
             </button>
           </RDialog.Close>
         </RDialog.Content>

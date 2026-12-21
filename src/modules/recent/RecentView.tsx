@@ -1,3 +1,4 @@
+import { Ico, FileText } from '../../ui/icons';
 import { useState } from 'react';
 import { toPaper } from '../../core/model';
 import { ago, Button } from '../../ui/ui';
@@ -65,7 +66,7 @@ export function RecentView({ session }: ViewProps) {
                 </span>
                 {c.files?.[pid] && (
                   <Button size="sm" variant="ghost" onClick={() => usePdfViewer.getState().open(pid)}>
-                    📄 PDF
+                    <Ico icon={FileText} size={14} /> PDF
                   </Button>
                 )}
               </li>,

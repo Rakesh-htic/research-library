@@ -1,3 +1,4 @@
+import { Ico, FileText, X } from '../../ui/icons';
 import * as RDialog from '@radix-ui/react-dialog';
 import { useMemo, useState } from 'react';
 import type { DbSession } from '../../core/sync';
@@ -88,7 +89,7 @@ export function AddPaperPanel({ session, dbId }: { session: DbSession; dbId: str
             </RDialog.Title>
             <RDialog.Close asChild>
               <button type="button" className="dlg-x ed-x" aria-label="Close">
-                ✕
+                <Ico icon={X} />
               </button>
             </RDialog.Close>
           </header>
@@ -205,7 +206,7 @@ function Card({ it, idx, c, upd, remove }: { it: Item; idx: ReturnType<typeof pa
           </select>
         )}
         <button type="button" className="mini apc-x" aria-label="Remove from results" onClick={remove}>
-          ✕
+          <Ico icon={X} />
         </button>
       </div>
       <div className="apc-g">
@@ -226,7 +227,11 @@ function Card({ it, idx, c, upd, remove }: { it: Item; idx: ReturnType<typeof pa
             open link
           </a>
         )}
-        {it.file && <span>📄 {it.file.name}</span>}
+        {it.file && (
+          <span>
+            <Ico icon={FileText} /> {it.file.name}
+          </span>
+        )}
         {it.q && <span className="apc-q">← {it.q}</span>}
       </div>
       {cand.abstract && (

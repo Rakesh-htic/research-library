@@ -1,3 +1,4 @@
+import { Ico, Trash2 } from '../../ui/icons';
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { DbSession } from '../../core/sync';
 import type { Collections } from '../../core/schemas';
@@ -332,7 +333,7 @@ export function ListView({ session, dbId }: { session: DbSession; dbId: string }
           <input type="checkbox" aria-label={`Select: ${p.title}`} checked={props.selected} onChange={e => props.onSelect(e.target.checked)} />
           {!props.readOnly && (
             <button type="button" className="row-del" aria-label={`Delete: ${p.title}`} title="Delete (Undo brings it back; Trash keeps it 30 days)" onClick={props.onDelete}>
-              🗑
+              <Ico icon={Trash2} size={15} />
             </button>
           )}
         </td>
@@ -341,6 +342,7 @@ export function ListView({ session, dbId }: { session: DbSession; dbId: string }
         <td className="c-title">
           {/* click: open the paper here · Ctrl / middle-click: the paper in a new tab · ↗ in the ID column: online */}
           <a
+            className="ptitle"
             href={paperHref(dbId, p.id)}
             title="Open (Ctrl+click: new tab)"
             onClick={e => {

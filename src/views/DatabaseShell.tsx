@@ -1,3 +1,4 @@
+import { Ico, Info, PanelLeft, Redo2, Undo2, type LucideIcon } from '../ui/icons';
 import { Suspense, lazy, useEffect, useReducer, useState } from 'react';
 import { useApp } from '../state/app';
 import type { DbSession } from '../core/sync';
@@ -19,7 +20,7 @@ import type { Collections } from '../core/schemas';
 import './shell.css';
 
 /** Sidebar: module views first (by order), then the shell's own views. */
-function navItems(): { id: string; label: string; icon?: string; order: number; count?: (c: Collections) => number }[] {
+function navItems(): { id: string; label: string; icon?: LucideIcon | string; order: number; count?: (c: Collections) => number }[] {
   const shell = [
     { id: 'history', label: 'History', order: 80 },
     { id: 'trash', label: 'Trash', order: 85 },
@@ -199,7 +200,7 @@ export function DatabaseShell({ id, view: rawView, arg }: { id: string; view: st
           {NAV.filter(n => !(n as { hideWhenEmpty?: boolean }).hideWhenEmpty || view === n.id || (n.count?.(c) ?? 0) > 0).map(n => (
             <a key={n.id} href={dbHref(id, n.id)} className="side-link" aria-current={view === n.id ? 'page' : undefined} title={n.label} aria-label={min ? n.label : undefined}>
               <span className="side-ico" aria-hidden="true">
-                {n.icon ?? VIEW_ICONS[n.id] ?? n.label[0]}
+                {viewIcon(n.icon ?? VIEW_ICONS[n.id], n.label)}
               </span>
               <span className="side-label">{n.label}</span>
               {n.count && <span className="side-count">{n.count(c).toLocaleString()}</span>}
@@ -213,19 +214,19 @@ export function DatabaseShell({ id, view: rawView, arg }: { id: string; view: st
         <header className="topbar">
           <Tip text={min ? 'Show sidebar (Ctrl+B)' : 'Hide sidebar (Ctrl+B)'}>
             <Button variant="ghost" size="sm" aria-label={min ? 'Show sidebar' : 'Hide sidebar'} aria-expanded={!min} onClick={toggleSide}>
-              ◧
+              <Ico icon={PanelLeft} size={18} />
             </Button>
           </Tip>
           <SearchBox onType={() => view !== 'list' && navigate(dbHref(id, 'list'))} />
           <div className="topbar-actions">
             <Tip text="Undo (Ctrl+Z)">
               <Button variant="ghost" size="sm" aria-label="Undo" disabled={!undo.undo || session?.engine.readOnly} onClick={() => session?.engine.undo()}>
-                ↶
+                <Ico icon={Undo2} />
               </Button>
             </Tip>
             <Tip text="Redo (Ctrl+Shift+Z)">
               <Button variant="ghost" size="sm" aria-label="Redo" disabled={!undo.redo || session?.engine.readOnly} onClick={() => session?.engine.redo()}>
-                ↷
+                <Ico icon={Redo2} />
               </Button>
             </Tip>
             <Popover
@@ -233,7 +234,7 @@ export function DatabaseShell({ id, view: rawView, arg }: { id: string; view: st
               align="end"
               trigger={
                 <Button variant="ghost" size="sm" aria-label="Database info">
-                  ⓘ
+                  <Ico icon={Info} />
                 </Button>
               }
             >
@@ -316,4 +317,11 @@ function StatsList({ st, inPop = false }: { st: ReturnType<typeof headerStats>; 
       ))}
     </section>
   );
+}
+
+/** Rail icon of a view: an icon component, else text (first letter as the last resort). */
+function viewIcon(icon: LucideIcon | string | undefined, label: string) {
+  if (!icon) return label[0];
+  if (typeof icon === 'string') return icon;
+  return <Ico icon={icon} size={18} />;
 }

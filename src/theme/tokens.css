@@ -1,6 +1,7 @@
 /* Design tokens: the ONLY place colours, fonts, radii, spacing and shadows are defined.
    Components use var(--…) and never hard-code values. See docs/THEMING.md.
    Theme selection: <html data-theme="light|dark"> forces a mode; no attribute (or "system") follows the OS.
+   Default look: "Atelier" (warm paper ground, ink-blue accent, Newsreader + Inter). The 1.x look is the preset "blue".
    Presets in ./themes/*.css override any subset of these tokens under [data-preset="<name>"]. */
 
 :root {
@@ -8,7 +9,8 @@
 
   /* ---------- typography ---------- */
   --font-ui: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-reading: 'Source Serif 4 Variable', Georgia, 'Times New Roman', serif;
+  --font-reading: 'Newsreader Variable', 'Source Serif 4 Variable', Georgia, 'Times New Roman', serif;
+  --font-display: 'Newsreader Variable', Georgia, serif; /* headings, paper titles (Atelier) */
   --font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
   --text-xs: 0.75rem;
   --text-sm: 0.8125rem;
@@ -51,36 +53,36 @@
   --dur-med: 220ms;
 
   /* ---------- surfaces & text (light) ---------- */
-  --bg: #f5f6f8;
-  --surface: #ffffff;
-  --surface-2: #f0f2f5;
-  --surface-3: #e6e9ee;
-  --overlay: rgb(15 20 30 / 0.45);
+  --bg: #f6f3ec;
+  --surface: #fffdf8;
+  --surface-2: #f1ece2;
+  --surface-3: #e8e2d5;
+  --overlay: rgb(31 27 20 / 0.42);
   --paper: #ffffff; /* PDF pages are white in every theme */
-  --fg: #18202b;
-  --fg-muted: #586273;
-  --fg-subtle: #5f6978; /* ≥ 4.5:1 on every surface (axe AA) */
-  --fg-on-accent: #ffffff;
-  --border: #dde1e7;
-  --border-strong: #c3c9d2;
+  --fg: #1f2328;
+  --fg-muted: #50565f;
+  --fg-subtle: #585e69; /* ≥ 4.5:1 on every surface (axe AA) */
+  --fg-on-accent: #fffdf8;
+  --border: #e4ded2;
+  --border-strong: #cfc7b8;
 
-  --accent: #2f5d8a;
-  --accent-hover: #264d74;
-  --accent-soft: #e4edf6;
-  --focus-ring: #3b82c4;
+  --accent: #2b4c7e;
+  --accent-hover: #1f3a63;
+  --accent-soft: #e4eaf3;
+  --focus-ring: #3d6aab;
 
-  --success: #1f7a4d;
-  --success-soft: #e1f3e9;
-  --warning: #9a5b13;
-  --warning-soft: #f8ecd9;
-  --danger: #b4232f;
-  --danger-soft: #fbe4e6;
-  --info: #2f5d8a;
-  --info-soft: #e4edf6;
+  --success: #2d6b3f;
+  --success-soft: #e3f0e6;
+  --warning: #85560f;
+  --warning-soft: #fbefd5;
+  --danger: #a1281a;
+  --danger-soft: #fbe4e1;
+  --info: #2b4c7e;
+  --info-soft: #e4eaf3;
 
-  --shadow-sm: 0 1px 2px rgb(16 24 40 / 0.06);
-  --shadow-md: 0 4px 12px rgb(16 24 40 / 0.08), 0 1px 3px rgb(16 24 40 / 0.06);
-  --shadow-lg: 0 16px 40px rgb(16 24 40 / 0.16);
+  --shadow-sm: 0 1px 2px rgb(60 45 20 / 0.07);
+  --shadow-md: 0 4px 14px rgb(60 45 20 / 0.09), 0 1px 3px rgb(60 45 20 / 0.06);
+  --shadow-lg: 0 18px 44px rgb(40 30 15 / 0.18);
 
   /* ---------- tag colours 0..7 (tagdefs.color) ---------- */
   --tag-0-bg: #e3ecfb; --tag-0-fg: #1f4a8a;
@@ -119,32 +121,32 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     color-scheme: dark;
-    --bg: #11151b;
-    --surface: #171c24;
-    --surface-2: #1d232d;
-    --surface-3: #252c38;
+    --bg: #15130f;
+    --surface: #1c1a16;
+    --surface-2: #23201b;
+    --surface-3: #2c2822;
     --overlay: rgb(0 0 0 / 0.6);
-    --fg: #e4e8ee;
-    --fg-muted: #a1aab8;
-    --fg-subtle: #8d97a7;
-    --fg-on-accent: #0d1520;
-    --border: #2a313d;
-    --border-strong: #3a4352;
-    --accent: #79aee0;
-    --accent-hover: #93bfe8;
-    --accent-soft: #1c2c3e;
-    --focus-ring: #79aee0;
-    --success: #5cc48d;
-    --success-soft: #16301f;
-    --warning: #e2a95e;
-    --warning-soft: #3a2c19;
-    --danger: #f07a83;
-    --danger-soft: #3b1a1e;
-    --info: #79aee0;
-    --info-soft: #1c2c3e;
-    --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
-    --shadow-md: 0 4px 12px rgb(0 0 0 / 0.45);
-    --shadow-lg: 0 16px 40px rgb(0 0 0 / 0.55);
+    --fg: #ece7dc;
+    --fg-muted: #b8b0a1;
+    --fg-subtle: #a59d8e;
+    --fg-on-accent: #15130f;
+    --border: #34302a;
+    --border-strong: #474037;
+    --accent: #9db8e3;
+    --accent-hover: #b5caec;
+    --accent-soft: #25303f;
+    --focus-ring: #9db8e3;
+    --success: #7cc495;
+    --success-soft: #1d2e22;
+    --warning: #e2b35e;
+    --warning-soft: #372b17;
+    --danger: #ef8a7c;
+    --danger-soft: #3a1f1a;
+    --info: #9db8e3;
+    --info-soft: #25303f;
+    --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.45);
+    --shadow-md: 0 4px 14px rgb(0 0 0 / 0.5);
+    --shadow-lg: 0 18px 44px rgb(0 0 0 / 0.6);
     --tag-0-bg: #1e2e48; --tag-0-fg: #a9c8f5;
     --tag-1-bg: #183527; --tag-1-fg: #9edcb9;
     --tag-2-bg: #3d2a16; --tag-2-fg: #f2c08a;
@@ -171,32 +173,32 @@
 /* Forced dark: same values as the media query above. Keep the two blocks in sync. */
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --bg: #11151b;
-  --surface: #171c24;
-  --surface-2: #1d232d;
-  --surface-3: #252c38;
+  --bg: #15130f;
+  --surface: #1c1a16;
+  --surface-2: #23201b;
+  --surface-3: #2c2822;
   --overlay: rgb(0 0 0 / 0.6);
-  --fg: #e4e8ee;
-  --fg-muted: #a1aab8;
-  --fg-subtle: #8d97a7;
-  --fg-on-accent: #0d1520;
-  --border: #2a313d;
-  --border-strong: #3a4352;
-  --accent: #79aee0;
-  --accent-hover: #93bfe8;
-  --accent-soft: #1c2c3e;
-  --focus-ring: #79aee0;
-  --success: #5cc48d;
-  --success-soft: #16301f;
-  --warning: #e2a95e;
-  --warning-soft: #3a2c19;
-  --danger: #f07a83;
-  --danger-soft: #3b1a1e;
-  --info: #79aee0;
-  --info-soft: #1c2c3e;
-  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
-  --shadow-md: 0 4px 12px rgb(0 0 0 / 0.45);
-  --shadow-lg: 0 16px 40px rgb(0 0 0 / 0.55);
+  --fg: #ece7dc;
+  --fg-muted: #b8b0a1;
+  --fg-subtle: #a59d8e;
+  --fg-on-accent: #15130f;
+  --border: #34302a;
+  --border-strong: #474037;
+  --accent: #9db8e3;
+  --accent-hover: #b5caec;
+  --accent-soft: #25303f;
+  --focus-ring: #9db8e3;
+  --success: #7cc495;
+  --success-soft: #1d2e22;
+  --warning: #e2b35e;
+  --warning-soft: #372b17;
+  --danger: #ef8a7c;
+  --danger-soft: #3a1f1a;
+  --info: #9db8e3;
+  --info-soft: #25303f;
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.45);
+  --shadow-md: 0 4px 14px rgb(0 0 0 / 0.5);
+  --shadow-lg: 0 18px 44px rgb(0 0 0 / 0.6);
   --tag-0-bg: #1e2e48; --tag-0-fg: #a9c8f5;
   --tag-1-bg: #183527; --tag-1-fg: #9edcb9;
   --tag-2-bg: #3d2a16; --tag-2-fg: #f2c08a;

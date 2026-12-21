@@ -1,3 +1,4 @@
+import { Ico, Trash2, X } from '../../ui/icons';
 import * as RDialog from '@radix-ui/react-dialog';
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import type { EditorView } from '@codemirror/view';
@@ -141,7 +142,7 @@ export function Editor({ session }: { session: DbSession }) {
               </Button>
               <RDialog.Close asChild>
                 <button type="button" className="dlg-x ed-x" aria-label="Close editor">
-                  ✕
+                  <Ico icon={X} />
                 </button>
               </RDialog.Close>
             </div>
@@ -290,7 +291,7 @@ export function Editor({ session }: { session: DbSession }) {
                   close();
                 }}
               >
-                🗑 Delete paper
+                <Ico icon={Trash2} /> Delete paper
               </Button>
             )}
             <Tip text={hasPdf ? 'PDF on the left, notes on the right' : 'No PDF yet: use + PDF on the row'}>
