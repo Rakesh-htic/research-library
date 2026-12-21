@@ -98,6 +98,11 @@ export const AutoTagDefDoc = z.object({ name: z.string() }).passthrough();
 /** Sticky note card on the list page (Markdown + LaTeX). */
 export const StickyDoc = z.object({ text: z.string().default(''), color: z.number().int().min(0).max(7).default(0), order: z.number().default(0), updated: z.string().default('') }).passthrough();
 
+/** Paper marks (2.0): reading status, 1–5 star relevance, flags. Keyed by paper id. */
+export const MarkDoc = z.object({ status: z.string().optional(), stars: z.number().int().min(0).max(5).optional(), flags: z.array(z.string()).optional() }).passthrough();
+/** Collections whose documents are keyed by paper id (they travel / go to Trash with their paper). */
+export const PER_PAPER_COLLECTIONS = ['excluded', 'papertags', 'notes', 'colvals', 'files', 'marks'];
+
 /** Known collections → schema. Unknown collections (from new modules) are accepted as plain objects. */
 export const COLLECTION_SCHEMAS: Record<string, z.ZodTypeAny> = {
   papers: PaperDoc,
@@ -111,6 +116,7 @@ export const COLLECTION_SCHEMAS: Record<string, z.ZodTypeAny> = {
   annotations: AnnotationDoc,
   autotagdefs: AutoTagDefDoc,
   stickies: StickyDoc,
+  marks: MarkDoc,
 };
 
 /** Validate one document before it is written. Returns the parsed doc (defaults filled). */

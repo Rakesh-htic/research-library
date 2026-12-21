@@ -1,6 +1,6 @@
 // Full backup: rl-interchange JSON, or a .zip / folder with bundle.json + papers.csv (readable) + pdfs/ (PDFs downloaded from Drive).
 import { strToU8, zipSync } from 'fflate';
-import type { Collections } from '../../core/schemas';
+import { PER_PAPER_COLLECTIONS, type Collections } from '../../core/schemas';
 import { APP_VERSION } from '../../config';
 import { INTERCHANGE_SCHEMA, INTERCHANGE_VERSION, type ExportCtx, type Exporter, type InterchangeBundle } from '../../io/types';
 import { toDelimited } from '../../io/formats/csv';
@@ -9,7 +9,7 @@ import { csvRows } from '../csv';
 export function makeBundle(c: Collections, name: string, pids?: string[]): InterchangeBundle {
   const keep = pids ? new Set(pids) : null;
   const cols: Collections = {};
-  const PER_PAPER = new Set(['papers', 'excluded', 'papertags', 'notes', 'colvals', 'files']);
+  const PER_PAPER = new Set(['papers', ...PER_PAPER_COLLECTIONS]);
   for (const [col, docs] of Object.entries(c)) {
     if (col === 'conflicts') continue;
     cols[col] = {};

@@ -35,13 +35,14 @@ export function setHiddenColOps(c: Collections, key: string, hidden: boolean): O
 }
 
 /** Width of every shown column, in table order (keys: tick, n, date, title, venue, ref, tags, c:<id>, notes). */
-export function widthsOf(c: Collections, cols: ColDef[], draft: Record<string, number> = {}): [string, number][] {
+export function widthsOf(c: Collections, cols: ColDef[], draft: Record<string, number> = {}, extra: { key: string; width: number }[] = []): [string, number][] {
   const saved = savedWidths(c);
   const hide = hiddenCols(c);
-  const keys = ['tick', 'n', 'date', 'title', 'venue', 'ref', 'tags', ...cols.map(d => 'c:' + d.id), 'notes'].filter(k => !hide.has(k));
+  const keys = ['tick', 'n', 'date', 'title', ...extra.map(e => e.key), 'venue', 'ref', 'tags', ...cols.map(d => 'c:' + d.id), 'notes'].filter(k => !hide.has(k));
+  const extraW = Object.fromEntries(extra.map(e => [e.key, e.width]));
   return keys.map(k => {
     const d = k.startsWith('c:') ? cols.find(x => 'c:' + x.id === k) : undefined;
-    const w = draft[k] ?? saved[k] ?? (d ? colDefault(d) : DEFAULTS[k]!);
+    const w = draft[k] ?? saved[k] ?? (d ? colDefault(d) : (extraW[k] ?? DEFAULTS[k]!));
     return [k, Math.max(k === 'tick' || k === 'n' ? 36 : MIN_W, Math.round(w))];
   });
 }

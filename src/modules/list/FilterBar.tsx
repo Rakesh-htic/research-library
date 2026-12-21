@@ -7,6 +7,7 @@ import { Popover } from '../../ui/ui';
 import { allModules } from '../registry';
 import type { FilterGroupCtx, FilterGroupDef } from '../types';
 import { BUILTIN_FILTER_GROUPS } from './filterGroups';
+import { useList } from './store';
 
 export function filterGroups(): FilterGroupDef[] {
   return [...BUILTIN_FILTER_GROUPS, ...allModules().flatMap(m => m.filterGroups ?? [])].sort((a, b) => a.order - b.order);
@@ -33,7 +34,8 @@ export function FilterBar(props: BarProps) {
   const ctxOf = (g: FilterGroupDef): FilterGroupCtx => ({
     ...props,
     value: props.f.ext[g.id],
-    setValue: v => props.setFilters({ ext: { ...props.f.ext, [g.id]: v } }),
+    // read the latest ext (Clear filters calls several groups in a row)
+    setValue: v => props.setFilters({ ext: { ...useList.getState().filters.ext, [g.id]: v } }),
   });
   const groups = filterGroups().filter(g => g.available?.(ctxOf(g)) ?? true);
   const onPage = groups.filter(g => pinned.has(g.id));

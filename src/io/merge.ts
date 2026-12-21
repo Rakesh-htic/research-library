@@ -209,8 +209,22 @@ export function planMerge(target: Collections, b: InterchangeBundle, policy: Pol
     st.annotations++;
   }
 
+  // ---------- marks (status / stars / flags): follow their paper ----------
+  for (const [pid, d] of Object.entries(inc.marks ?? {})) {
+    if (!known(pid)) continue;
+    const tp = P(pid);
+    const mine = T('marks')[tp];
+    if (!mine) ops.push({ op: 'set', col: 'marks', id: tp, doc: d });
+    else if (policy === 'theirs') ops.push({ op: 'set', col: 'marks', id: tp, doc: { ...mine, ...d } });
+    else if (policy === 'both') {
+      const fill: Doc = { ...mine };
+      for (const [k, v] of Object.entries(d)) if (fill[k] === undefined) fill[k] = v;
+      if (!same(fill, mine)) ops.push({ op: 'set', col: 'marks', id: tp, doc: fill });
+    }
+  }
+
   // ---------- other module collections: add what's missing ----------
-  const handled = new Set(['papers', 'autotagdefs', 'tagdefs', 'papertags', 'excluded', 'notes', 'coldefs', 'colvals', 'annotations', 'files', 'conflicts', 'settings', 'imported']);
+  const handled = new Set(['papers', 'autotagdefs', 'tagdefs', 'papertags', 'excluded', 'notes', 'coldefs', 'colvals', 'annotations', 'files', 'conflicts', 'settings', 'imported', 'marks']);
   for (const [col, docs] of Object.entries(inc)) {
     if (handled.has(col)) continue;
     for (const [id, doc] of Object.entries(docs)) if (!T(col)[id]) ops.push({ op: 'set', col, id, doc });

@@ -12,7 +12,7 @@ import { paperHref, plainClick } from '../../router';
 import { MIN_W, hiddenCols, setWidthOps, widthsOf } from './colWidths';
 import { useList } from './store';
 import { TagCell } from './TagCell';
-import { allModules, moduleListAside, moduleListButtons, moduleListPanels } from '../registry';
+import { allModules, moduleListAside, moduleListColumns, moduleListButtons, moduleListPanels } from '../registry';
 import { useDetails } from '../details/store';
 import { headerStats } from '../../core/stats';
 import { activeFilterCount, type ListFilters } from './filters';
@@ -45,6 +45,7 @@ export function ListView({ session, dbId }: { session: DbSession; dbId: string }
 
   const mods = allModules();
   const extraSearch = useMemo(() => mods.flatMap(m => m.searchFields ?? []), [mods]);
+  const extraSort = useMemo(() => Object.fromEntries(moduleListColumns().flatMap(m => (m.sortValue ? [['m:' + m.id, m.sortValue]] : []))), []);
   const extraFilters = useMemo(
     () => [
       ...mods.flatMap(m => (m.filters ?? []).map(x => x.test)),
@@ -57,7 +58,7 @@ export function ListView({ session, dbId }: { session: DbSession; dbId: string }
   // rebuild the search index whenever the data changes (session.rev)
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const idx = useMemo(() => buildIndex(c, extraSearch), [rev, c, extraSearch]);
-  const shown = useMemo(() => sortPapers(filterPapers(idx, c, view, q, f, extraFilters), c, sort), [idx, c, view, q, f, sort, extraFilters]);
+  const shown = useMemo(() => sortPapers(filterPapers(idx, c, view, q, f, extraFilters), c, sort, extraSort), [idx, c, view, q, f, sort, extraFilters, extraSort]);
   useEffect(() => setShown(shown.map(i => i.p.id)), [shown, setShown]);
 
   const size = dbSettings(c).rowsPerPage;
@@ -65,7 +66,8 @@ export function ListView({ session, dbId }: { session: DbSession; dbId: string }
   const pg = Math.min(page, pages - 1);
   const rows = shown.slice(pg * size, pg * size + size);
   const cols = colDefs(c).filter(d => !d.hidden);
-  const widths = widthsOf(c, cols, draftW);
+  const mcols = moduleListColumns().filter(m => !hiddenCols(c).has('m:' + m.id));
+  const widths = widthsOf(c, cols, draftW, moduleListColumns().map(m => ({ key: 'm:' + m.id, width: m.width })));
   const hid = hiddenCols(c);
   const show = (k: string) => !hid.has(k);
   const tags = tagDefs(c);
@@ -218,6 +220,9 @@ export function ListView({ session, dbId }: { session: DbSession; dbId: string }
               {show('n') && <th className="c-n">#</th>}
               {show('date') && sortTh('date', 'Date')}
               {sortTh('title', 'Title')}
+              {mcols.map(m => (
+                <Fragment key={m.id}>{sortTh('m:' + m.id, m.label)}</Fragment>
+              ))}
               {show('venue') && sortTh('venue', 'Venue')}
               {show('ref') && sortTh('ref', 'DOI / arXiv / ID')}
               {show('tags') && (
@@ -382,6 +387,11 @@ export function ListView({ session, dbId }: { session: DbSession; dbId: string }
             {props.badges}
           </div>
         </td>
+        {mcols.map(m => (
+          <td key={m.id} className={`c-m c-m-${m.id}`}>
+            {m.render(p, { session })}
+          </td>
+        ))}
         {show('venue') && <td className="c-venue">{p.venue || '—'}</td>}
         {show('ref') && (
           <td className="c-ref">

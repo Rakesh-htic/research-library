@@ -5,6 +5,19 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/); ve
 ## [Unreleased]
 Planned ideas live in [docs/TODO.md](docs/TODO.md).
 
+## [1.9.0] - 2026-12-21
+2.0, step 3 of 4: paper marks.
+### Added
+- **Reading status** (To read → Reading → Read → Cited), **★ relevance 1–5** and **flags** (Important, Must cite, Revisit) for every paper. Synced, undoable.
+- In the list: *Status* and *Relevance* columns (click the pill / a star; sortable; hide them in View ▾); flags show under the title.
+- In the Details panel: a Marks section. Keys while it is open: **1–5** stars, **0** clear, **S** next status, **F** first flag.
+- Filter ▾ → *Status*, *Relevance* (★★★★ or more…), *Flags*.
+- Settings → **Marks**: rename, recolour, add or remove status steps and flags per database.
+- Marks travel with their paper: Trash / Restore, export, copy / move, import.
+- Module hooks `listColumns`, `detailsSections`.
+### Fixed
+- *Clear filters* could leave one of several module filters (Recently used, Status, …) switched on.
+
 ## [1.8.0] - 2026-12-21
 2.0, step 2 of 4: the Atelier layout.
 ### Added

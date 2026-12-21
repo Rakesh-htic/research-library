@@ -1,0 +1,23 @@
+/* paper marks */
+.mk-status { appearance: none; -webkit-appearance: none; font: inherit; max-width: 100%; border: var(--border-width) solid transparent; border-radius: var(--radius-pill); padding: 1px var(--space-2); background: none; font-size: var(--text-xs); font-weight: var(--weight-medium); cursor: pointer; white-space: nowrap; line-height: 1.7; }
+.mk-status.mk-empty { background: none; color: var(--fg-subtle); border: var(--border-width) dashed var(--border-strong); font-weight: var(--weight-normal); }
+.mk-stars { display: inline-flex; gap: 1px; white-space: nowrap; }
+.mk-stars button { border: 0; background: none; padding: 0 1px; cursor: pointer; color: var(--border-strong); font-size: 14px; line-height: 1; }
+.mk-stars button.on { color: var(--warning); }
+.mk-stars button:hover:not(:disabled) { transform: scale(1.15); }
+.mk-stars-lg button { font-size: 20px; padding: 0 2px; }
+.mk-flag { border-radius: var(--radius-sm); padding: 0 6px; font-size: var(--text-xs); font-weight: var(--weight-medium); line-height: 1.6; }
+/* empty marks fade in on row hover (like + Tag) */
+.ptable tbody tr:not(:hover):not(:focus-within) .mk-status.mk-empty, .ptable tbody tr:not(:hover):not(:focus-within) .mk-stars.mk-empty { opacity: 0; }
+.mk-grid { display: grid; grid-template-columns: 84px 1fr; gap: var(--space-3) var(--space-3); align-items: center; }
+.mk-lab { font-size: var(--text-sm); color: var(--fg-muted); }
+.mk-steps, .mk-flags { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.mk-steps button, .mk-flags button { border: var(--border-width) solid var(--border); background: var(--surface); color: var(--fg-muted); border-radius: var(--radius-md); padding: 2px var(--space-2); font-size: var(--text-sm); cursor: pointer; }
+.mk-steps button:hover:not(:disabled), .mk-flags button:hover:not(:disabled) { border-color: var(--border-strong); color: var(--fg); }
+.mk-steps button[aria-checked='true'], .mk-flags button[aria-pressed='true'] { font-weight: var(--weight-medium); }
+.mk-flags button:not([aria-pressed='true']) { border-style: dashed; }
+.mk-keys { margin: 0; font-size: var(--text-xs); color: var(--fg-muted); }
+.mk-cfg { display: grid; gap: var(--space-2); margin-bottom: var(--space-4); }
+.mk-cfg-row { display: flex; gap: var(--space-2); align-items: center; }
+.mk-cfg-row .input { max-width: 220px; min-height: 30px; }
+.mk-cfg-row .swatch { width: 18px; height: 18px; }

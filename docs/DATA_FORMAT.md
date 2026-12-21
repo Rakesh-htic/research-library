@@ -57,6 +57,7 @@ Document id = paper id (`pid`) unless stated otherwise. Ids are kept from the de
 | `autotagdefs/{idx}` | `{name}`: labels for `papers.autoTags` |
 | `imported/history` | `{sources:[{app, importedAt, events:[…]}]}`: read-only log brought in by an import |
 | `conflicts/{id}` | `{col, docId, path[], local, remote, t}`: a text field changed on two devices; local kept, remote saved here for review |
+| `marks/{pid}` | paper marks: `{status?: stepId, stars?: 1..5, flags?: flagId[]}`. Steps and flags per database in `settings/db.marks = {statuses: [{id,name,color}], flags: [...]}` (defaults: To read · Reading · Read · Cited; Important · Must cite · Revisit). Travels with its paper (Trash, export, copy / move, merge). |
 | `stickies/{id}` | floating sticky note: `{text (Markdown + LaTeX), color 0–7, order, x, y, w, h (px, window), min (minimised), updated}` |
 | `settings/db` | per-database settings: `{rowsPerPage, pdfPattern, colWidths?: {key: px}, hiddenCols?: string[], views?: {id, name, q, f}[]}` (views = saved views: search text + list filters) (column keys: `date`, `title`, `venue`, `ref`, `tags`, `c:<colId>`, `notes`; more keys added by later phases) |
 

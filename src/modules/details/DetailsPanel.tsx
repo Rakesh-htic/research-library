@@ -1,6 +1,6 @@
 // Paper Details (right of the list, Atelier): everything about one paper without a pop-up.
 // Title click opens it; ↑ ↓ move to the previous / next paper in the list; Esc or ✕ closes it.
-import { useEffect } from 'react';
+import { Fragment, useEffect } from 'react';
 import type { DbSession } from '../../core/sync';
 import { noteText, paperLink, paperRef, toPaper } from '../../core/model';
 import { currentDbId, pdfHref, plainClick } from '../../router';
@@ -20,6 +20,7 @@ import { useLookup } from '../add_paper/AddPaperPanel';
 import { useRecent } from '../recent/recent';
 import { ago } from '../../ui/ui';
 import { useDetails } from './store';
+import { moduleDetailsSections } from '../registry';
 import './details.css';
 
 const fmt = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
@@ -105,6 +106,10 @@ export function DetailsPanel({ session, pid }: { session: DbSession; pid: string
           <Ico icon={PenLine} /> Notes
         </Button>
       </div>
+
+      {moduleDetailsSections().map(sec => (
+        <Fragment key={sec.id}>{sec.render({ session, pid })}</Fragment>
+      ))}
 
       <section className="details-sec">
         <h3>Tags</h3>

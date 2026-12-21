@@ -7,13 +7,14 @@ import { setHiddenOps } from '../columns/ops';
 import { BUILTIN_COLS, hiddenCols, savedWidths, setHiddenColOps } from './colWidths';
 import { dbSettings, setSettingOps } from './ops';
 import { useStatsBar } from '../../views/sidebar';
+import { moduleListColumns } from '../registry';
 
 export function ViewPanel({ session }: { session: DbSession }) {
   const c = session.engine.collections;
   const ro = session.engine.readOnly;
   const hid = hiddenCols(c);
   const mine = colDefs(c);
-  const nHidden = BUILTIN_COLS.filter(b => hid.has(b.key)).length + mine.filter(d => d.hidden).length;
+  const nHidden = [...BUILTIN_COLS.map(b => b.key), ...moduleListColumns().map(m => 'm:' + m.id)].filter(k => hid.has(k)).length + mine.filter(d => d.hidden).length;
   const stats = useStatsBar();
   const apply = (ops: Parameters<typeof session.engine.apply>[0], label: string) => ops.length && session.engine.apply(ops, { label });
   return (
@@ -30,7 +31,7 @@ export function ViewPanel({ session }: { session: DbSession }) {
         <label className="viewp-row muted">
           <input type="checkbox" checked disabled /> Title (always)
         </label>
-        {BUILTIN_COLS.map(b => (
+        {[...BUILTIN_COLS, ...moduleListColumns().map(m => ({ key: 'm:' + m.id, label: m.label }))].map(b => (
           <label key={b.key} className="viewp-row">
             <input type="checkbox" checked={!hid.has(b.key)} disabled={ro} onChange={e => apply(setHiddenColOps(session.engine.collections, b.key, !e.target.checked), `${e.target.checked ? 'Show' : 'Hide'} ${b.label}`)} /> {b.label}
           </label>

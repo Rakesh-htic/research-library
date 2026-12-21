@@ -65,9 +65,19 @@ export function filterPapers(idx: Indexed[], c: Collections, view: 'list' | 'out
   });
 }
 
-export function sortPapers(list: Indexed[], c: Collections, s: Sort): Indexed[] {
+export function sortPapers(list: Indexed[], c: Collections, s: Sort, extra: Record<string, (p: Paper, c: Collections) => number | string> = {}): Indexed[] {
   const d = s.dir;
   const arr = list.slice();
+  // module columns (key m:<id>): their own sort value; empty last
+  const ext = extra[s.key];
+  if (ext) {
+    const v = new Map(arr.map(i => [i.p.id, ext(i.p, c)]));
+    return arr.sort((a, b) => {
+      const x = v.get(a.p.id)!;
+      const y = v.get(b.p.id)!;
+      return x < y ? -d : x > y ? d : 0;
+    });
+  }
   if (s.key.startsWith('c:')) {
     const def = colDefs(c).find(x => x.id === s.key.slice(2));
     if (def) {
