@@ -85,6 +85,7 @@ A module exports one `ModuleDef` (`src/modules/types.ts`) and is listed in `src/
 | `settingsSections` | Settings view | `{id, order, component}` |
 | `toolbarButtons` | top bar | `{id, order, render(ctx)}` |
 | `listButtons` | row above the paper table (View ▾, Tags ▾, Columns ▾, Copy / Move to…) | `{id, order, render({session, dbId, selected, clearSelection})}` |
+| `pages` | a full-window page at `#/db/<id>/<page>/<arg>` that replaces the shell (the PDF reader) | `{id, title?({session, arg}), component({session, dbId, arg})}` |
 | `listPanels` | top of the list page (sticky notes) | `{id, order, render({session, dbId})}` |
 | `onOpen` | once per opened session, not read-only (list: Not required → tag; history: trash auto-clear after 30 days) | `(session) => void` |
 | `rowBadges` | title cell of each row | `{id, render(paper, ctx)}` |
@@ -122,3 +123,8 @@ Writes: modules build ops (e.g. `modules/list/ops.ts`) and call `session.engine.
 
 ## Sign-in renewal
 A Google token lasts 1 hour. `GoogleAuth.refresh()` renews only right after a click / key press (transient user activation): the Google window flashes once and the action goes on. Background sync never opens it: it pauses (*Sync paused · Resume*).
+
+## Addresses and clicks
+- `#/db/<id>/<view>` · `#/db/<id>/pdf/<paperId>` (reader, full window) · `#/db/<id>/paper/<paperId>` (list + editor). Back closes the reader / paper.
+- Links are real `<a href>`: a plain click is handled in the app (`plainClick`), Ctrl / Cmd / Shift / middle-click are left to the browser (new tab / window).
+- Tabs of the same browser tell each other after a save (`BroadcastChannel('rl-sync')`), and pull at once.

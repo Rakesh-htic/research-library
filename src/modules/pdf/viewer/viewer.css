@@ -18,7 +18,11 @@
 .hl-rect { position: absolute; mix-blend-mode: multiply; opacity: 0.55; pointer-events: auto; cursor: pointer; border-radius: 2px; }
 .hl-rect.flash { outline: 2px solid var(--accent); animation: pulse 0.6s 3 alternate; }
 .pdfpage .textLayer { z-index: 2; }
-.pdfpage .textLayer span.hit { background: var(--h-orange); opacity: 0.6; color: transparent; border-radius: 2px; }
+.pdfpage .textLayer mark.hit { background: var(--pdf-h-yellow); color: transparent; padding: 0; border-radius: 2px; opacity: 0.7; }
+.pdfpage .textLayer mark.hit.cur { background: var(--pdf-h-orange); opacity: 0.95; box-shadow: 0 0 0 2px var(--accent); }
+.pdfv-pages:focus { outline: none; }
+.pdfv-count { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pdfv-title { font-weight: var(--weight-medium); max-width: 32vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pdfpage .textLayer ::selection { background: var(--accent); }
 .hl-pop { position: absolute; z-index: 5; display: flex; gap: var(--space-1); padding: var(--space-1) var(--space-2); background: var(--surface); border: var(--border-width) solid var(--border); border-radius: var(--radius-pill); box-shadow: var(--shadow-md); }
 .pdfv-side { width: 300px; flex: none; overflow: auto; background: var(--surface); border-left: var(--border-width) solid var(--border); padding: var(--space-2) var(--space-3); }

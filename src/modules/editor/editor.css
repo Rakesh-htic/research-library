@@ -66,3 +66,4 @@
 .rcell .clamp { max-height: 9em; overflow: hidden; -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); }
 .rcell-empty { color: var(--fg-subtle); font-size: var(--text-xs); border: var(--border-width) dashed transparent; }
 .rcell-empty:hover { border-color: var(--border-strong); }
+.ed-info { font-size: var(--text-xs); color: var(--fg-subtle); margin-top: 2px; }

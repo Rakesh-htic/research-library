@@ -82,7 +82,10 @@ test('duplicates are flagged and unticked; added pill shows', async ({ page }) =
   await expect(card).toContainText('Already in your list');
   await expect(card.getByRole('checkbox')).not.toBeChecked();
   await page.keyboard.press('Escape');
-  await expect(page.locator('tbody tr .pill-added')).toHaveText('added');
+  // "added" lives in the paper's details now, not as a pill in the list
+  await expect(page.locator('tbody tr .pill-added')).toHaveCount(0);
+  await page.locator('tbody tr').first().locator('.c-title a').click();
+  await expect(page.getByTestId('paper-info')).toContainText(/Added .* from /);
 });
 
 test('not found → fill it in yourself; offline message', async ({ page }) => {

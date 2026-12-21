@@ -1,12 +1,13 @@
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { DbSession } from '../../core/sync';
 import type { Collections } from '../../core/schemas';
-import { colDefs, colVal, isAdded, noteText, paperLink, paperRef, tagDefs, type ColDef, type Paper } from '../../core/model';
+import { colDefs, colVal, noteText, paperLink, paperRef, tagDefs, type ColDef, type Paper } from '../../core/model';
 import { buildIndex } from './searchIndex';
 import { filterPapers, sortPapers } from './filters';
 import { FilterBar, filterGroups } from './FilterBar';
 import { addTagOps, dbSettings, deletePapersOps } from './ops';
 import { buildTsv } from './tsv';
+import { paperHref, plainClick } from '../../router';
 import { MIN_W, hiddenCols, setWidthOps, widthsOf } from './colWidths';
 import { useList } from './store';
 import { TagCell } from './TagCell';
@@ -325,7 +326,6 @@ export function ListView({ session, dbId }: { session: DbSession; dbId: string }
     const { p } = props;
     const link = paperLink(p);
     const note = noteText(c, p.id);
-    const added = isAdded(p);
     return (
       <tr key={p.id} className={props.selected ? 'is-sel' : ''}>
         <td className="c-tick">
@@ -339,25 +339,36 @@ export function ListView({ session, dbId }: { session: DbSession; dbId: string }
         {show('n') && <td className="c-n">{props.n}</td>}
         {show('date') && <td className="c-date">{p.date}</td>}
         <td className="c-title">
-          {link ? (
-            <a href={link} target="_blank" rel="noopener noreferrer">
-              {p.title}
-            </a>
-          ) : (
-            p.title
-          )}
+          {/* click: open the paper here · Ctrl / middle-click: the paper in a new tab · ↗ in the ID column: online */}
+          <a
+            href={paperHref(dbId, p.id)}
+            title="Open (Ctrl+click: new tab)"
+            onClick={e => {
+              if (!plainClick(e)) return;
+              e.preventDefault();
+              useEditor.getState().open(p.id, 'n');
+            }}
+          >
+            {p.title}
+          </a>
           <div className="meta">
             <span>{p.kind}</span>
-            {added && (
-              <span className="pill-added" title={['Added by you' + (p.addedAt ? ' on ' + p.addedAt.slice(0, 10) : ''), p.source && 'from ' + p.source, p.authors.slice(0, 6).join(', ') + (p.authors.length > 6 ? ' …' : '')].filter(Boolean).join(' · ')}>
-                added
-              </span>
-            )}
             {props.badges}
           </div>
         </td>
         {show('venue') && <td className="c-venue">{p.venue || '—'}</td>}
-        {show('ref') && <td className="c-ref">{paperRef(p)}</td>}
+        {show('ref') && (
+          <td className="c-ref">
+            {paperRef(p)}
+            {link && (
+              <a className="ext" href={link} target="_blank" rel="noopener noreferrer" aria-label={`Open online: ${p.title}`} title="Open online (publisher / arXiv)">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
+                  <path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
+                </svg>
+              </a>
+            )}
+          </td>
+        )}
         {show('tags') && (
           <td className="c-tags">
             <TagCell p={p} session={props.session} readOnly={props.readOnly} />

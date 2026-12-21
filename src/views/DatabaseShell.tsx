@@ -7,7 +7,7 @@ import { Button, Menu, Popover, Tip } from '../ui/ui';
 import { SyncChip } from './SyncChip';
 import { DbSettings } from './DbSettings';
 import { useSidebar, useStatsBar, VIEW_ICONS } from './sidebar';
-import { moduleOnOpen, moduleSettings, moduleToolbar, moduleViews } from '../modules/registry';
+import { moduleOnOpen, modulePages, moduleSettings, moduleToolbar, moduleViews } from '../modules/registry';
 import { SearchBox } from '../modules/list/SearchBox';
 import { useList } from '../modules/list/store';
 import { useEditor } from '../modules/editor/store';
@@ -77,7 +77,9 @@ function useSession(id: string): { session: DbSession | null; error: string } {
 
 const RETIRED = ['out', 'tags', 'columns'];
 
-export function DatabaseShell({ id, view }: { id: string; view: string }) {
+export function DatabaseShell({ id, view: rawView, arg }: { id: string; view: string; arg?: string }) {
+  // #/db/<id>/paper/<pid> = the list with that paper open in the editor
+  const view = rawView === 'paper' ? 'list' : rawView;
   const registry = useApp(s => s.registry);
   const entry = registry?.databases.find(d => d.id === id);
   const { session, error } = useSession(id);
@@ -131,11 +133,37 @@ export function DatabaseShell({ id, view }: { id: string; view: string }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [session]);
 
+  // paper address → open it in the editor once the session is there
+  useEffect(() => {
+    if (session && rawView === 'paper' && arg && session.engine.collections.papers?.[arg]) useEditor.getState().open(arg, 'n');
+  }, [session, rawView, arg]);
+  // closing the editor on a paper address goes back to the plain list address
+  useEffect(() => {
+    if (!editorOpen && rawView === 'paper' && session) location.replace(dbHref(id, 'list'));
+  }, [editorOpen, rawView, session, id]);
+  const page = arg ? modulePages().find(p => p.id === rawView) : undefined;
+  useEffect(() => {
+    if (!page || !session || !arg) return;
+    const prev = document.title;
+    document.title = (page.title?.({ session, arg }) ?? page.id) + ' · Research Library';
+    return () => {
+      document.title = prev;
+    };
+  }, [page, session, arg]);
+
   if (registry && !entry)
     return (
       <div className="shell-missing">
         <p>This database is not in your library.</p>
         <Button onClick={() => navigate('#/')}>Back to databases</Button>
+      </div>
+    );
+
+  // a module's full-window page (PDF reader): no sidebar or top bar, nothing hidden behind it
+  if (page && arg)
+    return (
+      <div className="fullpage">
+        {session ? <page.component session={session} dbId={id} arg={arg} /> : <p className="muted fullpage-msg">{error || 'Opening…'}</p>}
       </div>
     );
 

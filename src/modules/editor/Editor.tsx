@@ -124,6 +124,12 @@ export function Editor({ session }: { session: DbSession }) {
                   </>
                 )}
               </div>
+              {(p.addedAt || p.source) && (
+                <div className="ed-info" data-testid="paper-info">
+                  {[p.addedAt && `Added ${new Date(p.addedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}`, p.source && `from ${p.source}`].filter(Boolean).join(' · ')}
+                  {p.authors.length > 0 && ` · ${p.authors.slice(0, 4).join(', ')}${p.authors.length > 4 ? ' …' : ''}`}
+                </div>
+              )}
             </div>
             <div className="ed-nav">
               <Button size="sm" variant="ghost" disabled={pos <= 0} onClick={() => go(-1)} aria-label="Previous paper">

@@ -46,7 +46,7 @@ test('attach by DOI match; "Already exists" for the same file and for a paper th
   await addFiles(page, [file('download (3).pdf', paperPdf({ title: 'Some other words', doi, extraPages: 2 }))]);
   await expect(log(page)).toContainText(`Attached to “${title.slice(0, 20)}`);
   await expect(log(page)).toContainText('pdfs/');
-  await expect(row.getByRole('button', { name: '📄 PDF' })).toBeVisible();
+  await expect(row.getByRole('link', { name: '📄 PDF' })).toBeVisible();
   // same file again
   await addFiles(page, [file('copy.pdf', paperPdf({ title: 'Some other words', doi, extraPages: 2 }))]);
   await expect(log(page)).toContainText('Already exists: this file is in your database');
@@ -105,23 +105,23 @@ test('row + PDF attaches to that paper (warns when it looks like another paper);
     window.dispatchEvent(new DragEvent('dragenter', { dataTransfer: dt, bubbles: true }));
     window.dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true }));
   }, bytes);
-  await expect(row2.getByRole('button', { name: '📄 PDF' })).toBeVisible();
+  await expect(row2.getByRole('link', { name: '📄 PDF' })).toBeVisible();
 });
 
 test('viewer: pages render, search, highlight a selection, comment, side panel; split view in the editor', async ({ page }) => {
   await openSample(page);
   const { row, doi } = await firstPaper(page);
   await addFiles(page, [file('v.pdf', paperPdf({ title: 'Viewer test paper title', doi, body: 'The energy tank keeps the admittance controller passive at all times.', extraPages: 2 }))]);
-  await expect(row.getByRole('button', { name: '📄 PDF' })).toBeVisible();
-  await row.getByRole('button', { name: '📄 PDF' }).click();
+  await expect(row.getByRole('link', { name: '📄 PDF' })).toBeVisible();
+  await row.getByRole('link', { name: '📄 PDF' }).click();
   const v = page.getByTestId('pdf-viewer');
   await expect(v.locator('.pdfpage')).toHaveCount(3);
   await expect(v.locator('.pdfv-page')).toHaveText('1 / 3');
   await expect(v.locator('.pdfpage').first().locator('.textLayer span').first()).toBeVisible();
   // search
   await v.getByLabel('Search in PDF').fill('passivity');
-  await v.getByLabel('Search in PDF').press('Enter');
-  await expect(v.getByText('1 / 2 pages')).toBeVisible();
+  await expect(v.getByTestId('search-count')).toHaveText(/^1 of \d+$/);
+  await expect(v.locator('mark.hit.cur')).toHaveCount(1);
   // select text and highlight
   const span = v.locator('.pdfpage').first().locator('.textLayer span', { hasText: 'energy tank' });
   await span.selectText();
@@ -164,7 +164,7 @@ test('PDF ▾ menu: replace (matching file → no question; wrong file → Cance
   await openSample(page);
   const { row, title, doi } = await firstPaper(page);
   await addFiles(page, [file('first.pdf', paperPdf({ title, doi }))]);
-  await expect(row.getByRole('button', { name: '📄 PDF' })).toBeVisible();
+  await expect(row.getByRole('link', { name: '📄 PDF' })).toBeVisible();
   // wrong file → warning → Cancel: nothing changes
   let chooser = page.waitForEvent('filechooser');
   await row.getByRole('button', { name: `PDF options: ${title}` }).click();
@@ -187,5 +187,47 @@ test('PDF ▾ menu: replace (matching file → no question; wrong file → Cance
   await expect(row.getByRole('button', { name: /Attach a PDF/ })).toBeVisible();
   await page.locator('body').click({ position: { x: 5, y: 5 } });
   await page.keyboard.press('Control+z');
-  await expect(row.getByRole('button', { name: '📄 PDF' })).toBeVisible();
+  await expect(row.getByRole('link', { name: '📄 PDF' })).toBeVisible();
+});
+
+test('PDF reader has its own address: Back closes it, Ctrl+F searches only the PDF, middle-click opens a new tab', async ({ page, context }) => {
+  await openSample(page);
+  const { row, title, doi } = await firstPaper(page);
+  await addFiles(page, [file('r.pdf', paperPdf({ title, doi, body: 'Damping is adapted online. The damping law keeps it passive.', extraPages: 2 }))]);
+  await expect(row.getByRole('link', { name: '📄 PDF' })).toBeVisible();
+  await page.getByRole('button', { name: 'Close PDF log' }).click();
+  await row.getByRole('link', { name: '📄 PDF' }).click();
+  await expect(page).toHaveURL(/\/pdf\//);
+  const v = page.getByTestId('pdf-viewer');
+  await expect(v.locator('.pdfpage')).toHaveCount(3);
+  await expect(page.locator('tbody tr')).toHaveCount(0); // nothing hidden behind the reader
+  // Ctrl+F → the reader's own search; a word that is not in the PDF finds nothing
+  await page.keyboard.press('Control+f');
+  await expect(v.getByLabel('Search in PDF')).toBeFocused();
+  await page.keyboard.type('Sample Transactions');
+  await expect(v.getByTestId('search-count')).toHaveText('No matches');
+  await v.getByLabel('Search in PDF').fill('damping');
+  await expect(v.getByTestId('search-count')).toHaveText(/^1 of [2-9]/);
+  await v.getByRole('button', { name: /Next match/ }).click();
+  await expect(v.getByTestId('search-count')).toHaveText(/^2 of /);
+  // Back closes the reader and the list is there again
+  await page.goBack();
+  await expect(page.getByTestId('pdf-viewer')).toHaveCount(0);
+  await expect(page.getByTestId('shown-count')).toHaveText('50 shown');
+  // middle-click → a new tab with only the reader
+  const [tab] = await Promise.all([context.waitForEvent('page'), row.getByRole('link', { name: '📄 PDF' }).click({ button: 'middle' })]);
+  await tab.waitForLoadState();
+  await expect(tab.getByTestId('pdf-viewer').locator('.pdfpage')).toHaveCount(3, { timeout: 15_000 });
+  await expect(tab).toHaveTitle(new RegExp(title.slice(0, 20)));
+});
+
+test('clicking a title opens the paper in the app; Ctrl+click opens it in a new tab', async ({ page, context }) => {
+  await openSample(page);
+  const { row, title } = await firstPaper(page);
+  await row.locator('.c-title a').click();
+  await expect(page.locator('.ed-title h2')).toHaveText(title);
+  await page.getByRole('button', { name: 'Done' }).click();
+  const [tab] = await Promise.all([context.waitForEvent('page'), row.locator('.c-title a').click({ modifiers: ['Control'] })]);
+  await tab.waitForLoadState();
+  await expect(tab.locator('.ed-title h2')).toHaveText(title, { timeout: 15_000 });
 });

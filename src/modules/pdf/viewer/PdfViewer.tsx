@@ -1,5 +1,5 @@
 // In-app PDF viewer (pdf.js): lazy pages with a text layer (select text), thumbnails, zoom / fit width,
-// search, highlights in 5 colours with comments, a highlights panel (click to jump), Markdown export, download.
+// search (every occurrence marked, prev / next, Ctrl+F), highlights in 5 colours with comments, a highlights panel (click to jump), Markdown export, download.
 import 'pdfjs-dist/web/pdf_viewer.css';
 import { activity } from '../../../core/activity';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -35,13 +35,15 @@ export function PdfViewer({ session, pid, embedded = false, onClose }: { session
   const [side, setSide] = useState(true);
   const [page, setPage] = useState(1);
   const [q, setQ] = useState('');
-  const [hits, setHits] = useState<number[]>([]);
+  const [found, setFound] = useState<{ q: string; hits: Hit[] } | null>(null);
   const [hit, setHit] = useState(0);
+  const searchBox = useRef<HTMLInputElement>(null);
+  const root = useRef<HTMLDivElement>(null);
   const [pending, setPending] = useState<Pending>(null);
   const [flash, setFlash] = useState<string | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const pageEls = useRef<(HTMLDivElement | null)[]>([]);
-  const texts = useRef<string[]>([]);
+  const texts = useRef<string[][]>([]);
   const jump = usePdfViewer(s => s.jump);
   const anns = annotationsOf(c, pid);
 
@@ -102,22 +104,50 @@ export function PdfViewer({ session, pid, embedded = false, onClose }: { session
     setPage(p);
   };
 
-  // search
-  const runSearch = async (query: string) => {
-    if (!doc || !query.trim()) return setHits([]);
-    const needle = query.toLowerCase();
-    const found: number[] = [];
-    for (let i = 1; i <= doc.numPages; i++) {
-      if (texts.current[i - 1] === undefined) {
-        const tc = await (await doc.getPage(i)).getTextContent();
-        texts.current[i - 1] = (tc.items as { str?: string }[]).map(x => x.str ?? '').join(' ').toLowerCase();
+  // search: every occurrence in the PDF's own text (per text piece, in reading order), never the page around it
+  const runSearch = useCallback(
+    async (query: string) => {
+      const needle = query.trim().toLowerCase();
+      if (!doc || !needle) return setFound(null);
+      const hits: Hit[] = [];
+      for (let i = 1; i <= doc.numPages; i++) {
+        if (texts.current[i - 1] === undefined) {
+          const tc = await (await doc.getPage(i)).getTextContent();
+          texts.current[i - 1] = (tc.items as { str?: string }[]).map(x => (x.str ?? '').toLowerCase());
+        }
+        let n = 0;
+        for (const str of texts.current[i - 1]!) for (let k = str.indexOf(needle); k >= 0; k = str.indexOf(needle, k + needle.length)) hits.push({ page: i, n: n++ });
       }
-      if (texts.current[i - 1]!.includes(needle)) found.push(i);
-    }
-    setHits(found);
-    setHit(0);
-    if (found[0]) goto(found[0]);
+      setFound({ q: needle, hits });
+      setHit(0);
+      if (hits[0]) goto(hits[0].page, false);
+    },
+    [doc, goto],
+  );
+  // search as you type (short pause)
+  useEffect(() => {
+    const t = window.setTimeout(() => void runSearch(q), 250);
+    return () => window.clearTimeout(t);
+  }, [q, runSearch]);
+  const step = (d: number) => {
+    if (!found?.hits.length) return;
+    const n = (hit + d + found.hits.length) % found.hits.length;
+    setHit(n);
+    goto(found.hits[n]!.page, false);
   };
+  const cur = found?.hits[hit];
+  // Ctrl+F opens the PDF's own search (the full-window reader: always; inside the editor: when the reader has focus)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'f') return;
+      if (embedded && !root.current?.contains(document.activeElement)) return;
+      e.preventDefault();
+      searchBox.current?.focus();
+      searchBox.current?.select();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [embedded]);
 
   // text selection → highlight toolbar
   const onMouseUp = () => {
@@ -163,11 +193,16 @@ export function PdfViewer({ session, pid, embedded = false, onClose }: { session
   };
 
   return (
-    <div className={`pdfv${embedded ? ' embedded' : ''}`} data-testid="pdf-viewer">
+    <div className={`pdfv${embedded ? ' embedded' : ''}`} data-testid="pdf-viewer" ref={root}>
       <div className="pdfv-bar" role="toolbar" aria-label="PDF">
         <button type="button" className="tool" aria-pressed={thumbs} aria-label="Thumbnails" title="Thumbnails" onClick={() => setThumbs(!thumbs)}>
           ▤
         </button>
+        {!embedded && (
+          <span className="pdfv-title" title={String(c.papers?.[pid]?.title ?? '')}>
+            {String(c.papers?.[pid]?.title ?? '')}
+          </span>
+        )}
         <span className="pdfv-page" aria-live="polite">
           {page} / {sizes.length || '…'}
         </span>
@@ -185,17 +220,43 @@ export function PdfViewer({ session, pid, embedded = false, onClose }: { session
         <span className="tool-sep" />
         <form
           className="pdfv-search"
+          role="search"
           onSubmit={e => {
             e.preventDefault();
-            if (hits.length && q) {
-              const n = (hit + 1) % hits.length;
-              setHit(n);
-              goto(hits[n]!);
-            } else void runSearch(q);
+            step(1);
           }}
         >
-          <input className="input" type="search" placeholder="Search in PDF" aria-label="Search in PDF" value={q} onChange={e => (setQ(e.target.value), setHits([]))} />
-          {q && <span className="muted small">{hits.length ? `${hit + 1} / ${hits.length} pages` : ''}</span>}
+          <input
+            ref={searchBox}
+            className="input"
+            type="search"
+            placeholder="Search in PDF (Ctrl+F)"
+            aria-label="Search in PDF"
+            value={q}
+            onChange={e => setQ(e.target.value)}
+            onKeyDown={e => {
+              if (e.key === 'Enter' && e.shiftKey) {
+                e.preventDefault();
+                step(-1);
+              }
+              if (e.key === 'Escape') setQ('');
+            }}
+          />
+          {q.trim() && (
+            <span className="muted small pdfv-count" data-testid="search-count" aria-live="polite">
+              {found && found.q === q.trim().toLowerCase() ? (found.hits.length ? `${hit + 1} of ${found.hits.length}` : 'No matches') : '…'}
+            </span>
+          )}
+          {!!found?.hits.length && (
+            <>
+              <button type="button" className="tool" aria-label="Previous match (Shift+Enter)" onClick={() => step(-1)}>
+                ↑
+              </button>
+              <button type="button" className="tool" aria-label="Next match (Enter)" onClick={() => step(1)}>
+                ↓
+              </button>
+            </>
+          )}
         </form>
         <span className="pdfv-right">
           <button type="button" className="tool" aria-pressed={side} aria-label="Highlights panel" onClick={() => setSide(!side)}>
@@ -219,7 +280,8 @@ export function PdfViewer({ session, pid, embedded = false, onClose }: { session
             ))}
           </nav>
         )}
-        <div className="pdfv-pages" ref={scroller} onScroll={onScroll} onMouseUp={onMouseUp}>
+        {/* tabIndex: clicking the scrollbar keeps focus here, so the page never jumps back to a focused element */}
+        <div className="pdfv-pages" ref={scroller} tabIndex={-1} onScroll={onScroll} onMouseUp={onMouseUp}>
           {err ? (
             <p className="form-error pdfv-msg">{err}</p>
           ) : !doc || !lib ? (
@@ -233,7 +295,8 @@ export function PdfViewer({ session, pid, embedded = false, onClose }: { session
                 n={i + 1}
                 size={sz}
                 scale={s}
-                query={q && hits.includes(i + 1) ? q : ''}
+                query={found?.q ?? ''}
+                current={cur && cur.page === i + 1 ? cur.n : -1}
                 anns={anns.filter(a => a.page === i + 1)}
                 flash={flash}
                 onAnn={id => (setFlash(id), setSide(true))}
@@ -255,7 +318,7 @@ export function PdfViewer({ session, pid, embedded = false, onClose }: { session
   );
 }
 
-function PageView(props: { lib: PdfjsLib; doc: PDFDocumentProxy; n: number; size: Size; scale: number; query: string; anns: Ann[]; flash: string | null; onAnn: (id: string) => void; refEl: (el: HTMLDivElement | null) => void }) {
+function PageView(props: { lib: PdfjsLib; doc: PDFDocumentProxy; n: number; size: Size; scale: number; query: string; current: number; anns: Ann[]; flash: string | null; onAnn: (id: string) => void; refEl: (el: HTMLDivElement | null) => void }) {
   const { lib, doc, n, size, scale, query } = props;
   const el = useRef<HTMLDivElement | null>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -293,13 +356,18 @@ function PageView(props: { lib: PdfjsLib; doc: PDFDocumentProxy; n: number; size
       task?.cancel();
     };
   }, [visible, scale, doc, n, lib]);
-  // mark search hits in the text layer
+  // mark every occurrence in the text layer; the current one is scrolled to the middle
+  const { current } = props;
   useEffect(() => {
     const tl = textEl.current;
     if (!tl) return;
-    const needle = query.toLowerCase();
-    tl.querySelectorAll('span').forEach(sp => sp.classList.toggle('hit', !!needle && (sp.textContent ?? '').toLowerCase().includes(needle)));
-  }, [query, done]);
+    markHits(tl, query);
+    if (current >= 0) {
+      const m = tl.querySelectorAll('mark.hit')[current];
+      m?.classList.add('cur');
+      m?.scrollIntoView({ block: 'center' });
+    }
+  }, [query, current, done]);
   return (
     <div
       className="pdfpage"
@@ -418,4 +486,34 @@ function AnnPanel({ session, pid, anns, flash, onJump, onExport, ro }: { session
       </ul>
     </aside>
   );
+}
+
+type Hit = { page: number; n: number };
+
+/** Wrap each occurrence of `needle` in the text layer's spans in <mark class="hit">; undo the previous marks first. */
+export function markHits(layer: HTMLElement, needle: string) {
+  layer.querySelectorAll<HTMLElement>('span[data-orig]').forEach(sp => {
+    sp.textContent = sp.dataset.orig ?? '';
+    delete sp.dataset.orig;
+  });
+  if (!needle) return;
+  layer.querySelectorAll<HTMLElement>('span').forEach(sp => {
+    if (sp.children.length) return;
+    const text = sp.textContent ?? '';
+    const low = text.toLowerCase();
+    if (!low.includes(needle)) return;
+    sp.dataset.orig = text;
+    const frag = document.createDocumentFragment();
+    let at = 0;
+    for (let k = low.indexOf(needle); k >= 0; k = low.indexOf(needle, k + needle.length)) {
+      frag.append(text.slice(at, k));
+      const m = document.createElement('mark');
+      m.className = 'hit';
+      m.textContent = text.slice(k, k + needle.length);
+      frag.append(m);
+      at = k + needle.length;
+    }
+    frag.append(text.slice(at));
+    sp.replaceChildren(frag);
+  });
 }

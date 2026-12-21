@@ -124,5 +124,5 @@ test('dropped PDF of a related paper is NOT matched to the paper whose title wor
   const words = title.split(/\s+/).reverse().join(' and also ');
   await page.setInputFiles('#rl-pdf-input', [{ name: 'other.pdf', mimeType: 'application/pdf', buffer: Buffer.from(paperPdf({ title: 'A different study of sensorless interaction', body: words })) }]);
   await expect(page.getByTestId('pdf-log')).toContainText(/Not sure which paper|Check the card/);
-  await expect(row.getByRole('button', { name: '📄 PDF' })).toHaveCount(0);
+  await expect(row.getByRole('link', { name: '📄 PDF' })).toHaveCount(0);
 });

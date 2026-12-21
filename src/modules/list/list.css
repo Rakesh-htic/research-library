@@ -105,3 +105,5 @@
 .tg-order { white-space: nowrap; width: 1%; }
 .tg-grip { cursor: grab; color: var(--fg-subtle); margin-right: var(--space-1); }
 .ttable tr.dragging { opacity: 0.4; }
+.c-ref .ext { display: inline-flex; margin-left: var(--space-1); color: var(--fg-subtle); vertical-align: -1px; }
+.c-ref .ext:hover { color: var(--accent); }

@@ -189,6 +189,15 @@ export class DbSession {
 
   // ---------- timers ----------
   private started = false;
+  private channel: BroadcastChannel | null = null;
+  /** Tell this browser's other tabs that Drive has new data for this database. */
+  private announce() {
+    try {
+      this.channel?.postMessage({ db: this.info.dbId });
+    } catch {
+      /* channel closed */
+    }
+  }
   start() {
     if (typeof window === 'undefined' || this.started) return;
     this.started = true;
@@ -202,6 +211,17 @@ export class DbSession {
     window.addEventListener('offline', onOffline);
     this.detach.push(() => window.removeEventListener('offline', onOffline));
     window.addEventListener('focus', onFocus);
+    // other tabs of this browser (e.g. the PDF reader in its own tab): pull as soon as one of them saved
+    if (typeof BroadcastChannel !== 'undefined') {
+      this.channel = new BroadcastChannel('rl-sync');
+      this.channel.onmessage = ev => {
+        if ((ev.data as { db?: string } | null)?.db === this.info.dbId) void this.pull();
+      };
+      this.detach.push(() => {
+        this.channel?.close();
+        this.channel = null;
+      });
+    }
     document.addEventListener('visibilitychange', onHide);
     window.addEventListener('pagehide', onHide);
     window.addEventListener('online', onOnline);
@@ -418,6 +438,7 @@ export class DbSession {
         }
         await this.pushInner();
         this.retries = 0;
+        this.announce();
         this.setState(this.outbox.length ? { kind: 'saving', pending: this.outbox.length } : { kind: 'saved' });
         if (this.outbox.length) this.schedulePush();
       } catch (e) {

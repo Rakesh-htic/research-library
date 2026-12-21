@@ -1,5 +1,5 @@
 // The list of modules. Add a module = add one import + one entry here.
-import type { ListButtonDef, ListPanelDef, ModuleDef, SettingsSectionDef, ToolbarButtonDef, ViewDef } from './types';
+import type { ListButtonDef, ListPanelDef, ModuleDef, PageDef, SettingsSectionDef, ToolbarButtonDef, ViewDef } from './types';
 import { listModule } from './list/module';
 import { tagsModule } from './tags/module';
 import { aiModule } from './ai/module';
@@ -20,5 +20,6 @@ export const moduleViews = (): ViewDef[] => MODULES.flatMap(m => m.views ?? []).
 export const moduleSettings = (): SettingsSectionDef[] => MODULES.flatMap(m => m.settingsSections ?? []).sort((a, b) => a.order - b.order);
 export const moduleListButtons = (): ListButtonDef[] => MODULES.flatMap(m => m.listButtons ?? []).sort((a, b) => a.order - b.order);
 export const moduleListPanels = (): ListPanelDef[] => MODULES.flatMap(m => m.listPanels ?? []).sort((a, b) => a.order - b.order);
+export const modulePages = (): PageDef[] => MODULES.flatMap(m => m.pages ?? []);
 export const moduleOnOpen = () => MODULES.flatMap(m => (m.onOpen ? [m.onOpen] : []));
 export const moduleToolbar = (): ToolbarButtonDef[] => MODULES.flatMap(m => m.toolbarButtons ?? []).sort((a, b) => a.order - b.order);

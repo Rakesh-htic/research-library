@@ -1,12 +1,13 @@
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import { useApp } from '../../state/app';
 import { Button, Menu } from '../../ui/ui';
 import type { ModuleDef, ViewProps } from '../types';
 import { setSettingOps } from '../list/ops';
 import { useLookup } from '../add_paper/AddPaperPanel';
-import { PdfTools, pickPdfs } from './PdfTools';
+import { PdfTools, PdfViewer, pickPdfs } from './PdfTools';
 import { ingest } from './ingest';
 import { usePdfViewer } from './viewerStore';
+import { currentDbId, pdfHref, plainClick } from '../../router';
 import { pdfPattern, removePdfOps, renameAllOps } from './files';
 import { pdfCache } from './cache';
 import type { Paper } from '../../core/model';
@@ -18,9 +19,18 @@ function RowPdf({ p, session }: { p: Paper; session: DbSession }) {
   if (f)
     return (
       <span className="pdfb-group">
-        <button type="button" className="pdfb" title={`Open PDF: ${String(f.path)}`} onClick={() => usePdfViewer.getState().open(p.id)}>
+        <a
+          className="pdfb"
+          href={pdfHref(currentDbId(), p.id)}
+          title={`Open PDF: ${String(f.path)} (Ctrl+click or middle-click: new tab)`}
+          onClick={e => {
+            if (!plainClick(e)) return; // the browser opens a new tab / window
+            e.preventDefault();
+            usePdfViewer.getState().open(p.id);
+          }}
+        >
           📄 PDF
-        </button>
+        </a>
         {!session.engine.readOnly && (
           <Menu
             label={`PDF options for ${p.title}`}
@@ -31,6 +41,7 @@ function RowPdf({ p, session }: { p: Paper; session: DbSession }) {
               </button>
             }
             items={[
+              { label: 'Open in new tab', onSelect: () => window.open(pdfHref(currentDbId(), p.id), '_blank', 'noopener') },
               { label: 'Replace PDF…', onSelect: () => pickPdfs(fs => fs[0] && void ingest(session, [fs[0]], lookup.lookup, p.id, true)) },
               { label: 'Remove PDF', danger: true, onSelect: () => session.engine.apply(removePdfOps(session.engine.collections, p.id), { label: 'Remove PDF' }) },
             ]}
@@ -43,6 +54,16 @@ function RowPdf({ p, session }: { p: Paper; session: DbSession }) {
     <button type="button" className="pdfb add" title="Attach a PDF to this paper" aria-label={`Attach a PDF to ${p.title}`} onClick={() => pickPdfs(fs => fs[0] && void ingest(session, [fs[0]], lookup.lookup, p.id))}>
       + PDF
     </button>
+  );
+}
+
+/** #/db/<id>/pdf/<paperId>: the reader, full window (its own tab with Ctrl+click). */
+function PdfPage({ session, arg }: { session: DbSession; dbId: string; arg: string }) {
+  if (!session.engine.collections.papers?.[arg]) return <p className="muted fullpage-msg">This paper is not in the database (deleted?).</p>;
+  return (
+    <Suspense fallback={<p className="muted fullpage-msg">Loading the reader…</p>}>
+      <PdfViewer session={session} pid={arg} onClose={() => usePdfViewer.getState().close()} />
+    </Suspense>
   );
 }
 
@@ -98,6 +119,7 @@ export const pdfModule: ModuleDef = {
   id: 'pdf',
   collections: ['files', 'annotations'],
   toolbarButtons: [{ id: 'pdfs', order: 20, render: ctx => <PdfTools session={ctx.session} /> }],
+  pages: [{ id: 'pdf', title: ({ session, arg }) => String(session.engine.collections.papers?.[arg]?.title ?? 'PDF'), component: PdfPage }],
   rowBadges: [{ id: 'pdf', render: (p, ctx) => <RowPdf p={p} session={ctx.session} /> }],
   settingsSections: [{ id: 'pdfs', order: 30, component: PdfSettings }],
 };

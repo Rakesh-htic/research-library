@@ -13,6 +13,8 @@ export type ViewProps = { session: DbSession; dbId: string };
 export type ViewDef = { id: string; label: string; icon?: string; order: number; component: ComponentType<ViewProps>; count?: (c: Collections) => number; hideWhenEmpty?: boolean };
 export type SearchFieldDef = { id: string; text: (p: Paper, c: Collections) => string };
 export type RowBadgeDef = { id: string; render: (p: Paper, ctx: { session: DbSession; view: string }) => ReactNode };
+/** A full-window page at #/db/<id>/<id>/<arg> (e.g. the PDF reader): replaces the shell. */
+export type PageDef = { id: string; title?: (ctx: { session: DbSession; arg: string }) => string; component: ComponentType<{ session: DbSession; dbId: string; arg: string }> };
 /** A panel at the top of the list page (e.g. sticky notes). */
 export type ListPanelDef = { id: string; order: number; render: (ctx: { session: DbSession; dbId: string }) => ReactNode };
 /** A button above the paper table (e.g. Tags ▾, Columns ▾ panels). */
@@ -61,6 +63,7 @@ export type ModuleDef = {
   toolbarButtons?: ToolbarButtonDef[];
   listButtons?: ListButtonDef[];
   listPanels?: ListPanelDef[];
+  pages?: PageDef[];
   settingsSections?: SettingsSectionDef[];
   commands?: CommandDef[];
   filters?: FilterDef[];

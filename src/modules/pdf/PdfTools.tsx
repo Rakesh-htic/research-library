@@ -1,5 +1,4 @@
-import * as RDialog from '@radix-ui/react-dialog';
-import { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import { lazy, useEffect, useRef, useState } from 'react';
 import type { DbSession } from '../../core/sync';
 import { Button, Dialog, Menu } from '../../ui/ui';
 import { useLookup } from '../add_paper/AddPaperPanel';
@@ -108,7 +107,6 @@ export function PdfTools({ session }: { session: DbSession | null }) {
       <PdfLog />
       <PdfCheck />
       <PdfChoiceDialog />
-      <FullViewer session={session} />
     </>
   );
 }
@@ -148,22 +146,6 @@ function PdfLog() {
   );
 }
 
-function FullViewer({ session }: { session: DbSession }) {
-  const { pid, close } = usePdfViewer();
-  if (!pid) return null;
-  return (
-    <RDialog.Root open onOpenChange={o => !o && close()}>
-      <RDialog.Portal>
-        <RDialog.Content className="pdfv-full" aria-describedby={undefined}>
-          <RDialog.Title className="sr-only">PDF: {String(session.engine.collections.papers?.[pid]?.title ?? '')}</RDialog.Title>
-          <Suspense fallback={<p className="muted pdfv-msg">Loading viewer…</p>}>
-            <PdfViewer session={session} pid={pid} onClose={close} />
-          </Suspense>
-        </RDialog.Content>
-      </RDialog.Portal>
-    </RDialog.Root>
-  );
-}
 export { PdfViewer };
 
 /** "Is this the right PDF?" before attaching / replacing on a chosen paper. */

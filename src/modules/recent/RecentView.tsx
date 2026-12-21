@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { toPaper } from '../../core/model';
 import { ago, Button } from '../../ui/ui';
 import { useEditor } from '../editor/store';
+import { paperHref, plainClick } from '../../router';
 import { usePdfViewer } from '../pdf/viewerStore';
 import type { ViewProps } from '../types';
 import { useRecent, type RecentItem } from './recent';
@@ -48,9 +49,17 @@ export function RecentView({ session }: ViewProps) {
             return [
               head,
               <li key={pid} className="recent-row">
-                <button type="button" className="recent-t" onClick={() => useEditor.getState().open(pid, 'n')}>
+                <a
+                  className="recent-t"
+                  href={paperHref(session.info.dbId, pid)}
+                  onClick={e => {
+                    if (!plainClick(e)) return;
+                    e.preventDefault();
+                    useEditor.getState().open(pid, 'n');
+                  }}
+                >
                   {p.title}
-                </button>
+                </a>
                 <span className="recent-meta">
                   {kinds(it)} · {ago(t)}
                 </span>

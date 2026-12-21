@@ -5,6 +5,20 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/); ve
 ## [Unreleased]
 Planned ideas live in [docs/TODO.md](docs/TODO.md).
 
+## [1.6.0] - 2026-12-21
+### Added
+- **PDF reader has its own address:** Back closes it; **Ctrl+click / middle-click** on 📄 PDF (or *PDF ▾ → Open in new tab*) opens the reader alone in a new tab, titled with the paper.
+- **Tabs stay in sync:** a change saved in one tab (e.g. a highlight in the reader tab) shows in the other tabs right away.
+- **Search in PDF:** every occurrence is marked, the current one is shown in the middle; *n of N*, ↑ ↓, Enter / Shift+Enter, Esc. **Ctrl+F** opens it.
+- **Clicking a paper title opens the paper in the app** (Ctrl+click: in a new tab). The publisher / arXiv page is the ↗ next to the DOI.
+- The paper's *added* date and source are in the editor's header.
+### Removed
+- The green *added* pill in the list (Filter ▾ → *Added by me* still finds them).
+### Fixed
+- Browser find (Ctrl+F) counted words in the paper list hidden behind the PDF (e.g. "41 matches" for a word not in the PDF), and couldn't jump inside the PDF.
+- Dragging the PDF's scrollbar jumped back to the top.
+- Going Back with the PDF open left an empty screen.
+
 ## [1.5.0] - 2026-12-08
 ### Added
 - **Arrange tags:** drag a tag chip in the filter bar onto another, or use ⠿ / ↑ ↓ in *Tags ▾*. The order is synced and used everywhere (filters, each paper's tags, "Tag this page"). New tags go to the end.

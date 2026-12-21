@@ -38,7 +38,7 @@ export function App() {
       <Palette />
       <div className="app">
         <SessionBanner />
-        {route.name === 'db' ? <DatabaseShell key={route.id} id={route.id} view={route.view} /> : <Home />}
+        {route.name === 'db' ? <DatabaseShell key={route.id} id={route.id} view={route.view} {...(route.arg ? { arg: route.arg } : {})} /> : <Home />}
       </div>
     </TipProvider>
   );
