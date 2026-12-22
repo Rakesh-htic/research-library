@@ -1,8 +1,8 @@
 // In-memory StorageAdapter for unit tests and the e2e build. Optionally persisted to localStorage
 // (so an e2e "reload" keeps the fake Drive), and can simulate being offline.
-import { StorageError, type ChunkInfo, type DbRef, type FileRef, type StorageAdapter, type StoredDb, type Version } from './types';
+import { StorageError, type ChunkInfo, type DbRef, type FileRef, type StorageAdapter, type StoredDb, type Version, type FileFolder } from './types';
 
-type FakeFile = { id: string; name: string; parent: string; kind: string; db?: string; index?: number; text?: string; blob?: string; version: number; trashed: boolean };
+type FakeFile = { id: string; name: string; parent: string; kind: string; db?: string; index?: number; text?: string; blob?: string; mime?: string; version: number; trashed: boolean };
 type State = { files: Record<string, FakeFile>; seq: number };
 
 export class MemoryAdapter implements StorageAdapter {
@@ -206,12 +206,12 @@ export class MemoryAdapter implements StorageAdapter {
       .sort();
   }
 
-  async uploadFile(db: DbRef, folder: 'pdfs' | 'trash', name: string, data: Blob, onProgress?: (sent: number, total: number) => void): Promise<FileRef> {
+  async uploadFile(db: DbRef, folder: FileFolder, name: string, data: Blob, onProgress?: (sent: number, total: number) => void): Promise<FileRef> {
     await this.gate('uploadFile');
     const buf = new Uint8Array(await data.arrayBuffer());
     let bin = '';
     for (const b of buf) bin += String.fromCharCode(b);
-    const f = this.add({ name, parent: this.sub(db, folder).id, kind: 'pdf', db: db.dbId, blob: btoa(bin) });
+    const f = this.add({ name, parent: this.sub(db, folder).id, kind: folder === 'media' ? 'media' : 'pdf', db: db.dbId, blob: btoa(bin), mime: data.type || 'application/pdf' });
     onProgress?.(buf.length, buf.length);
     return { fileId: f.id, name, size: buf.length };
   }
@@ -222,9 +222,9 @@ export class MemoryAdapter implements StorageAdapter {
     const bin = atob(f.blob);
     const buf = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
-    return new Blob([buf], { type: 'application/pdf' });
+    return new Blob([buf], { type: f.mime ?? 'application/pdf' });
   }
-  async moveFile(db: DbRef, fileId: string, folder: 'pdfs' | 'trash', name?: string) {
+  async moveFile(db: DbRef, fileId: string, folder: FileFolder, name?: string) {
     await this.gate('moveFile');
     const f = this.s.files[fileId];
     if (!f) throw new StorageError('File not found', 'not_found', 404);

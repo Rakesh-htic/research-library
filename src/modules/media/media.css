@@ -1,0 +1,15 @@
+/* images & videos of a paper */
+.mx-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: var(--space-2); }
+.mx-thumb { position: relative; aspect-ratio: 4 / 3; border: var(--border-width) solid var(--border); border-radius: var(--radius-md); background: var(--surface-2); overflow: hidden; padding: 0; cursor: pointer; display: grid; place-items: center; }
+.mx-thumb img, .mx-thumb video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mx-thumb:hover { border-color: var(--accent); }
+.mx-play { position: absolute; inset: auto auto 6px 6px; width: 28px; height: 28px; border-radius: var(--radius-pill); background: rgb(0 0 0 / 0.55); color: #fff; display: grid; place-items: center; }
+.mx-prov { font-size: var(--text-sm); color: var(--fg-muted); font-weight: var(--weight-medium); }
+.mx-add { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+.mx-hint, .mx-msg { margin: 0; font-size: var(--text-xs); color: var(--fg-muted); }
+.mx-linkform { display: grid; gap: var(--space-3); min-width: 300px; }
+.mx-stage { display: grid; place-items: center; background: #111; border-radius: var(--radius-md); overflow: hidden; min-height: 200px; }
+.mx-stage img { max-width: 100%; max-height: 68vh; display: block; }
+.mx-stage video { width: 100%; max-height: 68vh; display: block; background: #000; }
+.mx-stage iframe { width: 100%; aspect-ratio: 16 / 9; border: 0; display: block; }
+.mx-cap { margin-top: var(--space-3); }

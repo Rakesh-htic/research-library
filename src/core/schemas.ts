@@ -106,6 +106,8 @@ export const PER_PAPER_COLLECTIONS = ['excluded', 'papertags', 'notes', 'colvals
 export const PID_REF_COLLECTIONS = ['annotations', 'inks', 'media'];
 /** A handwritten stroke (2.1): on a PDF page or a sketch page. Points flat [x, y, pressure, …], x / y in 0..1 of the page. */
 export const InkDoc = z.object({ pid: z.string(), where: z.enum(['pdf', 'sketch']), page: z.number().int().min(1), tool: z.enum(['pen', 'hl']), color: z.string(), size: z.number(), pts: z.array(z.number()) }).passthrough();
+/** An image / video file or a video link of a paper (2.2). */
+export const MediaDoc = z.object({ pid: z.string(), kind: z.enum(['image', 'video', 'link']), name: z.string(), caption: z.string().default(''), added: z.string().default('') }).passthrough();
 /** Sketch pages of a paper: how many. */
 export const SketchesDoc = z.object({ pages: z.number().int().min(0) }).passthrough();
 
@@ -124,6 +126,7 @@ export const COLLECTION_SCHEMAS: Record<string, z.ZodTypeAny> = {
   stickies: StickyDoc,
   marks: MarkDoc,
   inks: InkDoc,
+  media: MediaDoc,
   sketches: SketchesDoc,
 };
 

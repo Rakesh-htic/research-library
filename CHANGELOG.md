@@ -5,6 +5,14 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/); ve
 ## [Unreleased]
 Planned ideas live in [docs/TODO.md](docs/TODO.md).
 
+## [2.2.0] - 2026-12-22
+### Added
+- **Images & videos** for every paper (Details panel): *+ Image / video* (pictures up to 25 MB, videos up to 200 MB, stored in the database's `media/` folder in your Drive), *+ Link* (YouTube or Vimeo), or paste a picture. Dropping pictures / videos on the window adds them to the paper open in Details.
+- A viewer: pictures full size, videos play here, YouTube (privacy-enhanced, no cookies) / Vimeo embedded; captions; ← → between items; delete (to Trash; Undo / Restore bring it back).
+- Media travel with their paper (Trash, copy / move, import) and are cached for offline viewing like PDFs.
+### Changed
+- Content-Security-Policy allows the YouTube (no-cookie) and Vimeo players, YouTube thumbnails, and playing local video blobs.
+
 ## [2.1.0] - 2026-12-22
 ### Added
 - **Handwriting on PDFs**: in the reader's toolbar, **Pen**, **Highlighter pen** and **Eraser** (click again to stop), 6 ink and 5 highlighter colours, size. Strokes follow the page at any zoom.

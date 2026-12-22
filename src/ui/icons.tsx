@@ -8,6 +8,8 @@ export type { LucideIcon };
 export {
   ArrowLeft,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   Columns3,
   Download,
@@ -23,6 +25,7 @@ export {
   PanelsTopLeft,
   PenLine,
   PenTool,
+  Play,
   Plus,
   Bookmark,
   Pin,

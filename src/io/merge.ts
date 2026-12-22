@@ -214,6 +214,10 @@ export function planMerge(target: Collections, b: InterchangeBundle, policy: Pol
     if (!known(String(k.pid)) || T('inks')[id0]) continue; // the same stroke is already here
     ops.push({ op: 'set', col: 'inks', id: id0, doc: { ...k, pid: P(String(k.pid)) } });
   }
+  for (const [id0, m] of Object.entries(inc.media ?? {})) {
+    if (!known(String(m.pid)) || T('media')[id0]) continue;
+    ops.push({ op: 'set', col: 'media', id: id0, doc: { ...m, pid: P(String(m.pid)) } });
+  }
   for (const [pid, d] of Object.entries(inc.sketches ?? {})) {
     if (!known(pid)) continue;
     const tp = P(pid);
@@ -236,7 +240,7 @@ export function planMerge(target: Collections, b: InterchangeBundle, policy: Pol
   }
 
   // ---------- other module collections: add what's missing ----------
-  const handled = new Set(['papers', 'autotagdefs', 'tagdefs', 'papertags', 'excluded', 'notes', 'coldefs', 'colvals', 'annotations', 'files', 'conflicts', 'settings', 'imported', 'marks', 'inks', 'sketches']);
+  const handled = new Set(['papers', 'autotagdefs', 'tagdefs', 'papertags', 'excluded', 'notes', 'coldefs', 'colvals', 'annotations', 'files', 'conflicts', 'settings', 'imported', 'marks', 'inks', 'sketches', 'media']);
   for (const [col, docs] of Object.entries(inc)) {
     if (handled.has(col)) continue;
     for (const [id, doc] of Object.entries(docs)) if (!T(col)[id]) ops.push({ op: 'set', col, id, doc });

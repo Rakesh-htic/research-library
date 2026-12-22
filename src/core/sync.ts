@@ -11,7 +11,7 @@ import { migrateSnapshot } from './migrations';
 import { RLEvent, SNAPSHOT_SCHEMA, SNAPSHOT_VERSION, Snapshot, type Collections, type Doc } from './schemas';
 import { shortId, ulidTime } from './ids';
 import type { ChunkCount, LocalDb, LocalStore } from '../storage/local';
-import { StorageError, type DbRef, type StorageAdapter } from '../storage/types';
+import { StorageError, type DbRef, type StorageAdapter, type FileFolder } from '../storage/types';
 
 export const CHUNK_MAX_EVENTS = 2000;
 export const CHUNK_MAX_CHARS = 1024 * 1024;
@@ -141,7 +141,7 @@ export class DbSession {
     for (const e of evs) {
       if (e.op !== 'file' || e.kind === 'upload' || !e.driveId || !e.to) continue;
       const to = e.to;
-      const folder: 'pdfs' | 'trash' = to.startsWith('trash/') ? 'trash' : 'pdfs';
+      const folder: FileFolder = to.startsWith('trash/') ? 'trash' : to.startsWith('media/') ? 'media' : 'pdfs';
       const name = to.split('/').pop();
       this.fileQueue = this.fileQueue.then(() =>
         this.adapter.moveFile(this.ref, e.driveId!, folder, name).catch(err => {
@@ -157,6 +157,10 @@ export class DbSession {
   }
   uploadPdf(name: string, data: Blob, onProgress?: (sent: number, total: number) => void) {
     return this.adapter.uploadFile(this.ref, 'pdfs', name, data, onProgress);
+  }
+  /** Images and videos attached to papers (2.2): the database's media/ folder. */
+  uploadMedia(name: string, data: Blob, onProgress?: (sent: number, total: number) => void) {
+    return this.adapter.uploadFile(this.ref, 'media', name, data, onProgress);
   }
   downloadFile(fileId: string) {
     return this.adapter.downloadFile(fileId);

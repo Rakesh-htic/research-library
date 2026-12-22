@@ -17,6 +17,7 @@ Research-paper databases in your browser. Sign in with Google; all data and PDFs
    - **Tags:** drag the chips (filter bar) or ⠿ in *Tags ▾* to arrange them. A tag removed from its last paper disappears.
    - **ⓘ** in the top bar shows the database's numbers.
    - **Click a title** → the Details panel (everything about the paper; ↑ ↓ to move). **Marks**: status, ★ relevance, flags (keys 1–5 · S · F).
+   - **Images & videos** in a paper's Details: pictures and clips (≤ 200 MB) in Drive, or YouTube / Vimeo links; play them here. Drop or paste pictures.
    - **Handwriting**: pen, highlighter pen and eraser on PDF pages, and sketch pages beside the notes (Apple Pencil / Wacom pressure).
    - **Reader**: PDF + notes side by side, notes in sections (Summary, Method, …); a highlight → *Notes* adds the quote with its page.
    - **View ▾**: choose the columns shown. **Recent**: papers you opened, read or edited. **📌 Notes**: sticky notes for the database.

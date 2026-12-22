@@ -3,6 +3,7 @@ import type { Op } from '../../core/engine';
 import { paperRef, paperTags, tagDefs, toPaper } from '../../core/model';
 import { shortId } from '../../core/ids';
 import { trashPdfOps } from '../pdf/files';
+import { deleteMediaOps } from '../media/media';
 import type { Collections } from '../../core/schemas';
 
 export const NCOL = 8;
@@ -32,6 +33,7 @@ export function deleteForGoodOps(c: Collections, pid: string): Op[] {
   for (const col of ['excluded', 'papertags', 'notes', 'colvals', 'marks', 'sketches', 'papers'])
     if (c[col]?.[pid]) ops.push({ op: 'del', col, id: pid });
   for (const col of ['annotations', 'inks']) for (const [aid, a] of Object.entries(c[col] ?? {})) if (a.pid === pid) ops.push({ op: 'del', col, id: aid });
+  for (const [mid, m] of Object.entries(c.media ?? {})) if (m.pid === pid) ops.push(...deleteMediaOps(c, mid));
   return ops;
 }
 

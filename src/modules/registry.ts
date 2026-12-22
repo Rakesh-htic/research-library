@@ -16,8 +16,9 @@ import { detailsModule } from './details/module';
 import { marksModule } from './marks/module';
 import { notesModule } from './notes/module';
 import { inkModule } from './ink/module';
+import { mediaModule } from './media/module';
 
-const MODULES: ModuleDef[] = [listModule, tagsModule, columnsModule, historyModule, addPaperModule, pdfModule, ioModule, conflictsModule, transferModule, recentModule, stickiesModule, detailsModule, marksModule, notesModule, inkModule, aiModule];
+const MODULES: ModuleDef[] = [listModule, tagsModule, columnsModule, historyModule, addPaperModule, pdfModule, ioModule, conflictsModule, transferModule, recentModule, stickiesModule, detailsModule, marksModule, notesModule, inkModule, mediaModule, aiModule];
 
 export const allModules = (): ModuleDef[] => MODULES;
 export const moduleViews = (): ViewDef[] => MODULES.flatMap(m => m.views ?? []).sort((a, b) => a.order - b.order);

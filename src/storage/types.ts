@@ -11,6 +11,9 @@ export type ChunkInfo = { index: number; fileId: string; version: Version; size:
 
 export type FileRef = { fileId: string; name: string; size: number };
 
+/** Folders of a database for binary files: PDFs, images / videos (2.2), and trash. */
+export type FileFolder = 'pdfs' | 'media' | 'trash';
+
 export type StoredDb = { dbId: string; folderId: string; name: string };
 
 /** Errors every adapter throws, so the sync engine can react without knowing the backend. */
@@ -67,8 +70,8 @@ export interface StorageAdapter {
   writeSide(db: DbRef, name: string, doc: unknown): Promise<void>;
 
   // ---------- files (PDFs) ----------
-  uploadFile(db: DbRef, folder: 'pdfs' | 'trash', name: string, data: Blob, onProgress?: (sent: number, total: number) => void): Promise<FileRef>;
+  uploadFile(db: DbRef, folder: FileFolder, name: string, data: Blob, onProgress?: (sent: number, total: number) => void): Promise<FileRef>;
   downloadFile(fileId: string): Promise<Blob>;
-  moveFile(db: DbRef, fileId: string, folder: 'pdfs' | 'trash', name?: string): Promise<void>;
+  moveFile(db: DbRef, fileId: string, folder: FileFolder, name?: string): Promise<void>;
   deleteFile(fileId: string): Promise<void>;
 }

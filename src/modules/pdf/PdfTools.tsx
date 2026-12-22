@@ -5,6 +5,9 @@ import { Button, Dialog, Menu } from '../../ui/ui';
 import { useLookup } from '../add_paper/AddPaperPanel';
 import { ingest, summary, usePdfAsk, usePdfChoice, usePdfLog } from './ingest';
 import { usePdfViewer } from './viewerStore';
+import { useDetails } from '../details/store';
+import { addMediaFiles } from '../media/MediaSection';
+import { kindOf } from '../media/media';
 import './pdf.css';
 
 const PdfViewer = lazy(() => import('./viewer/PdfViewer').then(m => ({ default: m.PdfViewer })));
@@ -43,7 +46,16 @@ export function PdfTools({ session }: { session: DbSession | null }) {
       e.preventDefault();
       depth.current = 0;
       setDrag(false);
-      run([...(e.dataTransfer?.files ?? [])]);
+      const files = [...(e.dataTransfer?.files ?? [])];
+      // images / videos (no PDFs) go to the paper open in the Details panel
+      const pid = useDetails.getState().pid;
+      if (pid && !files.some(f => /\.pdf$/i.test(f.name) || f.type === 'application/pdf') && files.some(f => kindOf(f))) {
+        const L = usePdfLog.getState();
+        const id = L.add('Images / videos');
+        void addMediaFiles(session, pid, files, m => L.set(id, { st: m.startsWith('Added') ? 'attached' : m.startsWith('Uploading') ? 'busy' : 'error', text: m }));
+        return;
+      }
+      run(files);
     };
     window.addEventListener('dragenter', enter);
     window.addEventListener('dragleave', leave);
@@ -102,7 +114,7 @@ export function PdfTools({ session }: { session: DbSession | null }) {
       />
       {drag && (
         <div className="dropzone" aria-hidden="true">
-          <div>Drop PDFs to add them</div>
+          <div>Drop PDFs to add them{useDetails.getState().pid ? ' · images / videos go to the open paper' : ''}</div>
         </div>
       )}
       <PdfLog />

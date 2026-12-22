@@ -3,7 +3,7 @@
 import { ROOT_FOLDER_NAME } from '../config';
 import { SNAPSHOT_SCHEMA, REGISTRY_SCHEMA } from '../core/schemas';
 import { chunkName } from './memory';
-import { StorageError, type ChunkInfo, type DbRef, type FileRef, type StorageAdapter, type StoredDb, type Version } from './types';
+import { StorageError, type ChunkInfo, type DbRef, type FileRef, type StorageAdapter, type StoredDb, type Version, type FileFolder } from './types';
 
 const API = 'https://www.googleapis.com/drive/v3';
 const UPLOAD = 'https://www.googleapis.com/upload/drive/v3';
@@ -191,7 +191,7 @@ export class DriveAdapter implements StorageAdapter {
     await this.json('PATCH', `${API}/files/${db.folderId}?fields=id`, { trashed: true });
     for (const k of [...this.cache.keys()]) if (k.includes(db.dbId)) this.cache.delete(k);
   }
-  private sub(db: DbRef, kind: 'history' | 'pdfs' | 'trash' | 'backups') {
+  private sub(db: DbRef, kind: 'history' | 'pdfs' | 'media' | 'trash' | 'backups') {
     return this.findOrCreateFolder(`${db.dbId}:${kind}`, kind, db.folderId, { rl_kind: kind, rl_db: db.dbId });
   }
 
@@ -317,12 +317,13 @@ export class DriveAdapter implements StorageAdapter {
   }
 
   // ---------- files (PDFs): resumable upload ----------
-  async uploadFile(db: DbRef, folder: 'pdfs' | 'trash', name: string, data: Blob, onProgress?: (sent: number, total: number) => void): Promise<FileRef> {
+  async uploadFile(db: DbRef, folder: FileFolder, name: string, data: Blob, onProgress?: (sent: number, total: number) => void): Promise<FileRef> {
     const parent = await this.sub(db, folder);
     const total = data.size;
+    const mime = folder === 'media' ? data.type || 'application/octet-stream' : 'application/pdf';
     const start = await this.req('POST', `${UPLOAD}/files?uploadType=resumable&fields=id,name,size`, {
-      body: JSON.stringify({ name, parents: [parent], mimeType: 'application/pdf', appProperties: { rl_kind: 'pdf', rl_db: db.dbId } }),
-      headers: { 'Content-Type': 'application/json; charset=UTF-8', 'X-Upload-Content-Type': 'application/pdf', 'X-Upload-Content-Length': String(total) },
+      body: JSON.stringify({ name, parents: [parent], mimeType: mime, appProperties: { rl_kind: folder === 'media' ? 'media' : 'pdf', rl_db: db.dbId } }),
+      headers: { 'Content-Type': 'application/json; charset=UTF-8', 'X-Upload-Content-Type': mime, 'X-Upload-Content-Length': String(total) },
     });
     const session = start.headers.get('Location');
     if (!session) throw new StorageError('Upload could not start (no session URL)', 'other');
@@ -345,7 +346,7 @@ export class DriveAdapter implements StorageAdapter {
     const res = await this.req('GET', `${API}/files/${fileId}?alt=media`);
     return res.blob();
   }
-  async moveFile(db: DbRef, fileId: string, folder: 'pdfs' | 'trash', name?: string) {
+  async moveFile(db: DbRef, fileId: string, folder: FileFolder, name?: string) {
     const to = await this.sub(db, folder);
     const cur = await this.json<DFile>('GET', `${API}/files/${fileId}?fields=parents`);
     const remove = (cur.parents ?? []).filter(p => p !== to).join(',');

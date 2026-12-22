@@ -7,15 +7,16 @@ import { readFileSync } from 'node:fs';
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string };
 
 // Strict Content-Security-Policy, added to the built page only (Vite's dev server needs inline scripts).
-// Allowed hosts: Google sign-in + Drive, and the paper lookup APIs.
+// Allowed hosts: Google sign-in + Drive, the paper lookup APIs, and YouTube (no-cookie) / Vimeo players for video links.
 const CSP = [
   "default-src 'self'",
   "script-src 'self' https://accounts.google.com/gsi/client",
   "style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style",
-  "img-src 'self' data: blob: https://*.googleusercontent.com",
+  "img-src 'self' data: blob: https://*.googleusercontent.com https://i.ytimg.com",
+  "media-src 'self' blob:",
   "font-src 'self' data:",
   "connect-src 'self' https://accounts.google.com https://oauth2.googleapis.com https://www.googleapis.com https://api.openalex.org https://api.crossref.org https://api.datacite.org",
-  'frame-src https://accounts.google.com',
+  'frame-src https://accounts.google.com https://www.youtube-nocookie.com https://player.vimeo.com',
   "worker-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",
