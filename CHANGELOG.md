@@ -5,6 +5,10 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/); ve
 ## [Unreleased]
 Planned ideas live in [docs/TODO.md](docs/TODO.md).
 
+## [2.6.1] - 2026-12-22
+### Added
+- A privacy page (`privacy.html`), needed for Google's consent screen.
+
 ## [2.6.0] - 2026-12-22
 ### Added
 - **Share a database with your group:** Settings → **Sharing** → *Allow and share…* → invite by email as **Editor** or **Viewer**; change or remove roles. Google emails the person.

@@ -62,7 +62,7 @@ export default defineConfig({
         navigateFallback: '/research-library/index.html',
         cleanupOutdatedCaches: true,
         // never cache Google sign-in / Drive or lookup APIs (data lives in IndexedDB / Drive)
-        navigateFallbackDenylist: [/^\/research-library\/assets\//],
+        navigateFallbackDenylist: [/^\/research-library\/assets\//, /\/privacy\.html$/],
       },
       devOptions: { enabled: false },
     }),

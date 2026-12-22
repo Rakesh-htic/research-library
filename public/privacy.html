@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Research Library · Privacy</title>
+<style>
+  body { font: 16px/1.6 system-ui, sans-serif; max-width: 720px; margin: 40px auto; padding: 0 20px; color: #1f2328; background: #fbf9f4; }
+  h1 { font-size: 28px; margin-bottom: 4px; }
+  h2 { font-size: 19px; margin-top: 28px; }
+  .muted { color: #57606a; }
+  a { color: #2b4c7e; }
+</style>
+</head>
+<body>
+<h1>Research Library: privacy</h1>
+<p class="muted">Last updated: 22 December 2026</p>
+
+<p>Research Library is a free, open-source web app for keeping research papers, notes and PDFs. It runs entirely in your browser. There is no Research Library server.</p>
+
+<h2>Where your data lives</h2>
+<ul>
+  <li>Everything you save goes to <b>your own Google Drive</b>, in a folder named <i>Research Library</i>, and to your browser's local storage on your device.</li>
+  <li>The developers never receive, see or store your data.</li>
+</ul>
+
+<h2>Google sign-in and Drive access</h2>
+<ul>
+  <li>Sign-in uses Google. The app reads your name, email address and profile picture only to show who is signed in and to record who made a change in a shared database.</li>
+  <li>By default the app uses <code>drive.file</code>: it can only see files it created.</li>
+  <li>If you use <b>sharing</b>, the app asks for full Google Drive access, so it can read files your colleagues add to a shared database. It only reads and writes its own Research Library files; it does not look at, change or delete any other file in your Drive.</li>
+  <li>Your sign-in token stays in your browser's memory and is never sent anywhere except to Google.</li>
+  <li>The app's use of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</li>
+</ul>
+
+<h2>Sharing</h2>
+<p>When you share a database, Google Drive shares that folder with the people you invite and sends them an email. You can remove anyone's access at any time, in the app or in Google Drive.</p>
+
+<h2>Other services</h2>
+<p>To fill in paper details, the app may send a paper's DOI or title to public scholarly services (OpenAlex, Crossref, arXiv). No personal data is sent. There are no ads, no analytics and no tracking cookies.</p>
+
+<h2>Removing your data</h2>
+<p>Delete the <i>Research Library</i> folder in your Google Drive and clear the site's data in your browser. You can remove the app's access at <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>.</p>
+
+<h2>Contact</h2>
+<p>Questions: open an issue at <a href="https://github.com/Rakesh-htic/research-library/issues">github.com/Rakesh-htic/research-library/issues</a>.</p>
+
+<p><a href="./">← Open Research Library</a></p>
+</body>
+</html>
