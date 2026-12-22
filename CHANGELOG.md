@@ -5,6 +5,10 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/); ve
 ## [Unreleased]
 Planned ideas live in [docs/TODO.md](docs/TODO.md).
 
+## [2.7.0] - 2026-12-22
+### Added
+- Personal marks: in Settings → Marks, “Each person keeps their own marks”. Status, stars and flags are then per person; Details shows what the others marked. Off by default; existing marks stay as everyone's starting point.
+
 ## [2.6.1] - 2026-12-22
 ### Added
 - A privacy page (`privacy.html`), needed for Google's consent screen.

@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { Engine } from '../../src/core/engine';
 import type { RLEvent } from '../../src/core/schemas';
-import { DEFAULT_MARKS, markOf, marksConfig, nextStatus, setMarkOps, toggleFlag } from '../../src/modules/marks/marks';
+import { DEFAULT_MARKS, markOf, marksConfig, nextStatus, othersMarks, setMarkOps, setMarksConfigOps, toggleFlag } from '../../src/modules/marks/marks';
 import { deletePapersOps } from '../../src/modules/list/ops';
 import { trashOf, restoreOps } from '../../src/modules/history/history';
 import { makeBundle } from '../../src/exporters/rl-interchange';
@@ -50,5 +50,27 @@ describe('marks', () => {
     expect(plan.ops).toContainEqual({ op: 'set', col: 'marks', id: 'Z9', doc: { stars: 4 } });
     const keep = planMerge({ papers: { Z9: paper('A', '10.5555/a') }, marks: { Z9: { stars: 1 } } }, b, 'mine');
     expect(keep.ops.filter(o => o.op === 'set' && o.col === 'marks')).toEqual([]);
+  });
+
+  it('personal marks (2.7): each person their own, shared mark as the start, cleared stays cleared', () => {
+    const e = new Engine();
+    e.apply([{ op: 'set', col: 'papers', id: 'A', doc: paper('A', '10.5555/a') }]);
+    e.apply(setMarkOps(e.collections, 'A', { status: 'read', stars: 2 })); // shared, before personal mode
+    // off: `me` is ignored, the shared mark changes (old behaviour)
+    e.apply(setMarkOps(e.collections, 'A', { stars: 3 }, 'ann@example.org'));
+    expect(e.get('marks', 'A')).toEqual({ status: 'read', stars: 3 });
+    e.apply(setMarksConfigOps(e.collections, { ...marksConfig(e.collections), personal: true }));
+    expect(markOf(e.collections, 'A', 'ann@example.org')).toEqual({ status: 'read', stars: 3 }); // starts from shared
+    e.apply(setMarkOps(e.collections, 'A', { stars: 5 }, 'ann@example.org'));
+    e.apply(setMarkOps(e.collections, 'A', { status: '' }, 'bob@example.org'));
+    expect(markOf(e.collections, 'A', 'ann@example.org')).toEqual({ status: 'read', stars: 5 });
+    expect(markOf(e.collections, 'A', 'bob@example.org')).toEqual({ stars: 3 }); // cleared status stays cleared
+    expect(markOf(e.collections, 'A', 'cat@example.org')).toEqual({ status: 'read', stars: 3 });
+    expect(e.get('marks', 'A')).toEqual({ status: 'read', stars: 3 }); // shared untouched
+    expect(othersMarks(e.collections, 'A', 'ann@example.org').map(o => o.who)).toEqual(['bob@example.org']);
+    expect(setMarkOps(e.collections, 'A', { stars: 5 }, 'ann@example.org')).toEqual([]);
+    // deleting the paper takes everyone's marks along
+    e.apply(deletePapersOps(e.collections, ['A']));
+    expect(Object.keys(e.collections.pmarks ?? {})).toEqual([]);
   });
 });

@@ -109,11 +109,13 @@ export const MarkDoc = z.object({ status: z.string().optional(), stars: z.number
 /** Collections whose documents are keyed by paper id (they travel / go to Trash with their paper). */
 export const PER_PAPER_COLLECTIONS = ['excluded', 'papertags', 'notes', 'colvals', 'files', 'marks', 'sketches'];
 /** Collections whose documents belong to a paper through their `pid` field (many per paper). */
-export const PID_REF_COLLECTIONS = ['annotations', 'inks', 'media'];
+export const PID_REF_COLLECTIONS = ['annotations', 'inks', 'media', 'pmarks'];
 /** A handwritten stroke (2.1): on a PDF page or a sketch page. Points flat [x, y, pressure, …], x / y in 0..1 of the page. */
 export const InkDoc = z.object({ pid: z.string(), where: z.enum(['pdf', 'sketch']), page: z.number().int().min(1), tool: z.enum(['pen', 'hl']), color: z.string(), size: z.number(), pts: z.array(z.number()) }).passthrough();
 /** An image / video file or a video link of a paper (2.2). */
 export const MediaDoc = z.object({ pid: z.string(), kind: z.enum(['image', 'video', 'link']), name: z.string(), caption: z.string().default(''), added: z.string().default('') }).passthrough();
+/** One person's own marks on a paper (2.7, personal marks). Id `{pid}|{who}`. */
+export const PMarkDoc = MarkDoc.extend({ pid: z.string(), who: z.string() });
 /** Sketch pages of a paper: how many. */
 export const SketchesDoc = z.object({ pages: z.number().int().min(0) }).passthrough();
 
@@ -134,6 +136,7 @@ export const COLLECTION_SCHEMAS: Record<string, z.ZodTypeAny> = {
   inks: InkDoc,
   media: MediaDoc,
   sketches: SketchesDoc,
+  pmarks: PMarkDoc,
 };
 
 /** Validate one document before it is written. Returns the parsed doc (defaults filled). */

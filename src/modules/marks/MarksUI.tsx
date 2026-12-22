@@ -3,11 +3,14 @@ import { chipStyle } from '../../ui/colors';
 import { useEffect } from 'react';
 import type { DbSession } from '../../core/sync';
 import { isTextBox } from '../../views/DatabaseShell';
-import { markOf, marksConfig, nextStatus, setMarkOps, toggleFlag, type Mark } from './marks';
+import { markOf as markOfShared, marksConfig, nextStatus, othersMarks, setMarkOps, toggleFlag, type Mark, type MarksConfig } from './marks';
+import type { Collections } from '../../core/schemas';
+import { me } from './me';
 import './marks.css';
 
+const markOf = (c: Collections, pid: string) => markOfShared(c, pid, me());
 const apply = (s: DbSession, pid: string, patch: Mark, label: string) => {
-  const ops = setMarkOps(s.engine.collections, pid, patch);
+  const ops = setMarkOps(s.engine.collections, pid, patch, me());
   if (ops.length) s.engine.apply(ops, { label });
 };
 
@@ -131,7 +134,42 @@ export function DetailsMarks({ session, pid }: { session: DbSession; pid: string
           })}
         </div>
       </div>
+      {cfg.personal && <Others c={c} pid={pid} cfg={cfg} />}
       {!ro && <p className="mk-keys">Keys: 1–5 stars · 0 clear · S next status · F {cfg.flags[0]?.name ?? 'flag'}</p>}
     </section>
+  );
+}
+
+/** Personal mode: what the others marked (read-only). */
+function Others({ c, pid, cfg }: { c: Collections; pid: string; cfg: MarksConfig }) {
+  const list = othersMarks(c, pid, me());
+  if (!list.length) return null;
+  return (
+    <div className="mk-others" role="group" aria-label="Others' marks">
+      <span className="mk-lab">Others</span>
+      <ul>
+        {list.map(({ who, mark }) => {
+          const st = cfg.statuses.find(s => s.id === mark.status);
+          return (
+            <li key={who}>
+              <span className="mk-who">{who.split('@')[0]}</span>
+              {st && (
+                <span className="mk-flag" style={chipStyle(st.color)}>
+                  {st.name}
+                </span>
+              )}
+              {!!mark.stars && <span className="mk-ostars" aria-label={`${mark.stars} of 5`}>{'★'.repeat(mark.stars)}</span>}
+              {cfg.flags
+                .filter(f => mark.flags?.includes(f.id))
+                .map(f => (
+                  <span key={f.id} className="mk-flag" style={chipStyle(f.color)}>
+                    {f.name}
+                  </span>
+                ))}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }

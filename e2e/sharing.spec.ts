@@ -101,3 +101,44 @@ test('a viewer can read but not change; "Remove from my list" keeps the owner’
   await page.getByRole('link', { name: /Read only for Sam/ }).click();
   await expect(page.getByTestId('shown-count')).toHaveText('50 shown');
 });
+
+test('personal marks (2.7): each person keeps their own status; others show in Details', async ({ page }) => {
+  await page.goto('./');
+  await signInAs(page, 'test.user@example.com');
+  await page.getByRole('button', { name: '+ New database' }).click();
+  await page.getByLabel('Name', { exact: true }).fill('Own marks');
+  await page.getByRole('button', { name: 'Create', exact: true }).click();
+  await page.getByRole('button', { name: 'Load 50 sample papers' }).click();
+  await expect(page.getByTestId('shown-count')).toHaveText('50 shown');
+  const title = (await page.locator('.ptable tbody tr').first().locator('.c-title a.ptitle').innerText()).trim();
+  await settings(page);
+  await page.getByLabel(/Each person keeps their own marks/).check();
+  const share = page.getByRole('region', { name: 'Sharing' });
+  await share.getByRole('button', { name: 'Allow and share…' }).click();
+  await share.getByLabel('Invite by email').fill('priya@example.org');
+  await share.getByLabel('Role', { exact: true }).selectOption('writer');
+  await share.getByRole('button', { name: 'Invite' }).click();
+  await expect(share.getByRole('list', { name: 'People with access' })).toContainText('priya@example.org');
+  await page.locator('.side-nav').getByRole('link', { name: /^All papers/ }).click();
+  await page.getByLabel(`Status of ${title}`).selectOption('read');
+  await expect(page.getByTestId('sync')).toHaveAttribute('data-state', 'saved', { timeout: 10000 });
+  await page.goto('./#/');
+  await signOut(page);
+
+  await signInAs(page, 'priya@example.org');
+  await page.getByRole('button', { name: 'Find databases shared with me' }).click();
+  await page.getByRole('region', { name: 'Shared with me' }).getByRole('button', { name: 'Add to my databases' }).click();
+  await expect(page.getByTestId('shown-count')).toHaveText('50 shown');
+  await expect(page.getByLabel(`Status of ${title}`)).toHaveValue(''); // the owner's mark is theirs
+  await page.getByLabel(`Status of ${title}`).selectOption('reading');
+  await expect(page.getByTestId('sync')).toHaveAttribute('data-state', 'saved', { timeout: 10000 });
+  await page.goto('./#/');
+  await signOut(page);
+
+  await signInAs(page, 'test.user@example.com');
+  await page.getByRole('link', { name: /Own marks/ }).click();
+  await expect(page.getByLabel(`Status of ${title}`)).toHaveValue('read');
+  await page.locator('.ptable tbody tr').first().locator('.c-title a.ptitle').click();
+  await expect(page.getByTestId('details').getByRole('group', { name: "Others' marks" })).toContainText('priya', { timeout: 10000 });
+  await expect(page.getByTestId('details').getByRole('group', { name: "Others' marks" })).toContainText('Reading');
+});

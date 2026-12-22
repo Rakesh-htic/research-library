@@ -1,10 +1,14 @@
 // Paper marks (2.0): reading status, 1–5 star relevance, flags. Table columns, title-cell flags, a Details
 // section with keys, filters (Status / Relevance / Flags) and a settings card. All through module hooks.
 import type { ModuleDef } from '../types';
-import { markOf, marksConfig } from './marks';
+import { markOf as markOfShared, marksConfig } from './marks';
+import { me } from './me';
 import { DetailsMarks, FlagChips, Stars, StatusPill } from './MarksUI';
 import { MarksSettings } from './MarksSettings';
 import { toggle } from '../list/store';
+import type { Collections } from '../../core/schemas';
+
+const markOf = (c: Collections, pid: string) => markOfShared(c, pid, me());
 
 const chip = (on: boolean, label: string, onClick: () => void, key: string) => (
   <button key={key} type="button" className="chip" aria-pressed={on} onClick={onClick}>
@@ -14,7 +18,7 @@ const chip = (on: boolean, label: string, onClick: () => void, key: string) => (
 
 export const marksModule: ModuleDef = {
   id: 'marks',
-  collections: ['marks'],
+  collections: ['marks', 'pmarks'],
   listColumns: [
     {
       id: 'status',

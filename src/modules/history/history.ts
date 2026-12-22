@@ -13,7 +13,7 @@ export function evTitle(e: DocEvent, c: Collections): string {
   const d = (e.after ?? e.before ?? {}) as Record<string, unknown>;
   const own = d.title ?? d.name ?? (d.row as unknown[] | undefined)?.[2];
   if (own) return String(own);
-  const pid = e.col === 'annotations' ? String(d.pid ?? '') : e.docId;
+  const pid = e.col === 'annotations' || e.col === 'pmarks' ? String(d.pid ?? '') : e.docId;
   const p = c.papers?.[pid];
   return p?.title ? String(p.title) : e.docId;
 }
@@ -45,6 +45,9 @@ export function evText(e: DocEvent | FileEvent, c: Collections): string {
       return v('PDF attached to ', 'PDF removed from ', 'PDF updated for ') + t;
     case 'annotations':
       return v('Highlight on ', 'Deleted highlight on ', 'Edited highlight on ') + t;
+    case 'marks':
+    case 'pmarks':
+      return 'Marks on ' + t;
     case 'settings':
       return 'Changed settings';
     case 'stickies':

@@ -15,6 +15,14 @@ export function MarksSettings({ session }: ViewProps) {
     <section className="set-card">
       <h2>Marks</h2>
       <p className="muted small">Reading status steps and flags for this database. Stars are always 1–5.</p>
+      <label className="mk-switch">
+        <input type="checkbox" checked={!!cfg.personal} disabled={ro} onChange={e => save({ ...cfg, personal: e.target.checked || undefined }, e.target.checked ? 'Personal marks on' : 'Personal marks off')} />
+        <span>
+          Each person keeps their own marks
+          <br />
+          <span className="muted small">For shared databases. Others' marks show in Details.</span>
+        </span>
+      </label>
       <List title="Status steps" items={cfg.statuses} ro={ro} onChange={(items, label) => save({ ...cfg, statuses: items }, label)} />
       <List title="Flags" items={cfg.flags} ro={ro} onChange={(items, label) => save({ ...cfg, flags: items }, label)} />
     </section>
