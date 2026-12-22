@@ -2,7 +2,12 @@
 // search (every occurrence marked, prev / next, Ctrl+F), highlights in 5 colours with comments, a highlights panel (click to jump), Markdown export, download.
 import { pdfHighlight } from '../../../ui/colors';
 import { ColorInput, ColorPicker } from '../../../ui/ColorPicker';
-import { Download, Highlighter, Ico, PanelsTopLeft, TextQuote, X } from '../../../ui/icons';
+import { Crop, Download, Highlighter, Ico, MessageSquare, MessageSquarePlus, Moon, PanelsTopLeft, Strikethrough, TextQuote, Underline, X } from '../../../ui/icons';
+import { usePdfTools, type PdfTool } from './tools';
+import { ToolLayer, type Box } from './ToolLayer';
+import { LinkLayer, destPage } from './LinkLayer';
+import { Outline } from './Outline';
+import { addMediaFiles } from '../../media/MediaSection';
 import { fieldText, setFieldOps } from '../../editor/fields';
 import { noteTemplate, quoteIntoNote } from '../../notes/sections';
 import 'pdfjs-dist/web/pdf_viewer.css';
@@ -13,7 +18,7 @@ import type { DbSession } from '../../../core/sync';
 import { useApp } from '../../../state/app';
 import { RichText } from '../../../rich/RichText';
 import { Button } from '../../../ui/ui';
-import { ANN_COLORS, addAnnOps, annotationsMarkdown, annotationsOf, deleteAnnOps, normaliseRects, updateAnnOps, type Ann, type Rect } from '../annotations';
+import { ANN_COLORS, addAnnOps, addNoteOps, annotationsMarkdown, annotationsOf, deleteAnnOps, normaliseRects, updateAnnOps, type Ann, type Rect } from '../annotations';
 import { pdfCache } from '../cache';
 import { getPdfjs, openPdf, type PdfjsLib } from '../pdfjs';
 import { usePdfViewer } from '../viewerStore';
@@ -109,9 +114,13 @@ export function PdfViewer({ session, pid, embedded = false, onClose, showTitle =
 
   // current page from scroll position
   const onScroll = () => {
-    const top = scroller.current?.scrollTop ?? 0;
+    const el = scroller.current;
+    if (!el) return;
+    // the page under the upper third of the view; at the very bottom: the last page (it can't reach the top)
+    const probe = el.scrollTop + el.clientHeight * 0.35;
     let p = 1;
-    pageEls.current.forEach((el, i) => el && el.offsetTop - 40 <= top && (p = i + 1));
+    pageEls.current.forEach((pe, i) => pe && pe.offsetTop <= probe && (p = i + 1));
+    if (el.scrollTop + el.clientHeight >= el.scrollHeight - 2) p = pageEls.current.filter(Boolean).length || p;
     setPage(p);
   };
 
@@ -178,13 +187,75 @@ export function PdfViewer({ session, pid, embedded = false, onClose, showTitle =
   };
   const highlight = (color: string) => {
     if (!pending) return;
-    const a = addAnnOps(pid, pending.page, pending.rects, pending.quote, color);
-    session.engine.apply(a.ops, { label: 'Highlight' });
+    const st = usePdfTools.getState().style;
+    const a = addAnnOps(pid, pending.page, pending.rects, pending.quote, color, st);
+    session.engine.apply(a.ops, { label: st === 'highlight' ? 'Highlight' : st === 'underline' ? 'Underline' : 'Strike through' });
     window.getSelection()?.removeAllRanges();
     setPending(null);
     setSide(true);
     setFlash(a.id);
   };
+
+  // reader tools (comment pin, figure capture) are exclusive with the ink tools
+  const tools = usePdfTools();
+  useEffect(() => {
+    if (inkUi.tool && usePdfTools.getState().tool) usePdfTools.getState().setTool(null);
+  }, [inkUi.tool]);
+  const setTool = (t: PdfTool) => {
+    if (t) useInk.getState().set({ tool: null });
+    tools.setTool(tools.tool === t ? null : t);
+  };
+  const [editAnn, setEditAnn] = useState<string | null>(null);
+  const [sideTab, setSideTab] = useState<'notes' | 'outline'>('notes');
+  const [capMsg, setCapMsg] = useState('');
+  const canvases = useRef<(HTMLCanvasElement | null)[]>([]);
+  const onDest = (dest: unknown) => {
+    if (!doc) return;
+    void destPage(doc, dest).then(n => n && goto(n));
+  };
+  const comment = (page: number, x: number, y: number) => {
+    const a = addNoteOps(pid, page, x, y);
+    session.engine.apply(a.ops, { label: 'Comment on the page' });
+    tools.setTool(null);
+    setSide(true);
+    setSideTab('notes');
+    setFlash(a.id);
+    setEditAnn(a.id);
+  };
+  const capture = (page: number, b: Box) => {
+    const cv = canvases.current[page - 1];
+    if (!cv) return;
+    const sx = Math.round(b.x * cv.width);
+    const sy = Math.round(b.y * cv.height);
+    const sw = Math.max(1, Math.round(b.w * cv.width));
+    const sh = Math.max(1, Math.round(b.h * cv.height));
+    const out = document.createElement('canvas');
+    out.width = sw;
+    out.height = sh;
+    out.getContext('2d')!.drawImage(cv, sx, sy, sw, sh, 0, 0, sw, sh);
+    tools.setTool(null);
+    out.toBlob(blob => {
+      if (!blob) return setCapMsg('Could not capture this area.');
+      const f = new File([blob], `Figure p${page}.png`, { type: 'image/png' });
+      void addMediaFiles(session, pid, [f], m => setCapMsg(m.startsWith('Added') ? `Saved to the paper's Images & videos (p. ${page}).` : m));
+    }, 'image/png');
+  };
+  const [goPage, setGoPage] = useState('');
+  // Ctrl + mouse wheel / trackpad pinch: zoom
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      setScale(cur => {
+        const base = cur || fit;
+        return Math.min(5, Math.max(0.3, +(base * (e.deltaY < 0 ? 1.1 : 1 / 1.1)).toFixed(2)));
+      });
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, [fit]);
 
   const exportMd = () => {
     const md = annotationsMarkdown(session.engine.collections, pid);
@@ -204,7 +275,7 @@ export function PdfViewer({ session, pid, embedded = false, onClose, showTitle =
   };
 
   return (
-    <div className={`pdfv${embedded ? ' embedded' : ''}`} data-testid="pdf-viewer" ref={root}>
+    <div className={`pdfv${embedded ? ' embedded' : ''}${tools.dark ? ' pdfv-dark' : ''}`} data-testid="pdf-viewer" ref={root}>
       <div className="pdfv-bar" role="toolbar" aria-label="PDF">
         <button type="button" className="tool" aria-pressed={thumbs} aria-label="Thumbnails" title="Thumbnails" onClick={() => setThumbs(!thumbs)}>
           <Ico icon={PanelsTopLeft} />
@@ -214,9 +285,18 @@ export function PdfViewer({ session, pid, embedded = false, onClose, showTitle =
             {String(c.papers?.[pid]?.title ?? '')}
           </span>
         )}
-        <span className="pdfv-page" aria-live="polite">
-          {page} / {sizes.length || '…'}
-        </span>
+        <form
+          className="pdfv-page"
+          onSubmit={e => {
+            e.preventDefault();
+            const n = Number(goPage);
+            if (n >= 1 && n <= sizes.length) goto(n, false);
+            setGoPage('');
+          }}
+        >
+          <input className="pdfv-go" aria-label="Page number (type to jump)" inputMode="numeric" value={goPage} placeholder={String(page)} onChange={e => setGoPage(e.target.value.replace(/\D/g, ''))} onBlur={() => setGoPage('')} />
+          <span>/ {sizes.length || '…'}</span>
+        </form>
         <span className="tool-sep" />
         <button type="button" className="tool" aria-label="Zoom out" onClick={() => setScale(Math.max(0.3, +(s / 1.2).toFixed(2)))}>
           −
@@ -273,8 +353,17 @@ export function PdfViewer({ session, pid, embedded = false, onClose, showTitle =
           <>
             <span className="tool-sep" />
             <InkToolbar />
+            <button type="button" className="tool" aria-pressed={tools.tool === 'comment'} aria-label="Comment on the page" title="Comment: click on the page to pin a note" onClick={() => setTool('comment')}>
+              <Ico icon={MessageSquarePlus} />
+            </button>
+            <button type="button" className="tool" aria-pressed={tools.tool === 'capture'} aria-label="Capture a figure" title="Capture: drag a box around a figure or equation; it goes to the paper's Images & videos" onClick={() => setTool('capture')}>
+              <Ico icon={Crop} />
+            </button>
           </>
         )}
+        <button type="button" className="tool" aria-pressed={tools.dark} aria-label="Dark pages" title="Dark pages (easier on the eyes at night)" onClick={() => tools.setDark(!tools.dark)}>
+          <Ico icon={Moon} />
+        </button>
         <span className="pdfv-right">
           <button type="button" className="tool" aria-pressed={side} aria-label="Highlights panel" onClick={() => setSide(!side)}>
             <Ico icon={Highlighter} /> {anns.length}
@@ -318,6 +407,13 @@ export function PdfViewer({ session, pid, embedded = false, onClose, showTitle =
                 flash={flash}
                 onAnn={id => (setFlash(id), setSide(true))}
                 refEl={el => (pageEls.current[i] = el)}
+                canvasEl={el => (canvases.current[i] = el)}
+                layers={
+                  <>
+                    <LinkLayer doc={doc} n={i + 1} onDest={onDest} />
+                    {!ro && <ToolLayer tool={tools.tool} onComment={(x, y) => comment(i + 1, x, y)} onCapture={b => capture(i + 1, b)} />}
+                  </>
+                }
                 ink={
                   <InkLayer
                     strokes={strokes.filter(k => k.page === i + 1)}
@@ -333,6 +429,19 @@ export function PdfViewer({ session, pid, embedded = false, onClose, showTitle =
           )}
           {pending && (
             <div className="hl-pop" style={{ left: pending.x, top: pending.y }} role="toolbar" aria-label="Highlight colour" onMouseUp={e => e.stopPropagation()}>
+              <span className="hl-styles" role="radiogroup" aria-label="Mark as">
+                {(
+                  [
+                    ['highlight', Highlighter, 'Highlight'],
+                    ['underline', Underline, 'Underline'],
+                    ['strike', Strikethrough, 'Strike through'],
+                  ] as const
+                ).map(([id, icon, label]) => (
+                  <button key={id} type="button" role="radio" aria-checked={tools.style === id} aria-label={label} title={label} onMouseDown={e => e.preventDefault()} onClick={() => tools.setStyle(id)}>
+                    <Ico icon={icon} size={14} />
+                  </button>
+                ))}
+              </span>
               {ANN_COLORS.map(col => (
                 <button key={col} type="button" className="sw" aria-label={`Highlight ${col}`} style={{ background: `var(--pdf-h-${col})` }} onMouseDown={e => e.preventDefault()} onClick={() => highlight(col)} />
               ))}
@@ -342,16 +451,37 @@ export function PdfViewer({ session, pid, embedded = false, onClose, showTitle =
             </div>
           )}
         </div>
-        {side && <AnnPanel session={session} pid={pid} anns={anns} flash={flash} onJump={a => (setFlash(a.id), goto(a.page))} onExport={exportMd} ro={ro} />}
+        {capMsg && (
+          <p className="pdfv-toast" role="status" onClick={() => setCapMsg('')}>
+            {capMsg}
+          </p>
+        )}
+        {side && (
+          <div className="pdfv-sidewrap">
+            <div className="seg pdfv-sidetabs" role="tablist" aria-label="Side panel">
+              <button type="button" role="tab" aria-selected={sideTab === 'notes'} onClick={() => setSideTab('notes')}>
+                Highlights
+              </button>
+              <button type="button" role="tab" aria-selected={sideTab === 'outline'} onClick={() => setSideTab('outline')}>
+                Outline
+              </button>
+            </div>
+            {sideTab === 'notes' ? (
+              <AnnPanel session={session} pid={pid} anns={anns} flash={flash} editId={editAnn} onJump={a => (setFlash(a.id), goto(a.page))} onExport={exportMd} ro={ro} />
+            ) : (
+              <aside className="pdfv-side">{doc ? <Outline doc={doc} onDest={onDest} /> : null}</aside>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );
 }
 
-function PageView(props: { lib: PdfjsLib; doc: PDFDocumentProxy; n: number; size: Size; scale: number; query: string; current: number; anns: Ann[]; flash: string | null; onAnn: (id: string) => void; refEl: (el: HTMLDivElement | null) => void; ink?: ReactNode }) {
+function PageView(props: { lib: PdfjsLib; doc: PDFDocumentProxy; n: number; size: Size; scale: number; query: string; current: number; anns: Ann[]; flash: string | null; onAnn: (id: string) => void; refEl: (el: HTMLDivElement | null) => void; ink?: ReactNode; layers?: ReactNode; canvasEl?: (el: HTMLCanvasElement | null) => void }) {
   const { lib, doc, n, size, scale, query } = props;
   const el = useRef<HTMLDivElement | null>(null);
-  const canvas = useRef<HTMLCanvasElement>(null);
+  const canvas = useRef<HTMLCanvasElement | null>(null);
   const textEl = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
   const [done, setDone] = useState(0);
@@ -408,22 +538,45 @@ function PageView(props: { lib: PdfjsLib; doc: PDFDocumentProxy; n: number; size
       }}
       style={{ width: size.w * scale, height: size.h * scale, ['--scale-factor' as string]: scale }}
     >
-      <canvas ref={canvas} style={{ width: size.w * scale, height: size.h * scale }} aria-label={`Page ${n}`} />
+      <canvas
+        ref={x => {
+          canvas.current = x;
+          props.canvasEl?.(x);
+        }}
+        style={{ width: size.w * scale, height: size.h * scale }}
+        aria-label={`Page ${n}`}
+      />
       <div className="hl-layer">
         {props.anns.flatMap(a =>
-          a.rects.map((r, i) => (
-            <div
-              key={a.id + i}
-              className={`hl-rect${props.flash === a.id ? ' flash' : ''}`}
+          a.style === 'note' ? (
+            <button
+              key={a.id}
+              type="button"
+              className={`hl-note${props.flash === a.id ? ' flash' : ''}`}
               data-ann={a.id}
-              title={a.comment || a.quote}
-              style={{ left: `${r[0] * 100}%`, top: `${r[1] * 100}%`, width: `${r[2] * 100}%`, height: `${r[3] * 100}%`, background: pdfHighlight(a.color) }}
+              title={a.comment || 'Comment'}
+              aria-label={`Comment on page ${n}`}
+              style={{ left: `${(a.rects[0]?.[0] ?? 0) * 100}%`, top: `${(a.rects[0]?.[1] ?? 0) * 100}%`, ['--c' as string]: pdfHighlight(a.color) }}
               onClick={() => props.onAnn(a.id)}
-            />
-          )),
+            >
+              <Ico icon={MessageSquare} size={14} />
+            </button>
+          ) : (
+            a.rects.map((r, i) => (
+              <div
+                key={a.id + i}
+                className={`hl-rect hl-${a.style ?? 'highlight'}${props.flash === a.id ? ' flash' : ''}`}
+                data-ann={a.id}
+                title={a.comment || a.quote}
+                style={{ left: `${r[0] * 100}%`, top: `${r[1] * 100}%`, width: `${r[2] * 100}%`, height: `${r[3] * 100}%`, ['--c' as string]: pdfHighlight(a.color) }}
+                onClick={() => props.onAnn(a.id)}
+              />
+            ))
+          ),
         )}
       </div>
       <div className="textLayer" ref={textEl} />
+      {props.layers}
       {props.ink}
     </div>
   );
@@ -459,8 +612,11 @@ function Thumb({ doc, n, size, active, onClick }: { doc: PDFDocumentProxy; n: nu
   );
 }
 
-function AnnPanel({ session, pid, anns, flash, onJump, onExport, ro }: { session: DbSession; pid: string; anns: Ann[]; flash: string | null; onJump: (a: Ann) => void; onExport: () => void; ro: boolean }) {
+function AnnPanel({ session, pid, anns, flash, editId, onJump, onExport, ro }: { session: DbSession; pid: string; anns: Ann[]; flash: string | null; editId?: string | null; onJump: (a: Ann) => void; onExport: () => void; ro: boolean }) {
   const [edit, setEdit] = useState<string | null>(null);
+  useEffect(() => {
+    if (editId) setEdit(editId);
+  }, [editId]);
   const items = useMemo(() => anns, [anns]);
   const apply = (ops: ReturnType<typeof updateAnnOps>, label?: string) => ops.length && session.engine.apply(ops, label ? { label } : {});
   return (
@@ -477,7 +633,7 @@ function AnnPanel({ session, pid, anns, flash, onJump, onExport, ro }: { session
           <li key={a.id} className={`ann${flash === a.id ? ' flash' : ''}`}>
             <button type="button" className="ann-quote" onClick={() => onJump(a)} title="Go to highlight">
               <span className="ann-dot" style={{ background: pdfHighlight(a.color) }} />
-              <span className="muted small">p. {a.page}</span> {a.quote.length > 220 ? a.quote.slice(0, 218) + '…' : a.quote}
+              <span className="muted small">p. {a.page}</span> {a.style === 'note' ? <i className="muted">Comment on the page</i> : a.quote.length > 220 ? a.quote.slice(0, 218) + '…' : a.quote}
             </button>
             {edit === a.id ? (
               <textarea

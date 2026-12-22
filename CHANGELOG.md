@@ -5,6 +5,17 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/); ve
 ## [Unreleased]
 Planned ideas live in [docs/TODO.md](docs/TODO.md).
 
+## [2.4.0] - 2026-12-22
+### Added
+- **Underline and strike-through**: the pop-up after selecting text now has *Highlight · Underline · Strike through*, then the colour.
+- **Comments on the page**: the speech-bubble tool, then click where it belongs; a pin appears there and the comment opens in the side panel.
+- **Capture a figure**: the crop tool, then drag a box around a figure or equation; it is saved as a picture in the paper's *Images & videos* ("Figure p3.png").
+- **Outline**: the side panel has *Highlights · Outline*; click a section to jump.
+- **Links work**: web links open in a new tab; links inside the paper (citations, figures, sections) jump to their page.
+- **Dark pages** (moon button, per device), a **page number box** (type a page, Enter), and **Ctrl + mouse wheel / pinch** to zoom.
+### Fixed
+- The page number showed the second-to-last page when the last page was in view.
+
 ## [2.3.0] - 2026-12-22
 ### Added
 - **Your own colours everywhere**: tags, status steps and flags, sticky notes, the database colour, PDF highlights, pen ink and note text / note highlights now have the suggested swatches **plus** a colour wheel (any colour, with its hex code). Custom colours are blended with the theme so text stays readable in light and dark.

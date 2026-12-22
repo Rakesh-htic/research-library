@@ -102,5 +102,8 @@ Small JSON files next to `database.json` (`appProperties: rl_kind=side, rl_db, r
 ## Note sections (2.0)
 A paper's note is still ONE Markdown text (`notes/{pid}.text`). The reader's section tabs are its `## Heading` parts, matched to `settings/db.noteTemplate` by name (case-insensitive). Text before the first heading is "Other"; headings not in the template are kept untouched. So old notes, search, the list cell and every export see the same text. A highlight sent to the notes becomes `> quote (p. N)` in the *Quotes* section.
 
+## PDF annotations (2.4)
+`annotations/{id}` may carry `style`: `highlight` (default, field absent) · `underline` · `strike` · `note` (a comment pinned at `rects[0]`'s x, y; `quote` empty). Older versions show underline / strike as highlights and ignore notes' position.
+
 ## Colours (2.3)
 Wherever a colour is stored (tags, marks steps / flags, sticky notes, database colour): a palette index `0..7` (theme-aware tokens) **or** `"#rrggbb"`. PDF highlights: `yellow|green|blue|pink|orange` or `"#rrggbb"`. Notes: `{#rrggbb|text}` and `{hl-#rrggbb|text}` besides the named colours; rendered as `data-c` / `data-h` and painted after sanitising (inline styles stay forbidden). Older app versions show a custom colour without its tint.

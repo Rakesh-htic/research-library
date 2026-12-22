@@ -116,7 +116,8 @@ test('viewer: pages render, search, highlight a selection, comment, side panel; 
   await row.getByRole('link', { name: 'PDF', exact: true }).click();
   const v = page.getByTestId('pdf-viewer');
   await expect(v.locator('.pdfpage')).toHaveCount(3);
-  await expect(v.locator('.pdfv-page')).toHaveText('1 / 3');
+  await expect(v.locator('.pdfv-go')).toHaveAttribute('placeholder', '1');
+  await expect(v.locator('.pdfv-page')).toContainText('/ 3');
   await expect(v.locator('.pdfpage').first().locator('.textLayer span').first()).toBeVisible();
   // search
   await v.getByLabel('Search in PDF').fill('passivity');
