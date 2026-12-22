@@ -47,6 +47,7 @@ export const useApp = create<AppState>((set, get) => {
   async function startLibrary(profile: Profile) {
     adapter = FAKE_BACKEND ? new MemoryAdapter(FAKE_DRIVE_KEY, auth) : new DriveAdapter(auth);
     const library = new Library(adapter, new DexieStore(profile.email || 'default'));
+    library.who = profile.email || null;
     library.subscribe(() => set({ registry: library.registry }));
     set({ library, registry: library.registry, libError: '' });
     exposeDevApi(library);

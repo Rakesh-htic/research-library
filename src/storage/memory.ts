@@ -2,7 +2,7 @@
 // (so an e2e "reload" keeps the fake Drive), and can simulate being offline.
 import { StorageError, type ChunkInfo, type DbRef, type FileRef, type StorageAdapter, type StoredDb, type Version, type FileFolder } from './types';
 
-type FakeFile = { id: string; name: string; parent: string; kind: string; db?: string; index?: number; text?: string; blob?: string; mime?: string; version: number; trashed: boolean };
+type FakeFile = { id: string; name: string; parent: string; kind: string; db?: string; index?: number; writer?: string; text?: string; blob?: string; mime?: string; version: number; trashed: boolean };
 type State = { files: Record<string, FakeFile>; seq: number };
 
 export class MemoryAdapter implements StorageAdapter {
@@ -156,22 +156,22 @@ export class MemoryAdapter implements StorageAdapter {
     await this.gate('listChunks');
     return Object.values(this.s.files)
       .filter(f => f.kind === 'chunk' && f.db === db.dbId && !f.trashed && !this.inTrashedFolder(f))
-      .map(f => ({ index: f.index ?? 0, fileId: f.id, version: String(f.version), size: (f.text ?? '').length }))
-      .sort((a, b) => a.index - b.index);
+      .map(f => ({ index: f.index ?? 0, fileId: f.id, version: String(f.version), size: (f.text ?? '').length, writer: f.writer ?? '' }))
+      .sort((a, b) => a.writer.localeCompare(b.writer) || a.index - b.index);
   }
-  async readChunk(db: DbRef, index: number) {
+  async readChunk(db: DbRef, index: number, writer = '') {
     await this.gate('readChunk');
-    const f = this.find(x => x.kind === 'chunk' && x.db === db.dbId && x.index === index);
+    const f = this.find(x => x.kind === 'chunk' && x.db === db.dbId && x.index === index && (x.writer ?? '') === writer);
     if (!f) throw new StorageError('Chunk not found', 'not_found', 404);
     return f.text ?? '';
   }
-  async writeChunk(db: DbRef, index: number, text: string): Promise<ChunkInfo> {
+  async writeChunk(db: DbRef, index: number, text: string, writer = ''): Promise<ChunkInfo> {
     await this.gate('writeChunk');
-    let f = this.find(x => x.kind === 'chunk' && x.db === db.dbId && x.index === index);
-    if (!f) f = this.add({ name: chunkName(index), parent: this.sub(db, 'history').id, kind: 'chunk', db: db.dbId, index, text });
+    let f = this.find(x => x.kind === 'chunk' && x.db === db.dbId && x.index === index && (x.writer ?? '') === writer);
+    if (!f) f = this.add({ name: chunkName(index, writer), parent: this.sub(db, 'history').id, kind: 'chunk', db: db.dbId, index, text, ...(writer ? { writer } : {}) });
     else f.text = text;
     const version = this.touch(f);
-    return { index, fileId: f.id, version, size: text.length };
+    return { index, fileId: f.id, version, size: text.length, writer };
   }
 
   async writeBackup(db: DbRef, day: string, doc: unknown, keep: number) {
@@ -247,4 +247,4 @@ export class MemoryAdapter implements StorageAdapter {
   }
 }
 
-export const chunkName = (index: number) => `events-${String(index).padStart(6, '0')}.jsonl`;
+export const chunkName = (index: number, writer = '') => `events-${writer ? writer + '-' : ''}${String(index).padStart(6, '0')}.jsonl`;

@@ -8,7 +8,8 @@ export const ColorValue = z.union([z.number().int().min(0).max(7), z.string().re
 export const REGISTRY_SCHEMA = 'rl-registry';
 export const REGISTRY_VERSION = 1;
 export const SNAPSHOT_SCHEMA = 'research-library-web';
-export const SNAPSHOT_VERSION = 1;
+// 2 (2.5): log.writers (one log per device) + stamps (newest event per document)
+export const SNAPSHOT_VERSION = 2;
 
 // ---------- registry (_app/registry.json) ----------
 export const DbEntry = z

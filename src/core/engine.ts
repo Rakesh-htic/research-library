@@ -33,6 +33,14 @@ export class Engine {
   /** Set to true for data written by a newer app version. */
   readOnly = false;
   now: () => number = () => Date.now();
+  /** New events are always stamped after every event this device has seen (2.5: a slow clock
+   *  never makes your newer edit lose to an older one). */
+  clockFloor = 0;
+  /** Who makes the changes (shared databases): stored on each event. */
+  who: string | null = null;
+  private tick() {
+    return Math.max(this.now(), this.clockFloor + 1);
+  }
 
   constructor(collections: Collections = {}) {
     this.collections = clone(collections);
@@ -77,18 +85,19 @@ export class Engine {
   }
 
   // ---------- the one write path ----------
-  /** opts.noUndo: system writes (sync merge) that must not appear on the undo stack. */
-  apply(ops: Op[], meta: Meta = {}, opts: { noUndo?: boolean } = {}): ApplyResult {
+  /** opts.noUndo: system writes (sync merge) that must not appear on the undo stack.
+   *  opts.force: record an event even when the document doesn't change (sync merge re-stamps a kept value). */
+  apply(ops: Op[], meta: Meta = {}, opts: { noUndo?: boolean; force?: boolean } = {}): ApplyResult {
     if (this.readOnly) throw new Error('Read-only: this database was saved by a newer app version. Update the app.');
     const by: By = meta.by ?? 'user';
     const label = meta.label ?? '';
-    const now = this.now();
+    const now = this.tick();
     const groupable =
       !opts.noUndo && by === 'user' && !label && !!this.last && this.last.by === 'user' && !this.last.label &&
       now - this.last.t < GROUP_MS && this.undoStack[this.undoStack.length - 1] === this.last.act;
     const act = groupable && this.last ? this.last.act : 'a' + now.toString(36) + Math.random().toString(36).slice(2, 6);
     const t = new Date(now).toISOString();
-    const base = { t, act, by, ...(label ? { label } : {}), ...(meta.ref ? { ref: meta.ref } : {}) };
+    const base = { t, act, by, ...(label ? { label } : {}), ...(meta.ref ? { ref: meta.ref } : {}), ...(this.who ? { who: this.who } : {}) };
     const done: { col: string; id: string; before: Doc | null }[] = [];
     const events: RLEvent[] = [];
     try {
@@ -103,7 +112,7 @@ export class Engine {
         }
         const before = clone(this.get(o.col, o.id));
         const after = o.op === 'set' ? clone(validateDoc(o.col, o.doc)) : null;
-        if (same(before, after)) continue;
+        if (same(before, after) && !opts.force) continue;
         this.put(o.col, o.id, after);
         done.push({ col: o.col, id: o.id, before });
         const e: DocEvent = { id: eventId(now), ...base, op: o.op, col: o.col, docId: o.id, before, after };
@@ -160,7 +169,7 @@ export class Engine {
   /** Empty trash: record which actions were purged (the log keeps every line). Not undoable. */
   purge(acts: string[]): RLEvent[] {
     if (this.readOnly || !acts.length) return [];
-    const now = this.now();
+    const now = this.tick();
     const e: RLEvent = { id: eventId(now), t: new Date(now).toISOString(), act: 'p' + now.toString(36), by: 'user', op: 'purge', acts };
     for (const l of this.listeners) l([e]);
     return [e];

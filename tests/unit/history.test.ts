@@ -99,3 +99,14 @@ describe('backups', () => {
     expect(e.get('notes', 'W1')).toMatchObject({ text: 'later' });
   });
 });
+
+import { whoLabel } from '../../src/modules/history/history';
+describe('who made a change (2.5)', () => {
+  it('you, another person, or the kind of change', () => {
+    expect(whoLabel({ by: 'user' }, 'me@x.org')).toBe('you');
+    expect(whoLabel({ by: 'user', who: 'Me@x.org' }, 'me@x.org')).toBe('you');
+    expect(whoLabel({ by: 'user', who: 'priya.k@x.org' }, 'me@x.org')).toBe('priya k');
+    expect(whoLabel({ by: 'undo', who: 'priya.k@x.org' }, 'me@x.org')).toBe('priya k · undo');
+    expect(whoLabel({ by: 'import' }, null)).toBe('import');
+  });
+});

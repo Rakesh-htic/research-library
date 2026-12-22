@@ -26,6 +26,8 @@ export class Library {
   private closeTimers = new Map<string, ReturnType<typeof setTimeout>>();
   /** Delay before an unused session is closed (StrictMode mounts twice). */
   closeDelay = 1500;
+  /** The signed-in account: stored on every change as `who` (2.5, for shared databases). */
+  who: string | null = null;
 
   constructor(
     readonly adapter: StorageAdapter,
@@ -102,9 +104,13 @@ export class Library {
         void this.saveRegistry();
       },
     });
-    this.sessions.set(id, p);
-    p.catch(() => this.sessions.delete(id));
-    return p;
+    const q = p.then(s => {
+      s.engine.who = this.who;
+      return s;
+    });
+    this.sessions.set(id, q);
+    q.catch(() => this.sessions.delete(id));
+    return q;
   }
   /** For views: open + keep open while used. Pair every acquire with a release. */
   acquire(id: string): Promise<DbSession> {

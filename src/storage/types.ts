@@ -7,7 +7,8 @@ export type DbRef = { dbId: string; folderId: string };
 /** An opaque version tag (Drive file `version`). Changes whenever the file changes. */
 export type Version = string;
 
-export type ChunkInfo = { index: number; fileId: string; version: Version; size: number };
+/** A history chunk. `writer` = the device log it belongs to ('' = the single log of databases before 2.5). */
+export type ChunkInfo = { index: number; fileId: string; version: Version; size: number; writer: string };
 
 export type FileRef = { fileId: string; name: string; size: number };
 
@@ -53,10 +54,11 @@ export interface StorageAdapter {
   writeSnapshot(db: DbRef, doc: unknown): Promise<Version>;
 
   // ---------- history (append-only log, chunked) ----------
+  /** Chunks of every writer's log (2.5: one log per device, so writers never overwrite each other). */
   listChunks(db: DbRef): Promise<ChunkInfo[]>;
-  readChunk(db: DbRef, index: number): Promise<string>;
-  /** Create or overwrite chunk `index` with the full text. */
-  writeChunk(db: DbRef, index: number, text: string): Promise<ChunkInfo>;
+  readChunk(db: DbRef, index: number, writer?: string): Promise<string>;
+  /** Create or overwrite chunk `index` of `writer`'s log with the full text. */
+  writeChunk(db: DbRef, index: number, text: string, writer?: string): Promise<ChunkInfo>;
 
   // ---------- backups ----------
   /** Write backups/database-<day>.json if missing; keep the newest `keep`. */

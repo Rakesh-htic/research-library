@@ -1,16 +1,22 @@
 // Sync engine for one open database. Local-first: edits land in memory + IndexedDB (outbox) at once;
 // push is debounced 2 s (and runs on tab hide/close); pull runs on open, on focus and every 60 s.
 //
-// Push order is crash-safe: history chunk first, then the snapshot. On load, events in the log
-// beyond the snapshot's eventCount are replayed. Remote changes are merged per document
+// Push order is crash-safe: history chunk first, then the snapshot. On load, events in the logs
+// beyond the snapshot's counts are replayed. Remote changes are merged per document
 // (merge.ts): last writer wins by event time; a text field changed on both sides keeps the local
 // text and stores the remote one in the `conflicts` collection for review.
+//
+// 2.5 (many writers, e.g. a shared database): every device appends only to its OWN log
+// (history/events-<wid>-NNNNNN.jsonl), so two people saving at once never overwrite each other.
+// Events are applied newest-wins per document (`stamps` = id of the newest event applied), so every
+// device ends with the same data whatever order the logs arrive in. The single log of older
+// databases (writer '') is kept and read, never written again.
 import { Engine, clone, replay, same, type Op } from './engine';
 import { merge3 } from './merge';
 import { migrateSnapshot } from './migrations';
 import { RLEvent, SNAPSHOT_SCHEMA, SNAPSHOT_VERSION, Snapshot, type Collections, type Doc } from './schemas';
 import { shortId, ulidTime } from './ids';
-import type { ChunkCount, LocalDb, LocalStore } from '../storage/local';
+import type { ChunkCount, LocalDb, LocalStore, Logs } from '../storage/local';
 import { StorageError, type DbRef, type StorageAdapter, type FileFolder } from '../storage/types';
 
 export const CHUNK_MAX_EVENTS = 2000;
@@ -34,12 +40,33 @@ export type SessionHooks = {
   onFolderChanged?: (folderId: string) => void;
 };
 
+const structuredCloneLogs = (l: Logs): Logs => Object.fromEntries(Object.entries(l).map(([w, cs]) => [w, cs.map(c => ({ ...c }))]));
 const today = () => new Date().toISOString().slice(0, 10);
 const evTime = (e: RLEvent) => Date.parse(e.t) || ulidTime(e.id);
 
 export function statsOf(c: Collections): DbStats {
   const notes = Object.values(c.notes ?? {}).filter(n => typeof n.text === 'string' && n.text.trim()).length;
   return { papers: Object.keys(c.papers ?? {}).length, notes };
+}
+
+const docKey = (col: string, id: string) => col + '\u0000' + id;
+const byId = (a: RLEvent, b: RLEvent) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+const total = (logs: Logs) => Object.values(logs).reduce((n, cs) => n + cs.reduce((m, c) => m + c.count, 0), 0);
+
+/** Apply recorded events newest-wins per document: an event older than the one already applied to
+ *  that document is skipped. Mutates and returns `c`; updates `stamps`. */
+export function applyLww(c: Collections, stamps: Record<string, string>, events: RLEvent[]): Collections {
+  for (const e of events.slice().sort(byId)) {
+    if (e.op !== 'set' && e.op !== 'del') continue;
+    const k = docKey(e.col, e.docId);
+    const s = stamps[k];
+    if (s && s > e.id) continue;
+    stamps[k] = e.id;
+    const col = c[e.col] ?? (c[e.col] = {});
+    if (e.after == null) delete col[e.docId];
+    else col[e.docId] = clone(e.after);
+  }
+  return c;
 }
 
 function parseLines(text: string): RLEvent[] {
@@ -92,6 +119,14 @@ export class DbSession {
   get ref(): DbRef {
     return { dbId: this.info.dbId, folderId: this.info.folderId };
   }
+  /** Raise the engine's clock floor to an event id we have seen. */
+  private seen(id: string | null | undefined) {
+    if (id) this.engine.clockFloor = Math.max(this.engine.clockFloor, ulidTime(id));
+  }
+  /** This device's own log id in this database. */
+  get writer(): string {
+    return this.local.wid!;
+  }
   get pending() {
     return this.outbox.length;
   }
@@ -124,9 +159,15 @@ export class DbSession {
       lastBackupDay: null,
       readOnly: false,
     };
+    // 2.5: a local copy from before has one log ('') and no stamps; this device gets its own log id
+    if (!this.local.logs) this.local = { ...this.local, logs: this.local.chunks.length ? { '': this.local.chunks } : {} };
+    if (!this.local.stamps) this.local = { ...this.local, stamps: {} };
+    if (!this.local.wid) this.local = { ...this.local, wid: shortId('w') };
     this.outbox = await this.store.getOutbox(this.info.dbId);
     this.engine.replaceCollections(replay(clone(this.local.base), this.outbox));
     this.engine.rememberEvents(this.outbox);
+    this.seen(this.local.lastEventId);
+    for (const e of this.outbox) this.seen(e.id);
     this.engine.readOnly = this.local.readOnly;
     this.engine.subscribe(evs => this.onLocalEvents(evs));
     this.state = this.local.readOnly ? { kind: 'readonly' } : this.outbox.length ? { kind: 'saving', pending: this.outbox.length } : { kind: 'saved' };
@@ -316,13 +357,14 @@ export class DbSession {
       this.setState({ kind: 'readonly' });
       return;
     }
-    const snapChunks = ((S as { log?: { chunks?: ChunkCount[] } }).log?.chunks ?? []).slice();
+    const SL = (S as { log?: { chunks?: ChunkCount[]; writers?: Logs } }).log;
+    const snapLogs: Logs = SL?.writers ? structuredCloneLogs(SL.writers) : SL?.chunks?.length ? { '': SL.chunks.slice() } : {};
     const hasLocal = this.local.remoteVersion !== null && S.eventCount >= this.local.syncedCount;
-    const P = hasLocal ? this.local.syncedCount : S.eventCount;
     const B: Collections = hasLocal ? this.local.base : (S.collections as Collections);
-    const counts = hasLocal ? this.local.chunks.slice() : snapChunks;
+    const stamps: Record<string, string> = hasLocal ? { ...this.local.stamps } : { ...((S as { stamps?: Record<string, string> }).stamps ?? {}) };
+    const logs: Logs = hasLocal ? structuredCloneLogs(this.local.logs ?? {}) : snapLogs;
 
-    const { events: remoteNew, counts: newCounts, lastText } = await this.readFrom(P, counts);
+    const { events: remoteNew, logs: newLogs, ownText } = await this.readNew(logs);
 
     // our own events that already reached the log (crash between chunk and snapshot write)
     const outIds = new Set(this.outbox.map(e => e.id));
@@ -335,23 +377,28 @@ export class DbSession {
     const foreign = remoteNew.filter(e => !outIds.has(e.id));
 
     const oldBase = hasLocal ? this.local.base : B;
-    const newBase = replay(clone(B), remoteNew);
+    const newBase = applyLww(clone(B), stamps, remoteNew);
     const mergeOps = this.mergeOps(oldBase, newBase, foreign);
+    const sorted = remoteNew.slice().sort(byId);
 
     this.local = {
       ...this.local,
       base: newBase,
-      syncedCount: P + remoteNew.length,
-      chunks: newCounts,
-      lastChunkText: lastText,
+      logs: newLogs,
+      stamps,
+      chunks: newLogs[''] ?? [],
+      syncedCount: total(newLogs),
+      ownText: ownText !== undefined ? ownText : hasLocal ? (this.local.ownText ?? null) : null,
+      lastChunkText: null,
       remoteVersion: snap.version,
-      lastEventId: remoteNew.length ? remoteNew[remoteNew.length - 1]!.id : S.lastEventId,
+      lastEventId: sorted.length ? sorted[sorted.length - 1]!.id : S.lastEventId,
       name: S.name || this.local.name,
     };
     await this.store.putDb(this.local);
     this.engine.rememberEvents(remoteNew);
+    this.seen(this.local.lastEventId);
     this.engine.replaceCollections(replay(clone(newBase), this.outbox));
-    if (mergeOps.length) this.engine.apply(mergeOps, { label: 'Sync merge' }, { noUndo: true });
+    if (mergeOps.length) this.engine.apply(mergeOps, { label: 'Sync merge' }, { noUndo: true, force: true });
     this.emit();
   }
 
@@ -374,47 +421,50 @@ export class DbSession {
       const l = localWorking[col]?.[id] ?? null;
       const r = newBase[col]?.[id] ?? null;
       const m = merge3(b, l, r, lt, rt);
-      if (!same(m.value, l)) ops.push(m.value == null ? { op: 'del', col, id } : { op: 'set', col, id, doc: m.value as Doc });
+      // a new event (stamped after everything seen) whenever the result isn't simply the remote value,
+      // so newest-wins keeps the merged result on every device
+      if (!same(m.value, l) || !same(m.value, r)) ops.push(m.value == null ? { op: 'del', col, id } : { op: 'set', col, id, doc: m.value as Doc });
       for (const c of m.conflicts)
         ops.push({ op: 'set', col: 'conflicts', id: shortId('x'), doc: { col, docId: id, path: c.path, local: c.local, remote: c.remote, t: now } });
     }
     return ops;
   }
 
-  /** Read log events from position P onward. `counts` = known events per chunk. */
-  private async readFrom(P: number, counts: ChunkCount[]) {
+  /** Events in every writer's log beyond what `logs` already counts. Only chunks that are new or
+   *  whose file changed are downloaded. `ownText` = this device's last chunk text, if it was read. */
+  private async readNew(logs: Logs): Promise<{ events: RLEvent[]; logs: Logs; ownText?: string | null }> {
     const list = await this.adapter.listChunks(this.ref);
-    if (!list.length) return { events: [] as RLEvent[], counts: [] as ChunkCount[], lastText: null as string | null };
-    const known = counts.slice().sort((a, b) => a.index - b.index);
-    let acc = 0;
-    let start = list[0]!.index;
-    let skip = P;
-    for (let i = 0; i < known.length; i++) {
-      const c = known[i]!;
-      const isLast = i === known.length - 1;
-      if (!isLast && P >= acc + c.count) {
-        acc += c.count;
-        continue;
-      }
-      start = c.index;
-      skip = P - acc;
-      break;
-    }
+    const byWriter = new Map<string, typeof list>();
+    for (const ch of list) byWriter.set(ch.writer, [...(byWriter.get(ch.writer) ?? []), ch]);
     const out: RLEvent[] = [];
-    const newCounts = new Map(known.map(c => [c.index, c.count]));
-    let lastText: string | null = null;
-    for (const ch of list) {
-      if (ch.index < start) continue;
-      const text = await this.adapter.readChunk(this.ref, ch.index);
-      const evs = parseLines(text);
-      if (ch.index === start) {
+    const next: Logs = {};
+    let ownText: string | null | undefined;
+    for (const [w, chunks] of byWriter) {
+      const known = (logs[w] ?? []).slice().sort((a, b) => a.index - b.index);
+      const knownAt = new Map(known.map(c => [c.index, c]));
+      const lastKnown = known.length ? known[known.length - 1]!.index : -1;
+      const res = new Map<number, ChunkCount>();
+      chunks.sort((a, b) => a.index - b.index);
+      for (const ch of chunks) {
+        const k = knownAt.get(ch.index);
+        // unchanged file, or a full older chunk from before versions were kept
+        if (k && (k.v === ch.version || (k.v === undefined && ch.index < lastKnown))) {
+          res.set(ch.index, { ...k, v: ch.version });
+          continue;
+        }
+        const text = await this.adapter.readChunk(this.ref, ch.index, w);
+        const evs = parseLines(text);
+        const skip = k?.count ?? 0;
         if (skip > evs.length) throw new Error('History log is shorter than expected: open the database again to resync.');
         out.push(...evs.slice(skip));
-      } else out.push(...evs);
-      newCounts.set(ch.index, evs.length);
-      lastText = text;
+        res.set(ch.index, { index: ch.index, count: evs.length, v: ch.version });
+        if (w === this.local.wid && ch === chunks[chunks.length - 1]) ownText = text;
+      }
+      for (const k of known) if (!res.has(k.index)) res.set(k.index, k); // a chunk we know but Drive didn't list: keep its count
+      next[w] = [...res.values()].sort((a, b) => a.index - b.index);
     }
-    return { events: out, counts: [...newCounts].map(([index, count]) => ({ index, count })).sort((a, b) => a.index - b.index), lastText };
+    for (const [w, k] of Object.entries(logs)) if (!next[w]) next[w] = k;
+    return ownText === undefined ? { events: out, logs: next } : { events: out, logs: next, ownText };
   }
 
   // ---------- push ----------
@@ -454,15 +504,17 @@ export class DbSession {
   private async pushInner() {
     const events = this.outbox.slice();
     if (!events.length) return;
-    const counts = this.local.chunks.map(c => ({ ...c }));
+    const wid = this.writer;
+    const logs = structuredCloneLogs(this.local.logs ?? {});
+    const counts = (logs[wid] ??= []);
     if (!counts.length) counts.push({ index: 1, count: 0 });
     let cur = counts[counts.length - 1]!;
-    let text = this.local.lastChunkText ?? (cur.count > 0 ? await this.adapter.readChunk(this.ref, cur.index) : '');
+    let text = this.local.ownText ?? (cur.count > 0 ? await this.adapter.readChunk(this.ref, cur.index, wid) : '');
     let dirty = false;
     for (const e of events) {
       const line = JSON.stringify(e) + '\n';
       if (cur.count > 0 && (cur.count >= CHUNK_MAX_EVENTS || text.length + line.length > CHUNK_MAX_CHARS)) {
-        if (dirty) await this.adapter.writeChunk(this.ref, cur.index, text);
+        if (dirty) cur.v = (await this.adapter.writeChunk(this.ref, cur.index, text, wid)).version;
         cur = { index: cur.index + 1, count: 0 };
         counts.push(cur);
         text = '';
@@ -471,7 +523,7 @@ export class DbSession {
       cur.count++;
       dirty = true;
     }
-    if (dirty) await this.adapter.writeChunk(this.ref, cur.index, text);
+    if (dirty) cur.v = (await this.adapter.writeChunk(this.ref, cur.index, text, wid)).version;
 
     // daily backup = the data as it was BEFORE today's first save (like the desktop app)
     const day = today();
@@ -485,27 +537,36 @@ export class DbSession {
         /* a failed backup must not block saving; retried next push */
       }
     }
-    const newBase = replay(clone(this.local.base), events);
-    const eventCount = this.local.syncedCount + events.length;
-    const snapshot: Snapshot & { log: { chunks: ChunkCount[] } } = {
+    const stamps = { ...this.local.stamps };
+    const newBase = applyLww(clone(this.local.base), stamps, events);
+    const eventCount = total(logs);
+    const sorted = events.slice().sort(byId);
+    const snapshot: Snapshot & { log: { chunks: ChunkCount[]; writers: Logs }; stamps: Record<string, string> } = {
       schema: SNAPSHOT_SCHEMA,
       version: SNAPSHOT_VERSION,
       dbId: this.info.dbId,
       name: this.info.name,
       created: this.info.created,
       saved: new Date().toISOString(),
-      lastEventId: events[events.length - 1]!.id,
+      lastEventId: sorted[sorted.length - 1]!.id,
       eventCount,
-      log: { chunks: counts },
+      log: { chunks: logs[''] ?? [], writers: logs },
+      stamps,
       collections: newBase,
     };
     const version = await this.adapter.writeSnapshot(this.ref, snapshot);
     const ids = events.map(e => e.id);
     const idSet = new Set(ids);
     this.outbox = this.outbox.filter(e => !idSet.has(e.id));
-    this.local = { ...this.local, base: newBase, syncedCount: eventCount, chunks: counts, lastChunkText: text, remoteVersion: version, lastEventId: snapshot.lastEventId };
+    this.local = { ...this.local, base: newBase, stamps, logs, syncedCount: eventCount, chunks: logs[''] ?? [], ownText: text, lastChunkText: null, remoteVersion: version, lastEventId: snapshot.lastEventId };
     await this.store.putDb(this.local);
     await this.store.removeOutbox(this.info.dbId, ids);
+    // newest-wins may have kept another writer's newer value: show what Drive now has (+ edits still waiting)
+    const working = replay(clone(newBase), this.outbox);
+    if (!same(working, this.engine.collections)) {
+      this.engine.replaceCollections(working);
+      this.emit();
+    }
     this.hooks.onStats?.(statsOf(newBase));
   }
 
@@ -521,7 +582,8 @@ export class DbSession {
         saved: new Date().toISOString(),
         lastEventId: null,
         eventCount: 0,
-        log: { chunks: [] },
+        log: { chunks: [], writers: {} },
+        stamps: this.local.stamps ?? {},
         collections: this.local.base,
       };
       const version = await this.adapter.writeSnapshot(this.ref, snapshot);
@@ -542,7 +604,7 @@ export class DbSession {
       (this.info as { folderId: string }).folderId = ref.folderId;
       this.hooks.onFolderChanged?.(ref.folderId);
       // everything this device has becomes the new truth: base + outbox → snapshot, log restarts
-      this.local = { ...this.local, folderId: ref.folderId, chunks: [], lastChunkText: null, syncedCount: 0, remoteVersion: null, lastBackupDay: null };
+      this.local = { ...this.local, folderId: ref.folderId, chunks: [], logs: {}, ownText: null, lastChunkText: null, syncedCount: 0, remoteVersion: null, lastBackupDay: null };
       await this.store.putDb(this.local);
       const snapshot = {
         schema: SNAPSHOT_SCHEMA,
@@ -553,7 +615,8 @@ export class DbSession {
         saved: new Date().toISOString(),
         lastEventId: null,
         eventCount: 0,
-        log: { chunks: [] },
+        log: { chunks: [], writers: {} },
+        stamps: this.local.stamps ?? {},
         collections: this.local.base,
       };
       const version = await this.adapter.writeSnapshot(this.ref, snapshot);
@@ -570,7 +633,7 @@ export class DbSession {
     const seen = new Set<string>();
     try {
       for (const ch of await this.adapter.listChunks(this.ref))
-        for (const e of parseLines(await this.adapter.readChunk(this.ref, ch.index)))
+        for (const e of parseLines(await this.adapter.readChunk(this.ref, ch.index, ch.writer)))
           if (!seen.has(e.id)) {
             seen.add(e.id);
             out.push(e);
@@ -583,6 +646,7 @@ export class DbSession {
         seen.add(e.id);
         out.push(e);
       }
+    out.sort(byId); // logs of several writers → one timeline
     this.engine.rememberEvents(out);
     return out;
   }

@@ -122,7 +122,7 @@ describe('sync: crash safety', () => {
     // the first device retries: no duplicate lines in the log
     await a.flush();
     expect(a.state.kind).toBe('saved');
-    const text = await drive.readChunk(a.ref, 1);
+    const text = await drive.readChunk(a.ref, 1, a.writer);
     expect(text.trim().split('\n')).toHaveLength(1);
   });
 
@@ -224,5 +224,71 @@ describe('sync: history, purge, backups', () => {
     expect(bks).toHaveLength(1);
     const data = await b.readBackup(bks[0]!.fileId);
     expect(data.notes?.W1).toMatchObject({ text: 'one' });
+  });
+});
+
+describe('sync: many writers (2.5)', () => {
+  it('two devices saving at the same moment: nothing is lost', async () => {
+    const { a, device } = await setup();
+    const b = await device();
+    await b.pull();
+    a.engine.apply([{ op: 'set', col: 'notes', id: 'A', doc: note('from a') }]);
+    b.engine.apply([{ op: 'set', col: 'notes', id: 'B', doc: note('from b') }]);
+    // both push without seeing each other (the race a single shared log loses)
+    await Promise.all([a.flush(), b.flush()]);
+    await a.pull({ deep: true });
+    await b.pull({ deep: true });
+    for (const s of [a, b]) {
+      expect(s.engine.get('notes', 'A')).toMatchObject({ text: 'from a' });
+      expect(s.engine.get('notes', 'B')).toMatchObject({ text: 'from b' });
+    }
+    // a fresh device too
+    const c = await device();
+    await c.pull({ deep: true });
+    expect(Object.keys(c.engine.list('notes')).sort()).toEqual(['A', 'B']);
+    expect(a.writer).not.toBe(b.writer);
+  });
+
+  it('same document from two writers: every device ends with the newest edit, whatever order it reads', async () => {
+    const { a, device } = await setup();
+    const b = await device();
+    await b.pull();
+    a.engine.now = () => Date.parse('2026-03-01T10:00:00Z');
+    b.engine.now = () => Date.parse('2026-03-01T10:00:05Z');
+    a.engine.apply([{ op: 'set', col: 'marks', id: 'P1', doc: { stars: 2 } }]);
+    b.engine.apply([{ op: 'set', col: 'marks', id: 'P1', doc: { stars: 4 } }]);
+    await b.flush(); // the newer edit reaches Drive first
+    await a.flush();
+    await b.pull({ deep: true });
+    const c = await device();
+    await c.pull({ deep: true });
+    for (const s of [a, b, c]) expect(s.engine.get('marks', 'P1')).toMatchObject({ stars: 4 });
+  });
+
+  it('a database from before 2.5 (one log, snapshot v1) keeps working and its old log stays readable', async () => {
+    const drive = new MemoryAdapter();
+    await drive.init();
+    const ref = await drive.createDatabase('old', 'Old');
+    const ev = (id: string, docId: string, text: string) => ({ id, t: '2026-01-01T00:00:00Z', act: 'a' + id, by: 'user', op: 'set', col: 'notes', docId, before: null, after: note(text) });
+    const line1 = JSON.stringify(ev('01HZZZZZZZ0000000000000001-x', 'W1', 'in snapshot'));
+    const line2 = JSON.stringify(ev('01HZZZZZZZ0000000000000002-x', 'W2', 'only in log'));
+    await drive.writeChunk(ref, 1, line1 + '\n' + line2 + '\n'); // legacy writer ''
+    await drive.writeSnapshot(ref, { schema: (await import('../../src/core/schemas')).SNAPSHOT_SCHEMA, version: 1, dbId: 'old', name: 'Old', created: '2026-01-01', saved: '2026-01-01', lastEventId: null, eventCount: 1, log: { chunks: [{ index: 1, count: 1 }] }, collections: { notes: { W1: note('in snapshot') } } });
+    const info: DbInfo = { dbId: 'old', folderId: ref.folderId, name: 'Old', created: '2026-01-01' };
+    const s = await DbSession.open(drive, new MemoryStore(), info);
+    sessions.push(s);
+    await s.pull({ deep: true });
+    expect(s.state.kind).toBe('saved');
+    expect(s.engine.get('notes', 'W2')).toMatchObject({ text: 'only in log' });
+    s.engine.apply([{ op: 'set', col: 'notes', id: 'W3', doc: note('new') }]);
+    await s.flush();
+    // the old log is untouched; the new event went to this device's own log
+    expect((await drive.readChunk(ref, 1)).trim().split('\n')).toHaveLength(2);
+    expect(await drive.readChunk(ref, 1, s.writer)).toContain('W3');
+    const snap = (await drive.readSnapshot(ref))!.doc as { version: number; log: { writers: Record<string, unknown> } };
+    expect(snap.version).toBe(SNAPSHOT_VERSION);
+    expect(Object.keys(snap.log.writers).sort()).toEqual(['', s.writer].sort());
+    const hist = await s.loadHistory();
+    expect(hist.map(e => (e.op === 'set' ? e.docId : ''))).toEqual(['W1', 'W2', 'W3']);
   });
 });

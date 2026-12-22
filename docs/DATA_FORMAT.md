@@ -6,7 +6,7 @@
 | Document | `schema` | `version` |
 |---|---|---|
 | Registry | `rl-registry` | 1 |
-| Database snapshot | `research-library-web` | 1 |
+| Database snapshot | `research-library-web` | 2 (2.5: `log.writers`, `stamps`) |
 | Export bundle | `rl-interchange` | 1 |
 
 - Upgrades go through `MIGRATIONS[n]` (`n-1 → n`), with a backup first.
@@ -18,21 +18,23 @@ My Drive/Research Library/
   _app/registry.json                 { schema:"rl-registry", version, databases:[{id,name,folderId,created,lastOpened,color,icon}], settings }
   <Database name>/
     database.json                    { schema:"research-library-web", version, dbId, name, created, saved, lastEventId,
-                                       eventCount, log:{chunks:[{index,count}]}, collections:{…} }
-    history/events-000001.jsonl      append-only event log in chunks (~1 MB / 2000 events per chunk)
+                                       eventCount, log:{chunks, writers:{<wid>:[{index,count,v}]}}, stamps:{…}, collections:{…} }
+    history/events-<wid>-000001.jsonl  append-only event log of ONE device (2.5), in chunks (~1 MB / 2000 events)
+    history/events-000001.jsonl      the single log of databases made before 2.5 (writer ''): read, never written again
     pdfs/{year}_{title}.pdf          PDFs, named by pattern
     trash/                           PDFs removed by delete / undo, until Empty trash
     backups/database-YYYY-MM-DD.json daily snapshot of the data BEFORE that day's first save, newest 30 kept
 ```
 - Files are found by `appProperties`, never by name. Renaming in Drive is safe.
   `rl_kind` ∈ `root, appdir, registry, dbfolder, snapshot, history, chunk, pdfs, trash, backups, backup, pdf`; `rl_db` = database id; `rl_index` = chunk number; `rl_schema` on JSON documents.
-- `eventCount` = number of log lines already contained in `collections`. Lines after it are replayed on load (crash safety: the log is written before the snapshot).
+- `eventCount` = number of log lines already contained in `collections` (all writers). Per writer, lines beyond `log.writers[wid]` are replayed on load (crash safety: the log is written before the snapshot).
+- **Many writers (2.5):** each device (`wid`, random per account + database + browser; chunk `appProperties.rl_writer`) appends only to its own log, so two people saving at once never overwrite each other. Events are applied **newest-wins per document**: `stamps["<col>\u0000<docId>"]` = id of the newest event applied; an older event for that document is skipped. A device's clock never goes back: new events are stamped after every event it has seen. Snapshot v1 → v2 migration: `log.chunks` becomes writer `''`.
 - Registry entries also carry `archived` and `stats:{papers, notes}`.
 
 ## Event (one line in `events-*.jsonl`)
 ```jsonc
 { "id": "<ULID>-<deviceId>", "t": "ISO time", "act": "<action id>", "by": "user|undo|redo|restore|revert|import|ai",
-  "label": "optional", "ref": "optional act id",
+  "label": "optional", "ref": "optional act id", "who": "optional: the signed-in account (2.5)",
   "op": "set|del", "col": "notes", "docId": "W123", "before": {…}|null, "after": {…}|null }
 // file ops:  { …, "op": "file", "kind": "upload|move|trash|rename", "from": "pdfs/a.pdf", "to": "trash/a.pdf", "driveId": "…" }
 // purge:     { …, "op": "purge", "acts": ["…"] }   (Empty trash; the log keeps everything)

@@ -15,3 +15,4 @@
 .bk { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--space-1); }
 .bk li { display: flex; align-items: center; gap: var(--space-3); font-variant-numeric: tabular-nums; }
 @media (max-width: 700px) { .hi { grid-template-columns: 1fr auto; } .hi-when, .hi-who { grid-column: 1; } }
+.hi-who.who-other { background: var(--accent-soft); color: var(--accent); text-transform: capitalize; }

@@ -67,9 +67,10 @@ e2e/                   Playwright, against `vite preview`
 ```
 edit → Engine.apply → events → outbox (memory + IndexedDB) ──2 s / tab hide──▶ push:
           1. pull if the snapshot version changed (merge remote events)
-          2. rewrite current history chunk(s) with the new lines   (log first)
-          3. write database.json {eventCount, log.chunks, collections} (snapshot second)
-open / focus / 60 s ──▶ pull: read log lines after our syncedCount → replay on base
+          2. rewrite THIS device's current chunk(s) with the new lines   (log first)
+          3. write database.json {eventCount, log.writers, stamps, collections} (snapshot second)
+open / focus / 60 s ──▶ pull: per writer log, read lines after the counts we know (only changed chunk files)
+          → apply newest-wins per document (stamps) on base
           → re-apply outbox → merge3 for docs changed on both sides → conflicts/{id}
 ```
 - Session states (`SyncChip`): saved · saving · offline · auth · error (backoff 2 s … 60 s) · missing (Recreate) · readonly.

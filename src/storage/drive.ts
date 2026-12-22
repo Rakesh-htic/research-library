@@ -269,31 +269,31 @@ export class DriveAdapter implements StorageAdapter {
   async listChunks(db: DbRef): Promise<ChunkInfo[]> {
     const fs = await this.query({ rl_kind: 'chunk', rl_db: db.dbId });
     return fs
-      .map(f => ({ index: parseInt(f.appProperties?.rl_index ?? '0', 10), fileId: f.id, version: f.version ?? '0', size: parseInt(f.size ?? '0', 10) }))
-      .sort((a, b) => a.index - b.index);
+      .map(f => ({ index: parseInt(f.appProperties?.rl_index ?? '0', 10), fileId: f.id, version: f.version ?? '0', size: parseInt(f.size ?? '0', 10), writer: f.appProperties?.rl_writer ?? '' }))
+      .sort((a, b) => a.writer.localeCompare(b.writer) || a.index - b.index);
   }
-  private async chunkId(db: DbRef, index: number): Promise<string | null> {
-    const key = `${db.dbId}:chunk:${index}`;
+  private async chunkId(db: DbRef, index: number, writer: string): Promise<string | null> {
+    const key = `${db.dbId}:chunk:${writer}:${index}`;
     const c = this.cache.get(key);
     if (c) return c;
-    const f = (await this.query({ rl_kind: 'chunk', rl_db: db.dbId, rl_index: String(index) }))[0];
+    const f = (await this.query({ rl_kind: 'chunk', rl_db: db.dbId, rl_index: String(index), ...(writer ? { rl_writer: writer } : {}) })).find(x => (x.appProperties?.rl_writer ?? '') === writer);
     if (f) this.cache.set(key, f.id);
     return f?.id ?? null;
   }
-  async readChunk(db: DbRef, index: number) {
-    const id = await this.chunkId(db, index);
+  async readChunk(db: DbRef, index: number, writer = '') {
+    const id = await this.chunkId(db, index, writer);
     if (!id) throw new StorageError('History chunk not found', 'not_found', 404);
     return this.readText(id);
   }
-  async writeChunk(db: DbRef, index: number, text: string): Promise<ChunkInfo> {
-    const id = await this.chunkId(db, index);
+  async writeChunk(db: DbRef, index: number, text: string, writer = ''): Promise<ChunkInfo> {
+    const id = await this.chunkId(db, index, writer);
     if (id) {
       const f = await this.updateContent(id, text, 'application/x-ndjson');
-      return { index, fileId: id, version: f.version ?? '0', size: text.length };
+      return { index, fileId: id, version: f.version ?? '0', size: text.length, writer };
     }
-    const f = await this.createJson(chunkName(index), await this.sub(db, 'history'), { rl_kind: 'chunk', rl_db: db.dbId, rl_index: String(index) }, text);
-    this.cache.set(`${db.dbId}:chunk:${index}`, f.id);
-    return { index, fileId: f.id, version: f.version ?? '0', size: text.length };
+    const f = await this.createJson(chunkName(index, writer), await this.sub(db, 'history'), { rl_kind: 'chunk', rl_db: db.dbId, rl_index: String(index), ...(writer ? { rl_writer: writer } : {}) }, text);
+    this.cache.set(`${db.dbId}:chunk:${writer}:${index}`, f.id);
+    return { index, fileId: f.id, version: f.version ?? '0', size: text.length, writer };
   }
 
   // ---------- backups ----------

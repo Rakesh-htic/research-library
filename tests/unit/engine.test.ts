@@ -107,3 +107,17 @@ describe('Engine.apply', () => {
     expect(() => e.apply([{ op: 'set', col: 'notes', id: 'W1', doc: note('a') }])).toThrow(/Read-only/);
   });
 });
+
+describe('engine (2.5): who and a clock that never goes back', () => {
+  it('stores who on each event, and stamps after everything seen', async () => {
+    const { Engine } = await import('../../src/core/engine');
+    const { ulidTime } = await import('../../src/core/ids');
+    const e = new Engine();
+    e.who = 'priya@x.org';
+    e.now = () => 1000;
+    e.clockFloor = 5000; // an event from a device whose clock is ahead
+    const r = e.apply([{ op: 'set', col: 'notes', id: 'W1', doc: { text: 'x', updated: '' } }]);
+    expect(r.events[0]).toMatchObject({ who: 'priya@x.org' });
+    expect(ulidTime(r.events[0]!.id)).toBe(5001);
+  });
+});

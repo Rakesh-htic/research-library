@@ -3,7 +3,7 @@
 import type { Op } from '../../core/engine';
 import type { By, Collections, DocEvent, FileEvent, RLEvent } from '../../core/schemas';
 
-export type Act = { act: string; t: string; by: By; label: string; ref: string; events: (DocEvent | FileEvent)[] };
+export type Act = { act: string; t: string; by: By; label: string; ref: string; events: (DocEvent | FileEvent)[]; who?: string };
 
 const short = (s: string) => (s.length > 70 ? s.slice(0, 68) + '…' : s);
 const base = (p?: string) => String(p ?? '').split('/').pop() ?? '';
@@ -60,6 +60,14 @@ export function evText(e: DocEvent | FileEvent, c: Collections): string {
 
 const WHO: Record<string, string> = { user: 'you', undo: 'undo', redo: 'redo', restore: 'restore', revert: 'revert', import: 'import', ai: 'AI' };
 export const who = (by: string) => WHO[by] ?? by;
+/** Who did it: 'you', or another person's name (shared databases), or undo / import / … */
+export function whoLabel(a: Pick<Act, 'by' | 'who'>, me: string | null | undefined): string {
+  if (a.who && me && a.who.toLowerCase() !== me.toLowerCase()) {
+    const name = a.who.split('@')[0]!.replace(/[._]+/g, ' ');
+    return a.by === 'user' ? name : `${name} · ${who(a.by)}`;
+  }
+  return who(a.by);
+}
 
 // most meaningful event first (desktop RANK)
 const RANK: Record<string, number> = { added: 0, papers: 0, files: 1, tagdefs: 1, coldefs: 1, notes: 2, excluded: 3, colvals: 4, papertags: 5 };
@@ -71,7 +79,8 @@ export function actsOf(events: RLEvent[]): Act[] {
   for (const e of events) {
     if (e.op === 'purge') continue;
     let a = by.get(e.act);
-    if (!a) by.set(e.act, (a = { act: e.act, t: e.t, by: e.by, label: e.label ?? '', ref: e.ref ?? '', events: [] }));
+    const w = (e as { who?: unknown }).who;
+    if (!a) by.set(e.act, (a = { act: e.act, t: e.t, by: e.by, label: e.label ?? '', ref: e.ref ?? '', events: [], ...(typeof w === 'string' ? { who: w } : {}) }));
     a.events.push(e);
     if (e.t > a.t) a.t = e.t;
   }

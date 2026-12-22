@@ -3,7 +3,10 @@
 import Dexie, { type Table } from 'dexie';
 import type { Collections, Registry, RLEvent } from '../core/schemas';
 
-export type ChunkCount = { index: number; count: number };
+/** Events per chunk as far as we know; `v` = the chunk file's version when we read / wrote it. */
+export type ChunkCount = { index: number; count: number; v?: string };
+/** Known chunks per writer log ('' = the single log before 2.5). */
+export type Logs = Record<string, ChunkCount[]>;
 
 export type LocalDb = {
   dbId: string;
@@ -21,6 +24,12 @@ export type LocalDb = {
   remoteVersion: string | null;
   lastBackupDay: string | null;
   readOnly: boolean;
+  /** 2.5: this device's own log id in this database, all known logs, its own last chunk text, and
+   *  per-document stamps (id of the newest event applied) so every device ends with the same data. */
+  wid?: string;
+  logs?: Logs;
+  ownText?: string | null;
+  stamps?: Record<string, string>;
 };
 
 export interface LocalStore {

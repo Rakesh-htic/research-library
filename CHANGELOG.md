@@ -5,6 +5,14 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/); ve
 ## [Unreleased]
 Planned ideas live in [docs/TODO.md](docs/TODO.md).
 
+## [2.5.0] - 2026-12-22
+### Changed
+- **Safe for many writers** (groundwork for sharing): each device now saves its changes to its own history file, so two people or two computers saving at the same moment can no longer overwrite each other. Every device ends with the same data: the newest edit wins per item (text clashes are kept for review as before).
+- A device's clock never goes back: an edit you make after seeing someone else's is always counted as newer.
+- History shows **who** made a change when it wasn't you.
+### Format
+- Database snapshot version 2 (`log.writers`, `stamps`). Older databases are upgraded on first save; their old history file stays readable. An app older than 2.5 opens upgraded databases read-only (reload to update).
+
 ## [2.4.0] - 2026-12-22
 ### Added
 - **Underline and strike-through**: the pop-up after selecting text now has *Highlight · Underline · Strike through*, then the colour.

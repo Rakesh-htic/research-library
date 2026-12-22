@@ -6,7 +6,11 @@ type Json = Record<string, unknown>;
 export type Migration = (doc: Json) => Json;
 
 export const SNAPSHOT_MIGRATIONS: Record<number, Migration> = {
-  // 2: doc => ({ ...doc, newField: … }),
+  // 2 (2.5): one log per device. The old single log becomes writer '' (read, never written again).
+  2: doc => {
+    const log = (doc.log ?? {}) as { chunks?: unknown[]; writers?: Record<string, unknown> };
+    return { ...doc, log: { ...log, chunks: log.chunks ?? [], writers: log.writers ?? (log.chunks?.length ? { '': log.chunks } : {}) }, stamps: doc.stamps ?? {} };
+  },
 };
 export const REGISTRY_MIGRATIONS: Record<number, Migration> = {};
 
