@@ -5,7 +5,7 @@ import { fieldText, setFieldOps } from '../../editor/fields';
 import { noteTemplate, quoteIntoNote } from '../../notes/sections';
 import 'pdfjs-dist/web/pdf_viewer.css';
 import { activity } from '../../../core/activity';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 import type { DbSession } from '../../../core/sync';
 import { useApp } from '../../../state/app';
@@ -15,6 +15,9 @@ import { ANN_COLORS, addAnnOps, annotationsMarkdown, annotationsOf, deleteAnnOps
 import { pdfCache } from '../cache';
 import { getPdfjs, openPdf, type PdfjsLib } from '../pdfjs';
 import { usePdfViewer } from '../viewerStore';
+import { InkLayer } from '../../ink/InkLayer';
+import { InkToolbar, inkSettings, useInk } from '../../ink/InkToolbar';
+import { addStrokeOps, deleteStrokesOps, strokesOf } from '../../ink/ink';
 import './viewer.css';
 
 type Size = { w: number; h: number };
@@ -49,6 +52,9 @@ export function PdfViewer({ session, pid, embedded = false, onClose, showTitle =
   const texts = useRef<string[][]>([]);
   const jump = usePdfViewer(s => s.jump);
   const anns = annotationsOf(c, pid);
+  const strokes = strokesOf(c, pid, 'pdf');
+  const inkUi = useInk();
+  const inkCfg = inkSettings(inkUi);
 
   // load: offline cache → Drive
   useEffect(() => {
@@ -261,6 +267,12 @@ export function PdfViewer({ session, pid, embedded = false, onClose, showTitle =
             </>
           )}
         </form>
+        {!ro && (
+          <>
+            <span className="tool-sep" />
+            <InkToolbar />
+          </>
+        )}
         <span className="pdfv-right">
           <button type="button" className="tool" aria-pressed={side} aria-label="Highlights panel" onClick={() => setSide(!side)}>
             <Ico icon={Highlighter} /> {anns.length}
@@ -304,6 +316,16 @@ export function PdfViewer({ session, pid, embedded = false, onClose, showTitle =
                 flash={flash}
                 onAnn={id => (setFlash(id), setSide(true))}
                 refEl={el => (pageEls.current[i] = el)}
+                ink={
+                  <InkLayer
+                    strokes={strokes.filter(k => k.page === i + 1)}
+                    w={sz.w * s}
+                    h={sz.h * s}
+                    ink={ro ? { ...inkCfg, tool: null } : inkCfg}
+                    onAdd={k => session.engine.apply(addStrokeOps({ pid, where: 'pdf', page: i + 1, ...k }).ops, { label: 'Handwriting' })}
+                    onErase={ids => session.engine.apply(deleteStrokesOps(ids), { label: 'Erase handwriting' })}
+                  />
+                }
               />
             ))
           )}
@@ -321,7 +343,7 @@ export function PdfViewer({ session, pid, embedded = false, onClose, showTitle =
   );
 }
 
-function PageView(props: { lib: PdfjsLib; doc: PDFDocumentProxy; n: number; size: Size; scale: number; query: string; current: number; anns: Ann[]; flash: string | null; onAnn: (id: string) => void; refEl: (el: HTMLDivElement | null) => void }) {
+function PageView(props: { lib: PdfjsLib; doc: PDFDocumentProxy; n: number; size: Size; scale: number; query: string; current: number; anns: Ann[]; flash: string | null; onAnn: (id: string) => void; refEl: (el: HTMLDivElement | null) => void; ink?: ReactNode }) {
   const { lib, doc, n, size, scale, query } = props;
   const el = useRef<HTMLDivElement | null>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -397,6 +419,7 @@ function PageView(props: { lib: PdfjsLib; doc: PDFDocumentProxy; n: number; size
         )}
       </div>
       <div className="textLayer" ref={textEl} />
+      {props.ink}
     </div>
   );
 }

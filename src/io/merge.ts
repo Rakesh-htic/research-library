@@ -209,6 +209,18 @@ export function planMerge(target: Collections, b: InterchangeBundle, policy: Pol
     st.annotations++;
   }
 
+  // ---------- handwriting (strokes) and sketch pages: follow their paper ----------
+  for (const [id0, k] of Object.entries(inc.inks ?? {})) {
+    if (!known(String(k.pid)) || T('inks')[id0]) continue; // the same stroke is already here
+    ops.push({ op: 'set', col: 'inks', id: id0, doc: { ...k, pid: P(String(k.pid)) } });
+  }
+  for (const [pid, d] of Object.entries(inc.sketches ?? {})) {
+    if (!known(pid)) continue;
+    const tp = P(pid);
+    const mine = Number(T('sketches')[tp]?.pages ?? 0);
+    if (Number(d.pages ?? 0) > mine) ops.push({ op: 'set', col: 'sketches', id: tp, doc: { ...(T('sketches')[tp] ?? {}), pages: Number(d.pages) } });
+  }
+
   // ---------- marks (status / stars / flags): follow their paper ----------
   for (const [pid, d] of Object.entries(inc.marks ?? {})) {
     if (!known(pid)) continue;
@@ -224,7 +236,7 @@ export function planMerge(target: Collections, b: InterchangeBundle, policy: Pol
   }
 
   // ---------- other module collections: add what's missing ----------
-  const handled = new Set(['papers', 'autotagdefs', 'tagdefs', 'papertags', 'excluded', 'notes', 'coldefs', 'colvals', 'annotations', 'files', 'conflicts', 'settings', 'imported', 'marks']);
+  const handled = new Set(['papers', 'autotagdefs', 'tagdefs', 'papertags', 'excluded', 'notes', 'coldefs', 'colvals', 'annotations', 'files', 'conflicts', 'settings', 'imported', 'marks', 'inks', 'sketches']);
   for (const [col, docs] of Object.entries(inc)) {
     if (handled.has(col)) continue;
     for (const [id, doc] of Object.entries(docs)) if (!T(col)[id]) ops.push({ op: 'set', col, id, doc });

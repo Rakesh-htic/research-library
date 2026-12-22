@@ -1,7 +1,7 @@
 // Copy / Move selected papers to another database (new or existing), with everything attached:
 // notes, tags, column values, highlights and PDFs. Papers already in the target: Replace or Keep the old one.
 import { Engine } from '../../core/engine';
-import { PER_PAPER_COLLECTIONS, type Collections } from '../../core/schemas';
+import { PER_PAPER_COLLECTIONS, PID_REF_COLLECTIONS, type Collections } from '../../core/schemas';
 import type { DbSession } from '../../core/sync';
 import { makeBundle } from '../../exporters/rl-interchange';
 import { planMerge } from '../../io/merge';
@@ -42,7 +42,7 @@ export function withoutPapers(b: InterchangeBundle, drop: Set<string>): Intercha
     cols[col] = {};
     for (const [id, d] of Object.entries(docs)) {
       if ((col === 'papers' || PER_PAPER_COLLECTIONS.includes(col)) && drop.has(id)) continue;
-      if (col === 'annotations' && drop.has(String(d.pid))) continue;
+      if (PID_REF_COLLECTIONS.includes(col) && drop.has(String(d.pid))) continue;
       cols[col]![id] = d;
     }
   }

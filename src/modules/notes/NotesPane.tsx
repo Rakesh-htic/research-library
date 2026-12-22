@@ -8,6 +8,7 @@ import { RichText } from '../../rich/RichText';
 import { Button } from '../../ui/ui';
 import { filledSections, getSection, noteTemplate, setSection } from './sections';
 import './notes.css';
+import { moduleNoteTabs } from '../registry';
 
 const SAVE_MS = 700;
 const OTHER = '__other';
@@ -46,13 +47,16 @@ export function NotesPane({ session, pid }: { session: DbSession; pid: string })
   const name: string | null | typeof ALL = tab === OTHER ? null : tab;
   const body = tab === ALL ? text : getSection(text, name as string | null);
   const label = tab === OTHER ? 'Other notes' : tab === ALL ? 'Whole note' : tab;
-  const tabs = [...template, OTHER, ALL];
+  const modTabs = moduleNoteTabs();
+  const modTab = modTabs.find(m => 'mod:' + m.id === tab);
+  const tabs = [...template, ...modTabs.map(m => 'mod:' + m.id), OTHER, ALL];
+  const tabLabel = (t: string) => (t === OTHER ? 'Other' : t === ALL ? 'All' : (modTabs.find(m => 'mod:' + m.id === t)?.label ?? t));
 
   return (
     <div className="np" data-testid="notes-pane">
       <nav className="np-tabs" role="tablist" aria-label="Note sections">
         {tabs.map(t => {
-          const has = t === ALL ? false : t === OTHER ? !!general.trim() : filled.has(t.toLowerCase());
+          const has = t === ALL || t.startsWith('mod:') ? false : t === OTHER ? !!general.trim() : filled.has(t.toLowerCase());
           return (
             <button
               key={t}
@@ -66,14 +70,16 @@ export function NotesPane({ session, pid }: { session: DbSession; pid: string })
                 setEditing(false);
               }}
             >
-              {t === OTHER ? 'Other' : t === ALL ? 'All' : t}
+              {tabLabel(t)}
             </button>
           );
         })}
       </nav>
       <div className="np-body">
-        <h2 className="np-h">{label}</h2>
-        {editing && !ro ? (
+        <h2 className="np-h">{modTab ? modTab.label : label}</h2>
+        {modTab ? (
+          modTab.render({ session, pid })
+        ) : editing && !ro ? (
           <div className="np-edit">
             <MdEditor
               docKey={`${pid}::sec::${tab}`}

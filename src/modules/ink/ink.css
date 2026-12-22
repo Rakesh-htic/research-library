@@ -1,0 +1,17 @@
+/* handwriting layer */
+.ink { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+.ink.ink-on { pointer-events: auto; cursor: crosshair; touch-action: none; }
+.ink.ink-eraser { cursor: cell; }
+.ink .ink-hl { opacity: 0.38; mix-blend-mode: multiply; }
+/* the pen toolbar */
+.inkbar { display: inline-flex; align-items: center; gap: 2px; }
+.inkbar .tool[aria-pressed='true'] { background: var(--accent-soft); color: var(--accent); }
+.ink-sw { width: 18px; height: 18px; border-radius: var(--radius-pill); border: 2px solid var(--surface); box-shadow: 0 0 0 1px var(--border-strong); padding: 0; cursor: pointer; }
+.ink-sw[aria-checked='true'] { box-shadow: 0 0 0 2px var(--fg); }
+.ink-size { width: 70px; }
+/* sketch pages: white paper with a dot grid, same in every theme (like PDF pages) */
+.sk { display: flex; flex-direction: column; gap: var(--space-4); align-items: flex-start; }
+.sk-bar { position: sticky; top: 0; z-index: 4; padding: var(--space-1) var(--space-2); background: var(--surface); border: var(--border-width) solid var(--border); border-radius: var(--radius-md); box-shadow: var(--shadow-sm); }
+.sk-fig { margin: 0; display: flex; flex-direction: column; gap: var(--space-1); }
+.sk-page { position: relative; background-color: var(--paper); background-image: radial-gradient(circle, #c9c4b8 1px, transparent 1.2px); background-size: 22px 22px; border-radius: var(--radius-md); box-shadow: var(--shadow-md); }
+.sk-cap { display: flex; justify-content: space-between; align-items: center; font-size: var(--text-xs); color: var(--fg-muted); padding: 0 var(--space-1); }

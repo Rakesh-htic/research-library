@@ -1,6 +1,6 @@
 // Full backup: rl-interchange JSON, or a .zip / folder with bundle.json + papers.csv (readable) + pdfs/ (PDFs downloaded from Drive).
 import { strToU8, zipSync } from 'fflate';
-import { PER_PAPER_COLLECTIONS, type Collections } from '../../core/schemas';
+import { PER_PAPER_COLLECTIONS, PID_REF_COLLECTIONS, type Collections } from '../../core/schemas';
 import { APP_VERSION } from '../../config';
 import { INTERCHANGE_SCHEMA, INTERCHANGE_VERSION, type ExportCtx, type Exporter, type InterchangeBundle } from '../../io/types';
 import { toDelimited } from '../../io/formats/csv';
@@ -15,7 +15,7 @@ export function makeBundle(c: Collections, name: string, pids?: string[]): Inter
     cols[col] = {};
     for (const [id, d] of Object.entries(docs)) {
       if (keep && PER_PAPER.has(col) && !keep.has(id)) continue;
-      if (keep && col === 'annotations' && !keep.has(String(d.pid))) continue;
+      if (keep && PID_REF_COLLECTIONS.includes(col) && !keep.has(String(d.pid))) continue;
       cols[col]![id] = d;
     }
   }

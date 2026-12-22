@@ -29,9 +29,9 @@ export function deletePapersOps(c: Collections, pids: string[]): Op[] {
 /** Delete one paper (any paper): paper + tick + tags + notes + column values + highlights + PDF (to trash). */
 export function deleteForGoodOps(c: Collections, pid: string): Op[] {
   const ops: Op[] = [...trashPdfOps(c, pid)]; // the PDF goes to trash/ (until Empty trash)
-  for (const col of ['excluded', 'papertags', 'notes', 'colvals', 'marks', 'papers'])
+  for (const col of ['excluded', 'papertags', 'notes', 'colvals', 'marks', 'sketches', 'papers'])
     if (c[col]?.[pid]) ops.push({ op: 'del', col, id: pid });
-  for (const [aid, a] of Object.entries(c.annotations ?? {})) if (a.pid === pid) ops.push({ op: 'del', col: 'annotations', id: aid });
+  for (const col of ['annotations', 'inks']) for (const [aid, a] of Object.entries(c[col] ?? {})) if (a.pid === pid) ops.push({ op: 'del', col, id: aid });
   return ops;
 }
 

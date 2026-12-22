@@ -5,6 +5,14 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/); ve
 ## [Unreleased]
 Planned ideas live in [docs/TODO.md](docs/TODO.md).
 
+## [2.1.0] - 2026-12-22
+### Added
+- **Handwriting on PDFs**: in the reader's toolbar, **Pen**, **Highlighter pen** and **Eraser** (click again to stop), 6 ink and 5 highlighter colours, size. Strokes follow the page at any zoom.
+- **Sketch pages**: the notes pane has a **Sketch** tab with dotted pages to write or draw on; *+ Page*, delete a page.
+- Pen pressure (Apple Pencil on iPad, Wacom); once a pen is used, finger touches are ignored (palm rejection). Mouse works too.
+- Every stroke is one undoable change, synced, and travels with its paper (Trash, export, copy / move, import).
+- Module hook `noteTabs`.
+
 ## [2.0.0] - 2026-12-22
 **2.0: the Atelier redesign is complete** (steps: 1.7 look · 1.8 layout · 1.9 marks · 2.0 reading screen).
 ### Added

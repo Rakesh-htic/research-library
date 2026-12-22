@@ -101,7 +101,13 @@ export const StickyDoc = z.object({ text: z.string().default(''), color: z.numbe
 /** Paper marks (2.0): reading status, 1–5 star relevance, flags. Keyed by paper id. */
 export const MarkDoc = z.object({ status: z.string().optional(), stars: z.number().int().min(0).max(5).optional(), flags: z.array(z.string()).optional() }).passthrough();
 /** Collections whose documents are keyed by paper id (they travel / go to Trash with their paper). */
-export const PER_PAPER_COLLECTIONS = ['excluded', 'papertags', 'notes', 'colvals', 'files', 'marks'];
+export const PER_PAPER_COLLECTIONS = ['excluded', 'papertags', 'notes', 'colvals', 'files', 'marks', 'sketches'];
+/** Collections whose documents belong to a paper through their `pid` field (many per paper). */
+export const PID_REF_COLLECTIONS = ['annotations', 'inks', 'media'];
+/** A handwritten stroke (2.1): on a PDF page or a sketch page. Points flat [x, y, pressure, …], x / y in 0..1 of the page. */
+export const InkDoc = z.object({ pid: z.string(), where: z.enum(['pdf', 'sketch']), page: z.number().int().min(1), tool: z.enum(['pen', 'hl']), color: z.string(), size: z.number(), pts: z.array(z.number()) }).passthrough();
+/** Sketch pages of a paper: how many. */
+export const SketchesDoc = z.object({ pages: z.number().int().min(0) }).passthrough();
 
 /** Known collections → schema. Unknown collections (from new modules) are accepted as plain objects. */
 export const COLLECTION_SCHEMAS: Record<string, z.ZodTypeAny> = {
@@ -117,6 +123,8 @@ export const COLLECTION_SCHEMAS: Record<string, z.ZodTypeAny> = {
   autotagdefs: AutoTagDefDoc,
   stickies: StickyDoc,
   marks: MarkDoc,
+  inks: InkDoc,
+  sketches: SketchesDoc,
 };
 
 /** Validate one document before it is written. Returns the parsed doc (defaults filled). */

@@ -16,6 +16,8 @@ export type SearchFieldDef = { id: string; text: (p: Paper, c: Collections) => s
 export type RowBadgeDef = { id: string; render: (p: Paper, ctx: { session: DbSession; view: string }) => ReactNode };
 /** A full-window page at #/db/<id>/<id>/<arg> (e.g. the PDF reader): replaces the shell. */
 export type PageDef = { id: string; title?: (ctx: { session: DbSession; arg: string }) => string; component: ComponentType<{ session: DbSession; dbId: string; arg: string }> };
+/** An extra tab in the reader's notes pane (after the note sections), e.g. Sketch pages. */
+export type NoteTabDef = { id: string; label: string; order: number; render: (ctx: { session: DbSession; pid: string }) => ReactNode };
 /** A pane beside the PDF in the reader (#/db/<id>/pdf/<paperId>), e.g. the notes with sections. */
 export type ReaderPaneDef = { id: string; label: string; render: (ctx: { session: DbSession; pid: string }) => ReactNode };
 /** A table column added by a module (key `m:<id>` for widths, hiding and sorting). */
@@ -77,6 +79,7 @@ export type ModuleDef = {
   listAside?: ListAsideDef[];
   listColumns?: ListColumnDef[];
   readerPanes?: ReaderPaneDef[];
+  noteTabs?: NoteTabDef[];
   detailsSections?: DetailsSectionDef[];
   sideSections?: SideSectionDef[];
   pages?: PageDef[];

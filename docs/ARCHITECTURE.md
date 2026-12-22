@@ -86,6 +86,7 @@ A module exports one `ModuleDef` (`src/modules/types.ts`) and is listed in `src/
 | `toolbarButtons` | top bar | `{id, order, render(ctx)}` |
 | `listButtons` | row above the paper table (View ▾, Tags ▾, Columns ▾, Copy / Move to…) | `{id, order, render({session, dbId, selected, clearSelection})}` |
 | `pages` | a full-window page at `#/db/<id>/<page>/<arg>` that replaces the shell (the PDF reader) | `{id, title?({session, arg}), component({session, dbId, arg})}` |
+| `noteTabs` | an extra tab in the reader's notes pane (Sketch) | `{id, label, order, render({session, pid})}` |
 | `readerPanes` | the pane beside the PDF in the reader (notes with section tabs) | `{id, label, render({session, pid})}` |
 | `listColumns` | a table column (key `m:<id>`: width, View ▾ hide, sort) | `{id, label, order, width, render(paper, {session}), sortValue?(paper, c)}` |
 | `detailsSections` | a section of the Details panel | `{id, order, render({session, pid})}` |

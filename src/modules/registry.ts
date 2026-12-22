@@ -1,5 +1,5 @@
 // The list of modules. Add a module = add one import + one entry here.
-import type { ReaderPaneDef, DetailsSectionDef, ListAsideDef, ListButtonDef, ListColumnDef, ListPanelDef, ModuleDef, PageDef, SideSectionDef, SettingsSectionDef, ToolbarButtonDef, ViewDef } from './types';
+import type { NoteTabDef, ReaderPaneDef, DetailsSectionDef, ListAsideDef, ListButtonDef, ListColumnDef, ListPanelDef, ModuleDef, PageDef, SideSectionDef, SettingsSectionDef, ToolbarButtonDef, ViewDef } from './types';
 import { listModule } from './list/module';
 import { tagsModule } from './tags/module';
 import { aiModule } from './ai/module';
@@ -15,8 +15,9 @@ import { stickiesModule } from './stickies/module';
 import { detailsModule } from './details/module';
 import { marksModule } from './marks/module';
 import { notesModule } from './notes/module';
+import { inkModule } from './ink/module';
 
-const MODULES: ModuleDef[] = [listModule, tagsModule, columnsModule, historyModule, addPaperModule, pdfModule, ioModule, conflictsModule, transferModule, recentModule, stickiesModule, detailsModule, marksModule, notesModule, aiModule];
+const MODULES: ModuleDef[] = [listModule, tagsModule, columnsModule, historyModule, addPaperModule, pdfModule, ioModule, conflictsModule, transferModule, recentModule, stickiesModule, detailsModule, marksModule, notesModule, inkModule, aiModule];
 
 export const allModules = (): ModuleDef[] => MODULES;
 export const moduleViews = (): ViewDef[] => MODULES.flatMap(m => m.views ?? []).sort((a, b) => a.order - b.order);
@@ -28,6 +29,7 @@ export const moduleSideSections = (): SideSectionDef[] => MODULES.flatMap(m => m
 export const moduleListColumns = (): ListColumnDef[] => MODULES.flatMap(m => m.listColumns ?? []).sort((a, b) => a.order - b.order);
 export const moduleDetailsSections = (): DetailsSectionDef[] => MODULES.flatMap(m => m.detailsSections ?? []).sort((a, b) => a.order - b.order);
 export const moduleReaderPanes = (): ReaderPaneDef[] => MODULES.flatMap(m => m.readerPanes ?? []);
+export const moduleNoteTabs = (): NoteTabDef[] => MODULES.flatMap(m => m.noteTabs ?? []).sort((a, b) => a.order - b.order);
 export const modulePages = (): PageDef[] => MODULES.flatMap(m => m.pages ?? []);
 export const moduleOnOpen = () => MODULES.flatMap(m => (m.onOpen ? [m.onOpen] : []));
 export const moduleToolbar = (): ToolbarButtonDef[] => MODULES.flatMap(m => m.toolbarButtons ?? []).sort((a, b) => a.order - b.order);
