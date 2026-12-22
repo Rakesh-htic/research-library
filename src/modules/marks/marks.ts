@@ -5,7 +5,7 @@ import type { Collections } from '../../core/schemas';
 import { shortId } from '../../core/ids';
 import { setSettingOps } from '../list/ops';
 
-export type MarkDef = { id: string; name: string; color: number };
+export type MarkDef = { id: string; name: string; color: number | string };
 export type MarksConfig = { statuses: MarkDef[]; flags: MarkDef[] };
 export type Mark = { status?: string; stars?: number; flags?: string[] };
 

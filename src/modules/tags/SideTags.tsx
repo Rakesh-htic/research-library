@@ -1,4 +1,5 @@
 // Sidebar: your tags (in your order) with counts. Click shows the papers with that tag.
+import { dotColor } from '../../ui/colors';
 import { useState } from 'react';
 import type { DbSession } from '../../core/sync';
 import { tagDefs } from '../../core/model';
@@ -32,7 +33,7 @@ export function SideTags({ session, dbId }: { session: DbSession; dbId: string }
             navigate(dbHref(dbId, 'list'));
           }}
         >
-          <span className="dot" style={{ background: `var(--tag-${t.color}-fg)` }} />
+          <span className="dot" style={{ background: dotColor(t.color) }} />
           <span>{t.name}</span>
           <span className="side-count">{tagUsage(c, t.id)}</span>
         </button>

@@ -1,4 +1,5 @@
 // Marks on screen: status pill (menu), stars, flag chips, the Details section with keyboard shortcuts.
+import { chipStyle } from '../../ui/colors';
 import { useEffect } from 'react';
 import type { DbSession } from '../../core/sync';
 import { isTextBox } from '../../views/DatabaseShell';
@@ -19,7 +20,7 @@ export function StatusPill({ session, pid, title }: { session: DbSession; pid: s
   return (
     <select
       className={`mk-status${st ? '' : ' mk-empty'}`}
-      style={st ? { background: `var(--tag-${st.color}-bg)`, color: `var(--tag-${st.color}-fg)` } : undefined}
+      style={st ? chipStyle(st.color) : undefined}
       aria-label={`Status of ${title}`}
       value={st?.id ?? ''}
       disabled={session.engine.readOnly}
@@ -64,7 +65,7 @@ export function FlagChips({ session, pid }: { session: DbSession; pid: string })
       {cfg.flags
         .filter(f => flags.includes(f.id))
         .map(f => (
-          <span key={f.id} className="mk-flag" style={{ background: `var(--tag-${f.color}-bg)`, color: `var(--tag-${f.color}-fg)` }}>
+          <span key={f.id} className="mk-flag" style={chipStyle(f.color)}>
             {f.name}
           </span>
         ))}
@@ -109,7 +110,7 @@ export function DetailsMarks({ session, pid }: { session: DbSession; pid: string
               role="radio"
               aria-checked={m.status === s.id}
               disabled={ro}
-              style={m.status === s.id ? { background: `var(--tag-${s.color}-bg)`, color: `var(--tag-${s.color}-fg)`, borderColor: 'transparent' } : undefined}
+              style={m.status === s.id ? { ...chipStyle(s.color), borderColor: 'transparent' } : undefined}
               onClick={() => apply(session, pid, { status: m.status === s.id ? '' : s.id }, `Status: ${s.name}`)}
             >
               {s.name}
@@ -123,7 +124,7 @@ export function DetailsMarks({ session, pid }: { session: DbSession; pid: string
           {cfg.flags.map(f => {
             const on = (m.flags ?? []).includes(f.id);
             return (
-              <button key={f.id} type="button" aria-pressed={on} disabled={ro} style={on ? { background: `var(--tag-${f.color}-bg)`, color: `var(--tag-${f.color}-fg)`, borderColor: 'transparent' } : undefined} onClick={() => apply(session, pid, { flags: toggleFlag(m, f.id) }, `Flag: ${f.name}`)}>
+              <button key={f.id} type="button" aria-pressed={on} disabled={ro} style={on ? { ...chipStyle(f.color), borderColor: 'transparent' } : undefined} onClick={() => apply(session, pid, { flags: toggleFlag(m, f.id) }, `Flag: ${f.name}`)}>
                 {f.name}
               </button>
             );

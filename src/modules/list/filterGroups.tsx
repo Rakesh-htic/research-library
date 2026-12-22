@@ -1,5 +1,6 @@
 // Built-in filter groups of the list page. Each group is one entry; modules add more via `filterGroups`.
 // Pinned groups show on the page; the rest live in the Filter panel (FilterBar.tsx).
+import { dotColor } from '../../ui/colors';
 import { autoTagNames, colDefs, isAdded, tagDefs } from '../../core/model';
 import type { FilterGroupDef } from '../types';
 import { useState } from 'react';
@@ -36,7 +37,7 @@ function TagChips({ ctx: { c, f, setFilters, apply, readOnly } }: { ctx: FilterG
           onDragLeave={() => setOver(o => (o === t.id ? null : o))}
           onDrop={e => (e.preventDefault(), drop(t.id), setDrag(null), setOver(null))}
         >
-          <span className="dot" style={{ background: `var(--tag-${t.color}-fg)` }} />
+          <span className="dot" style={{ background: dotColor(t.color) }} />
           {t.name}
         </button>
       ))}

@@ -1,4 +1,5 @@
 // Pen toolbar: pen · highlighter · eraser (click again to stop), colour, size. Shared by the PDF reader and sketch pages.
+import { ColorPicker } from '../../ui/ColorPicker';
 import { create } from 'zustand';
 import { Eraser, Highlighter, Ico, PenTool } from '../../ui/icons';
 import { HL_COLORS, INK_COLORS, type InkTool } from './ink';
@@ -30,11 +31,7 @@ export function InkToolbar() {
       </button>
       {u.tool && u.tool !== 'eraser' && (
         <>
-          <span role="radiogroup" aria-label="Ink colour" className="inkbar">
-            {colors.map(col => (
-              <button key={col} type="button" role="radio" aria-checked={cur === col} aria-label={`Colour ${col}`} className="ink-sw" style={{ background: col }} onClick={() => u.set(u.tool === 'hl' ? { hl: col } : { pen: col })} />
-            ))}
-          </span>
+          <ColorPicker label="Ink colour" value={cur} palette={colors} size={18} onChange={col => u.set(u.tool === 'hl' ? { hl: String(col) } : { pen: String(col) })} />
           <input className="ink-size" type="range" min={1} max={12} step={1} value={u.size} aria-label="Pen size" onChange={e => u.set({ size: Number(e.target.value) })} />
         </>
       )}

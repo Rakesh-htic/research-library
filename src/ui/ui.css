@@ -100,3 +100,11 @@
 .emoji-any .input { flex: 1; min-width: 0; }
 .icon-current { width: 44px; height: 44px; font-size: 24px; }
 .ico { flex: none; vertical-align: -3px; }
+
+/* colour picker: swatches + your own colour */
+.cpick { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.cpick-sw { border-radius: var(--radius-pill); border: 2px solid var(--surface); box-shadow: 0 0 0 1px var(--border-strong); padding: 0; cursor: pointer; flex: none; }
+.cpick-sw[aria-checked='true'], .cpick-own.on { box-shadow: 0 0 0 2px var(--fg); }
+.cpick-own { position: relative; display: inline-block; background: conic-gradient(#e5484d, #f5a524, #f5e050, #46a758, #3e9fd6, #6e56cf, #e5484d); overflow: hidden; }
+.cpick-own input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; border: 0; padding: 0; }
+.cpick-own:focus-within { outline: 2px solid var(--focus-ring); outline-offset: 2px; }

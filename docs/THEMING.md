@@ -44,3 +44,6 @@ The AI should:
 
 ## Icons
 One set only: [Lucide](https://lucide.dev) stroke icons, through `src/ui/icons.tsx`: `<Ico icon={Trash2} />` (size 16, stroke 1.75, hidden from screen readers unless given `label`). Add an icon by re-exporting it there. No emoji or text symbols as icons (a database's own emoji icon is content, not UI).
+
+## User colours
+`src/ui/colors.ts`: a user colour is a palette index (→ `--tag-N-*`) or `#rrggbb` (mixed with `--surface` / `--fg` through `color-mix`, so chips stay readable in light and dark). Pick with `<ColorPicker>` (suggested swatches + the system colour wheel); `<ColorInput>` reports once, on "change".

@@ -1,11 +1,12 @@
+import { chipStyle, type Color } from '../../ui/colors';
 import { useState } from 'react';
 import type { DbSession } from '../../core/sync';
 import { autoTagNames, type Paper } from '../../core/model';
 import { addTagOps, ensureTagOps, orderedPaperTags, removeTagCleanOps } from './ops';
 
-export function TagChip({ name, color, onRemove }: { name: string; color: number; onRemove?: () => void }) {
+export function TagChip({ name, color, onRemove }: { name: string; color: Color; onRemove?: () => void }) {
   return (
-    <span className="tag" style={{ background: `var(--tag-${color}-bg)`, color: `var(--tag-${color}-fg)` }}>
+    <span className="tag" style={chipStyle(color)}>
       {name}
       {onRemove && (
         <button type="button" aria-label={`Remove tag ${name}`} onClick={onRemove}>
@@ -43,7 +44,7 @@ export function TagCell({ p, session, readOnly }: { p: Paper; session: DbSession
           <TagChip
             key={tid}
             name={String(d.name)}
-            color={Number(d.color) || 0}
+            color={(d.color as Color) ?? 0}
             {...(readOnly ? {} : { onRemove: () => session.engine.apply(removeTagCleanOps(c, p.id, tid), { label: `Remove tag “${String(d.name)}”` }) })}
           />
         );

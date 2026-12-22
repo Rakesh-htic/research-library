@@ -1,5 +1,6 @@
 // Paper Details (right of the list, Atelier): everything about one paper without a pop-up.
 // Title click opens it; ↑ ↓ move to the previous / next paper in the list; Esc or ✕ closes it.
+import { pdfHighlight } from '../../ui/colors';
 import { Fragment, useEffect } from 'react';
 import type { DbSession } from '../../core/sync';
 import { noteText, paperLink, paperRef, toPaper } from '../../core/model';
@@ -141,7 +142,7 @@ export function DetailsPanel({ session, pid }: { session: DbSession; pid: string
             {anns.slice(0, 5).map(a => (
               <li key={a.id}>
                 <button type="button" onClick={() => usePdfViewer.getState().open(pid, a.page)} title="Open the PDF at this highlight">
-                  <span className="details-hl-dot" style={{ background: `var(--pdf-h-${a.color})` }} />
+                  <span className="details-hl-dot" style={{ background: pdfHighlight(a.color) }} />
                   <span className="details-hl-q">“{a.quote.length > 160 ? a.quote.slice(0, 158) + '…' : a.quote}”</span>
                   <span className="details-hl-p">p. {a.page}</span>
                 </button>

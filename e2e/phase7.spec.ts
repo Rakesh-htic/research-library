@@ -214,7 +214,8 @@ test('PDF reader has its own address: Back closes it, Ctrl+F searches only the P
   await page.goBack();
   await expect(page.getByTestId('pdf-viewer')).toHaveCount(0);
   await expect(page.getByTestId('shown-count')).toHaveText('50 shown');
-  // middle-click → a new tab with only the reader
+  // middle-click → a new tab with only the reader (after this tab saved, so the new tab finds the PDF)
+  await expect(page.getByTestId('sync')).toHaveAttribute('data-state', 'saved', { timeout: 10_000 });
   const [tab] = await Promise.all([context.waitForEvent('page'), row.getByRole('link', { name: 'PDF', exact: true }).click({ button: 'middle' })]);
   await tab.waitForLoadState();
   await expect(tab.getByTestId('pdf-viewer').locator('.pdfpage')).toHaveCount(3, { timeout: 15_000 });

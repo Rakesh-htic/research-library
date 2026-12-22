@@ -5,6 +5,13 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/); ve
 ## [Unreleased]
 Planned ideas live in [docs/TODO.md](docs/TODO.md).
 
+## [2.3.0] - 2026-12-22
+### Added
+- **Your own colours everywhere**: tags, status steps and flags, sticky notes, the database colour, PDF highlights, pen ink and note text / note highlights now have the suggested swatches **plus** a colour wheel (any colour, with its hex code). Custom colours are blended with the theme so text stays readable in light and dark.
+- Notes: `{#ff8800|text}` and `{hl-#ffee00|text}` (the editor's colour menus insert them).
+### Changed
+- A colour wheel applies once, when you finish choosing (no repeated changes while dragging).
+
 ## [2.2.0] - 2026-12-22
 ### Added
 - **Images & videos** for every paper (Details panel): *+ Image / video* (pictures up to 25 MB, videos up to 200 MB, stored in the database's `media/` folder in your Drive), *+ Link* (YouTube or Vimeo), or paste a picture. Dropping pictures / videos on the window adds them to the paper open in Details.

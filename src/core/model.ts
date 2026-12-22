@@ -65,12 +65,12 @@ export const isAdded = (p: Paper) => p.origin !== 'seed';
 /** Date sort key: 'YYYY' sorts as 'YYYY-00-00' (desktop behaviour). */
 export const dateKey = (d: string) => (d.length === 4 ? d + '-00-00' : d);
 
-export type TagDef = { id: string; name: string; color: number };
+export type TagDef = { id: string; name: string; color: number | string };
 /** Tags in the user's order (tagdefs.order, set by dragging in Tags ▾); tags without an order follow A→Z. */
 export function tagDefs(c: Collections): TagDef[] {
   const ord = (d: { order?: unknown }) => (typeof d.order === 'number' ? d.order : Infinity);
   return Object.entries(c.tagdefs ?? {})
-    .map(([id, d]) => ({ id, name: str(d.name), color: typeof d.color === 'number' ? d.color : 0, o: ord(d) }))
+    .map(([id, d]) => ({ id, name: str(d.name), color: typeof d.color === 'number' || (typeof d.color === 'string' && /^#[0-9a-f]{6}$/i.test(d.color)) ? (d.color as number | string) : 0, o: ord(d) }))
     .sort((a, b) => (a.o !== b.o ? (a.o < b.o ? -1 : 1) : a.name.localeCompare(b.name)))
     .map(({ o: _o, ...t }) => t);
 }

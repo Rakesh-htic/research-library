@@ -2,6 +2,9 @@
 // modules can add fields without older code dropping them (never break saved data).
 import { z } from 'zod';
 
+/** A user colour: palette index 0..7 (theme-aware) or a custom "#rrggbb" (2.3). */
+export const ColorValue = z.union([z.number().int().min(0).max(7), z.string().regex(/^#[0-9a-fA-F]{6}$/)]);
+
 export const REGISTRY_SCHEMA = 'rl-registry';
 export const REGISTRY_VERSION = 1;
 export const SNAPSHOT_SCHEMA = 'research-library-web';
@@ -15,7 +18,7 @@ export const DbEntry = z
     folderId: z.string(),
     created: z.string(),
     lastOpened: z.string().nullable().default(null),
-    color: z.number().int().min(0).max(7).default(0),
+    color: ColorValue.default(0),
     icon: z.string().default('📚'),
     archived: z.boolean().default(false),
     stats: z.object({ papers: z.number(), notes: z.number() }).passthrough().default({ papers: 0, notes: 0 }),
@@ -64,7 +67,7 @@ export const PaperDoc = z
 
 export const ExcludedDoc = z.object({ title: z.string().default(''), date: z.string().default(''), ref: z.string().default('') }).passthrough();
 export const PaperTagsDoc = z.object({ tags: z.array(z.string()) }).passthrough();
-export const TagDefDoc = z.object({ name: z.string(), color: z.number().int().min(0).max(7) }).passthrough();
+export const TagDefDoc = z.object({ name: z.string(), color: ColorValue }).passthrough();
 export const NoteDoc = z.object({ text: z.string(), updated: z.string().default('') }).passthrough();
 export const COL_TYPES = ['text', 'number', 'yesno', 'choice', 'date', 'link', 'template'] as const;
 export const FieldDef = z.object({ id: z.string(), label: z.string(), type: z.enum(COL_TYPES), options: z.array(z.string()).default([]) }).passthrough();
@@ -96,7 +99,7 @@ export const AnnotationDoc = z
   .passthrough();
 export const AutoTagDefDoc = z.object({ name: z.string() }).passthrough();
 /** Sticky note card on the list page (Markdown + LaTeX). */
-export const StickyDoc = z.object({ text: z.string().default(''), color: z.number().int().min(0).max(7).default(0), order: z.number().default(0), updated: z.string().default('') }).passthrough();
+export const StickyDoc = z.object({ text: z.string().default(''), color: ColorValue.default(0), order: z.number().default(0), updated: z.string().default('') }).passthrough();
 
 /** Paper marks (2.0): reading status, 1–5 star relevance, flags. Keyed by paper id. */
 export const MarkDoc = z.object({ status: z.string().optional(), stars: z.number().int().min(0).max(5).optional(), flags: z.array(z.string()).optional() }).passthrough();

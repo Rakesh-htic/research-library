@@ -1,3 +1,4 @@
+import { ColorInput } from '../../ui/ColorPicker';
 import { Ico, Trash2, X } from '../../ui/icons';
 import * as RDialog from '@radix-ui/react-dialog';
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
@@ -192,6 +193,9 @@ export function Editor({ session }: { session: DbSession }) {
                   {TXT_COLORS.map(col => (
                     <button key={col} type="button" className="sw" aria-label={`Text colour ${col}`} title={col} style={{ background: `var(--c-${col})` }} onClick={run(v => F.colour(v, col))} />
                   ))}
+                  <label className="sw cpick-own" title="Your own colour">
+                    <ColorInput label="Text in your own colour" value="#2b4c7e" onPick={hex => run(v => F.colour(v, hex))()} />
+                  </label>
                 </div>
               </Popover>
               <Popover
@@ -206,6 +210,9 @@ export function Editor({ session }: { session: DbSession }) {
                   {HL_COLORS.map(col => (
                     <button key={col} type="button" className="sw" aria-label={`Highlight ${col}`} title={col} style={{ background: `var(--h-${col})` }} onClick={run(v => F.hl(v, col))} />
                   ))}
+                  <label className="sw cpick-own" title="Your own colour">
+                    <ColorInput label="Highlight in your own colour" value="#ffd400" onPick={hex => run(v => F.hl(v, hex))()} />
+                  </label>
                 </div>
               </Popover>
               <span className="tool-sep" />

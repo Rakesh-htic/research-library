@@ -1,6 +1,8 @@
 // Sticky notes, per database (collection `stickies`, synced, undoable): free-floating windows over the
 // list page. Drag the top bar to move, the corner to resize, – to minimise to a tab, ✕ to delete.
 // Markdown + LaTeX like other notes. Position, size and minimised state are synced; "show notes" is per device.
+import { ColorPicker } from '../../ui/ColorPicker';
+import { softFill, type Color } from '../../ui/colors';
 import { GripVertical, Ico, Pin, X } from '../../ui/icons';
 import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
 import { createPortal } from 'react-dom';
@@ -19,7 +21,7 @@ const readOpen = () => {
   }
 };
 
-export type Card = { id: string; text: string; color: number; order: number; x: number; y: number; w: number; h: number; min: boolean };
+export type Card = { id: string; text: string; color: Color; order: number; x: number; y: number; w: number; h: number; min: boolean };
 const W = 260;
 const H = 200;
 
@@ -35,7 +37,7 @@ function cardsOf(s: DbSession): Card[] {
     .map(([id, d], i) => ({
       id,
       text: String(d.text ?? ''),
-      color: Number(d.color ?? 0),
+      color: (d.color as Color) ?? 0,
       order: Number(d.order ?? 0),
       x: typeof d.x === 'number' ? d.x : 320 + 24 * i,
       y: typeof d.y === 'number' ? d.y : 140 + 24 * i,
@@ -100,7 +102,7 @@ export function Stickies({ session }: { session: DbSession }) {
             {shown
               .filter(k => k.min)
               .map(k => (
-                <button key={k.id} type="button" className="stk-tab" style={{ background: `var(--tag-${k.color}-bg)` }} title="Open this note" onClick={() => (set(k.id, { min: false }, 'Open sticky note'), raise(k.id))}>
+                <button key={k.id} type="button" className="stk-tab" style={{ background: softFill(k.color) }} title="Open this note" onClick={() => (set(k.id, { min: false }, 'Open sticky note'), raise(k.id))}>
                   <Ico icon={Pin} size={12} /> {k.text.trim().split('\n')[0]?.slice(0, 24) || 'Note'}
                 </button>
               ))}
@@ -174,7 +176,7 @@ function Note(props: { k: Card; ro: boolean; z: number; editing: boolean; setEdi
       ref={el}
       className="stk"
       data-testid="sticky"
-      style={{ left: box.x, top: box.y, width: box.w, height: box.h, zIndex: 1 + props.z, background: `var(--tag-${k.color}-bg)` }}
+      style={{ left: box.x, top: box.y, width: box.w, height: box.h, zIndex: 1 + props.z, background: softFill(k.color) }}
       onPointerDown={props.raise}
       aria-label="Sticky note"
     >
@@ -183,10 +185,8 @@ function Note(props: { k: Card; ro: boolean; z: number; editing: boolean; setEdi
           <Ico icon={GripVertical} size={14} />
         </span>
         {!ro && (
-          <span className="stk-sws" role="radiogroup" aria-label="Colour">
-            {Array.from({ length: 8 }, (_, i) => (
-              <button key={i} type="button" role="radio" aria-checked={k.color === i} aria-label={`Colour ${i + 1}`} className="stk-sw" style={{ background: `var(--tag-${i}-fg)` }} onClick={() => props.set(k.id, { color: i }, 'Sticky colour')} />
-            ))}
+          <span className="stk-sws">
+            <ColorPicker label="Colour" value={k.color} size={12} onChange={col => props.set(k.id, { color: col }, 'Sticky colour')} />
           </span>
         )}
         {!ro && (

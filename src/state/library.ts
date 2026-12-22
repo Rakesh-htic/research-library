@@ -222,7 +222,7 @@ export class Library {
     await this.saveRegistry();
   }
 
-  async setAppearance(id: string, patch: { color?: number; icon?: string }) {
+  async setAppearance(id: string, patch: { color?: number | string; icon?: string }) {
     this.update(id, patch);
     await this.saveRegistry();
   }

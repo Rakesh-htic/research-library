@@ -1,3 +1,4 @@
+import { dotColor } from '../ui/colors';
 import { EmojiPicker } from '../ui/EmojiPicker';
 import { useState } from 'react';
 import { useApp } from '../state/app';
@@ -35,7 +36,7 @@ export function Home() {
   };
 
   const card = (d: DbEntry) => (
-    <li key={d.id} className="db-card" style={{ ['--card-accent' as string]: `var(--tag-${d.color}-fg)` }}>
+    <li key={d.id} className="db-card" style={{ ['--card-accent' as string]: dotColor(d.color) }}>
       <a className="db-card-main" href={dbHref(d.id, lastView(d.id))} onClick={e => (e.preventDefault(), navigate(dbHref(d.id, lastView(d.id))))}>
         <span className="db-icon" aria-hidden="true">
           {d.icon}

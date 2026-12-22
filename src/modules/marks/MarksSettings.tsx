@@ -1,4 +1,5 @@
 // Settings → Marks: rename, recolour, add or remove the status steps and flags of this database.
+import { ColorPicker } from '../../ui/ColorPicker';
 import { useState } from 'react';
 import type { ViewProps } from '../types';
 import { Button } from '../../ui/ui';
@@ -37,11 +38,7 @@ function List({ title, items, ro, onChange }: { title: string; items: MarkDef[];
             onBlur={e => e.target.value.trim() && e.target.value.trim() !== it.name && onChange(items.map(x => (x.id === it.id ? { ...x, name: e.target.value.trim() } : x)), 'Rename mark')}
             onKeyDown={e => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
           />
-          <div className="swatches" role="radiogroup" aria-label={`Colour of ${it.name}`}>
-            {Array.from({ length: 8 }, (_, k) => (
-              <button key={k} type="button" role="radio" aria-checked={it.color === k} aria-label={`Colour ${k + 1}`} className="swatch" disabled={ro} style={{ background: `var(--tag-${k}-fg)` }} onClick={() => onChange(items.map(x => (x.id === it.id ? { ...x, color: k } : x)), 'Mark colour')} />
-            ))}
-          </div>
+          <ColorPicker label={`Colour of ${it.name}`} value={it.color} size={18} disabled={ro} onChange={col => onChange(items.map(x => (x.id === it.id ? { ...x, color: col } : x)), 'Mark colour')} />
           {!ro && (
             <button type="button" className="mini" aria-label={`Remove ${it.name}`} onClick={() => onChange(items.filter(x => x.id !== it.id), `Remove “${it.name}”`)}>
               <Ico icon={X} size={14} />

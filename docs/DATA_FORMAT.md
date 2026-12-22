@@ -48,7 +48,7 @@ Document id = paper id (`pid`) unless stated otherwise. Ids are kept from the de
 | `papers/{pid}` | `{title, date, year, venue, kind: Journal\|Conference\|Preprint\|Thesis\|Other, doi, arxiv, openalexId, s2Id, link, authors[], abstract?, autoTags[], origin: seed\|lookup\|manual\|pdf\|import, source, addedAt}` |
 | `excluded/{pid}` | `{title, date, ref}`: **legacy** *Not required* tick (≤ 1.1). Turned into the tag "Not required" when a database opens and on import (`src/core/notRequired.ts`). Not written any more. |
 | `papertags/{pid}` | `{tags:[tagId]}` |
-| `tagdefs/{tagId}` | `{name, color: 0..7, order?}` — `order` set by arranging (drag); tags without it follow A→Z. A tag removed from its last paper is deleted with it (same action). |
+| `tagdefs/{tagId}` | `{name, color: 0..7 or "#rrggbb", order?}` — `order` set by arranging (drag); tags without it follow A→Z. A tag removed from its last paper is deleted with it (same action). |
 | `notes/{pid}` | `{text, updated}` |
 | `coldefs/{colId}` | `{name, type: text\|number\|yesno\|choice\|date\|link\|template, options[], fields[{id,label,type,options[]}], order, hidden}` |
 | `colvals/{pid}` | `{vals:{colId: value}}`; number → number, yes/no → `'yes'`/`'no'`, date → `'YYYY-MM-DD'`, choice/text/link → string, template → `{fieldId: value}`. Empty values are removed; a paper with no values has no doc. |
@@ -101,3 +101,6 @@ Small JSON files next to `database.json` (`appProperties: rl_kind=side, rl_db, r
 
 ## Note sections (2.0)
 A paper's note is still ONE Markdown text (`notes/{pid}.text`). The reader's section tabs are its `## Heading` parts, matched to `settings/db.noteTemplate` by name (case-insensitive). Text before the first heading is "Other"; headings not in the template are kept untouched. So old notes, search, the list cell and every export see the same text. A highlight sent to the notes becomes `> quote (p. N)` in the *Quotes* section.
+
+## Colours (2.3)
+Wherever a colour is stored (tags, marks steps / flags, sticky notes, database colour): a palette index `0..7` (theme-aware tokens) **or** `"#rrggbb"`. PDF highlights: `yellow|green|blue|pink|orange` or `"#rrggbb"`. Notes: `{#rrggbb|text}` and `{hl-#rrggbb|text}` besides the named colours; rendered as `data-c` / `data-h` and painted after sanitising (inline styles stay forbidden). Older app versions show a custom colour without its tint.

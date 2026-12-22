@@ -1,5 +1,7 @@
 // In-app PDF viewer (pdf.js): lazy pages with a text layer (select text), thumbnails, zoom / fit width,
 // search (every occurrence marked, prev / next, Ctrl+F), highlights in 5 colours with comments, a highlights panel (click to jump), Markdown export, download.
+import { pdfHighlight } from '../../../ui/colors';
+import { ColorInput, ColorPicker } from '../../../ui/ColorPicker';
 import { Download, Highlighter, Ico, PanelsTopLeft, TextQuote, X } from '../../../ui/icons';
 import { fieldText, setFieldOps } from '../../editor/fields';
 import { noteTemplate, quoteIntoNote } from '../../notes/sections';
@@ -334,6 +336,9 @@ export function PdfViewer({ session, pid, embedded = false, onClose, showTitle =
               {ANN_COLORS.map(col => (
                 <button key={col} type="button" className="sw" aria-label={`Highlight ${col}`} style={{ background: `var(--pdf-h-${col})` }} onMouseDown={e => e.preventDefault()} onClick={() => highlight(col)} />
               ))}
+              <label className="sw cpick-own" title="Your own colour" onMouseDown={e => e.stopPropagation()}>
+                <ColorInput label="Highlight in your own colour" value="#ffd400" onPick={hex => highlight(hex)} />
+              </label>
             </div>
           )}
         </div>
@@ -412,7 +417,7 @@ function PageView(props: { lib: PdfjsLib; doc: PDFDocumentProxy; n: number; size
               className={`hl-rect${props.flash === a.id ? ' flash' : ''}`}
               data-ann={a.id}
               title={a.comment || a.quote}
-              style={{ left: `${r[0] * 100}%`, top: `${r[1] * 100}%`, width: `${r[2] * 100}%`, height: `${r[3] * 100}%`, background: `var(--pdf-h-${a.color})` }}
+              style={{ left: `${r[0] * 100}%`, top: `${r[1] * 100}%`, width: `${r[2] * 100}%`, height: `${r[3] * 100}%`, background: pdfHighlight(a.color) }}
               onClick={() => props.onAnn(a.id)}
             />
           )),
@@ -471,7 +476,7 @@ function AnnPanel({ session, pid, anns, flash, onJump, onExport, ro }: { session
         {items.map(a => (
           <li key={a.id} className={`ann${flash === a.id ? ' flash' : ''}`}>
             <button type="button" className="ann-quote" onClick={() => onJump(a)} title="Go to highlight">
-              <span className="ann-dot" style={{ background: `var(--pdf-h-${a.color})` }} />
+              <span className="ann-dot" style={{ background: pdfHighlight(a.color) }} />
               <span className="muted small">p. {a.page}</span> {a.quote.length > 220 ? a.quote.slice(0, 218) + '…' : a.quote}
             </button>
             {edit === a.id ? (
@@ -499,9 +504,7 @@ function AnnPanel({ session, pid, anns, flash, onJump, onExport, ro }: { session
             )}
             {!ro && (
               <div className="ann-tools">
-                {ANN_COLORS.map(col => (
-                  <button key={col} type="button" className="sw sw-sm" aria-label={`Colour ${col}`} aria-pressed={a.color === col} style={{ background: `var(--pdf-h-${col})` }} onClick={() => apply(updateAnnOps(session.engine.collections, a.id, { color: col }))} />
-                ))}
+                <ColorPicker label="Highlight colour" value={a.color} palette={[...ANN_COLORS]} swatch={pdfHighlight} size={16} onChange={col => apply(updateAnnOps(session.engine.collections, a.id, { color: String(col) }))} />
                 <button
                   type="button"
                   className="mini ann-tonote"

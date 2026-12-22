@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { mdCached, mdToHtml } from './markdown';
+import { applyOwnColours, mdCached, mdToHtml } from './markdown';
 import { renderMath } from './math';
 import './rich.css';
 
@@ -11,6 +11,7 @@ export function RichText({ text, cacheKey, className = '' }: { text: string; cac
     const el = ref.current;
     if (!el) return;
     el.innerHTML = html; // sanitized by DOMPurify in mdToHtml
+    applyOwnColours(el);
     void renderMath(el);
   }, [html]);
   return <div ref={ref} className={`md ${className}`} />;

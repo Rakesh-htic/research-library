@@ -20,6 +20,9 @@ export function inlineExt(s: string): string {
   for (let k = 0; k < 3; k++) {
     s = s.replace(/\{(red|orange|green|blue|purple|teal|gray)\|([^{}]*?)\}/g, '<span class="c-$1">$2</span>');
     s = s.replace(/\{hl-(yellow|green|blue|pink|orange)\|([^{}]*?)\}/g, '<mark class="h-$1">$2</mark>');
+    // your own colours (2.3): {#rrggbb|…} and {hl-#rrggbb|…}; the colour is applied after sanitising (RichText)
+    s = s.replace(/\{#([0-9a-fA-F]{6})\|([^{}]*?)\}/g, '<span class="c-own" data-c="#$1">$2</span>');
+    s = s.replace(/\{hl-#([0-9a-fA-F]{6})\|([^{}]*?)\}/g, '<mark class="h-own" data-h="#$1">$2</mark>');
   }
   s = s.replace(/==([^=\n](?:[^\n]*?[^=\n])?)==/g, '<mark>$1</mark>');
   s = s.replace(/\+\+([^+\n](?:[^\n]*?[^+\n])?)\+\+/g, '<u>$1</u>');
@@ -79,4 +82,17 @@ export function mdCached(key: string, text: string): string {
   cache.set(key, { text, html });
   if (cache.size > MAX) cache.delete(cache.keys().next().value!);
   return html;
+}
+
+/** Paint your own note colours (data-c / data-h, validated hex) inside rendered HTML; inline styles stay forbidden in the HTML itself. */
+export function applyOwnColours(root: HTMLElement) {
+  const ok = (v: string | undefined) => (v && /^#[0-9a-f]{6}$/i.test(v) ? v : '');
+  root.querySelectorAll<HTMLElement>('[data-c]').forEach(el => {
+    const c = ok(el.dataset.c);
+    if (c) el.style.color = `color-mix(in srgb, ${c} 78%, var(--fg))`;
+  });
+  root.querySelectorAll<HTMLElement>('[data-h]').forEach(el => {
+    const c = ok(el.dataset.h);
+    if (c) el.style.background = `color-mix(in srgb, ${c} 45%, transparent)`;
+  });
 }

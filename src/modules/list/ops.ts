@@ -101,7 +101,7 @@ export function renameTagOps(c: Collections, tid: string, name: string): Op[] {
   if (other && other !== tid) throw new Error(`A tag named “${clean}” already exists`);
   return [{ op: 'set', col: 'tagdefs', id: tid, doc: { ...d, name: clean } }];
 }
-export function recolorTagOps(c: Collections, tid: string, color: number): Op[] {
+export function recolorTagOps(c: Collections, tid: string, color: number | string): Op[] {
   const d = c.tagdefs?.[tid];
   return d && d.color !== color ? [{ op: 'set', col: 'tagdefs', id: tid, doc: { ...d, color } }] : [];
 }

@@ -1,9 +1,10 @@
+import { ColorPicker } from '../../ui/ColorPicker';
 import { GripVertical, Ico } from '../../ui/icons';
 import { useState } from 'react';
 import { tagDefs } from '../../core/model';
 import { dbHref, navigate } from '../../router';
 import { Button } from '../../ui/ui';
-import { deleteTagOps, ensureTagOps, recolorTagOps, renameTagOps, reorderTagsOps, tagUsage, unusedTags, NCOL } from '../list/ops';
+import { deleteTagOps, ensureTagOps, recolorTagOps, renameTagOps, reorderTagsOps, tagUsage, unusedTags } from '../list/ops';
 import { useList } from '../list/store';
 import type { ViewProps } from '../types';
 
@@ -117,21 +118,7 @@ export function TagsView({ session, dbId }: ViewProps) {
                     />
                   </td>
                   <td>
-                    <div className="swatches" role="radiogroup" aria-label={`Colour of ${t.name}`}>
-                      {Array.from({ length: NCOL }, (_, i) => (
-                        <button
-                          key={i}
-                          type="button"
-                          role="radio"
-                          aria-checked={t.color === i}
-                          aria-label={`Colour ${i + 1}`}
-                          className="swatch"
-                          disabled={ro}
-                          style={{ background: `var(--tag-${i}-fg)` }}
-                          onClick={() => session.engine.apply(recolorTagOps(c, t.id, i))}
-                        />
-                      ))}
-                    </div>
+                    <ColorPicker label={`Colour of ${t.name}`} value={t.color} disabled={ro} size={18} onChange={col => session.engine.apply(recolorTagOps(c, t.id, col))} />
                   </td>
                   <td>{n || <span className="muted small">unused</span>}</td>
                   <td>

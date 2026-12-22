@@ -1,3 +1,4 @@
+import { ColorPicker } from '../ui/ColorPicker';
 import { useState } from 'react';
 import type { DbEntry } from '../core/schemas';
 import type { DbSession } from '../core/sync';
@@ -46,20 +47,7 @@ export function DbSettings({ entry, session }: { entry: DbEntry; session: DbSess
         </form>
         <div className="field">
           <span>Colour</span>
-          <div className="swatches" role="radiogroup" aria-label="Colour">
-            {Array.from({ length: 8 }, (_, i) => (
-              <button
-                key={i}
-                type="button"
-                role="radio"
-                aria-checked={entry.color === i}
-                aria-label={`Colour ${i + 1}`}
-                className="swatch"
-                style={{ background: `var(--tag-${i}-fg)` }}
-                onClick={() => void library?.setAppearance(entry.id, { color: i })}
-              />
-            ))}
-          </div>
+          <ColorPicker label="Colour" value={entry.color} onChange={col => void library?.setAppearance(entry.id, { color: col })} />
         </div>
         <div className="field">
           <span>Icon</span>
