@@ -1,0 +1,26 @@
+/* top bar on every screen (2.9) */
+.appbar { display: flex; align-items: center; gap: var(--space-2); height: var(--topbar-height); padding: 0 var(--space-3) 0 var(--space-3); border-bottom: var(--border-width) solid var(--border); background: var(--surface); position: sticky; top: 0; z-index: 6; flex: none; min-width: 0; }
+.appbar-logo { display: inline-flex; align-items: center; gap: var(--space-2); text-decoration: none; color: var(--fg); font-weight: var(--weight-bold); border-radius: var(--radius-md); padding: var(--space-1); flex: none; }
+.appbar-logo:hover { background: var(--surface-2); }
+.appbar-logo .logo { display: block; flex: none; }
+.appbar-name { white-space: nowrap; font-family: var(--font-display); font-size: 1.0625rem; font-weight: 500; }
+.crumbs { min-width: 0; flex: 0 1 auto; }
+.crumbs ol { display: flex; align-items: center; gap: var(--space-1); list-style: none; margin: 0; padding: 0; min-width: 0; }
+.crumb { min-width: 0; display: flex; }
+.crumb a, .crumb > span, .crumb > button { display: inline-flex; align-items: center; gap: var(--space-1); max-width: 28ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: var(--space-1) var(--space-2); border-radius: var(--radius-md); color: var(--fg-muted); text-decoration: none; font-size: var(--text-sm); }
+.crumb > button { border: 0; background: none; cursor: pointer; font: inherit; font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--fg); }
+.crumb a:hover, .crumb > button:hover { background: var(--surface-2); color: var(--fg); }
+.crumb [aria-current='page'] { color: var(--fg); font-weight: var(--weight-medium); }
+.crumb-name { overflow: hidden; text-overflow: ellipsis; }
+.crumb-sep { color: var(--fg-subtle); }
+.appbar-mid { flex: 1; min-width: 0; display: flex; justify-content: center; }
+.appbar-mid .topbar-search { width: 100%; max-width: 460px; }
+.appbar-right { display: flex; align-items: center; gap: var(--space-1); flex: none; }
+.appbar-ico { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: var(--radius-md); color: var(--fg-muted); }
+.appbar-ico:hover { background: var(--surface-2); color: var(--fg); }
+.appbar .sync { border: 0; background: none; padding: var(--space-1) var(--space-2); }
+.appbar .sync-text { white-space: nowrap; }
+@media (max-width: 1100px) { .appbar-name { display: none; } .appbar .sync-text { display: none; } }
+@media (max-width: 700px) { .crumb a, .crumb > span, .crumb > button { max-width: 14ch; } }
+.page-h1 { font-size: var(--text-2xl); font-family: var(--font-reading); margin: 0 0 var(--space-4); }
+.page-lead { margin: calc(-1 * var(--space-2)) 0 var(--space-4); color: var(--fg-muted); }

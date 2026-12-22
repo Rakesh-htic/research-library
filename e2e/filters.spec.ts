@@ -30,7 +30,7 @@ test('filter panel: hidden groups, summary chip, pin to page, unpin in Settings'
   await page.reload();
   await expect(page.locator('.filters > .fgroup[data-group="year"]')).toBeVisible();
   // Settings → List filters: untick Year
-  await page.locator('.side-nav').getByRole('link', { name: /^Settings/ }).click();
+  await page.locator('.side-nav').getByRole('link', { name: /^Layout/ }).click();
   const yearBox = page.locator('.set-card', { hasText: 'List filters' }).getByLabel('Year');
   await yearBox.click(); // saved, then shown (async), so wait for it rather than uncheck()
   await expect(yearBox).not.toBeChecked();

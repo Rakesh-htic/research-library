@@ -113,7 +113,7 @@ test('new database: pick any emoji (grid or typed)', async ({ page }) => {
   await page.getByRole('button', { name: 'Use 🦩' }).click();
   await page.getByLabel('Name', { exact: true }).fill('Flamingo');
   await page.getByRole('button', { name: 'Create', exact: true }).click();
-  await expect(page.locator('.side-db')).toContainText('🦩');
+  await expect(page.getByRole('button', { name: 'Switch database' })).toContainText('🦩');
 });
 
 test('dropped PDF of a related paper is NOT matched to the paper whose title words it merely contains', async ({ page }) => {

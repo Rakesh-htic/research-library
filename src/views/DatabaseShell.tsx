@@ -1,4 +1,5 @@
 import { Ico, Info, PanelLeft, Redo2, Undo2, type LucideIcon } from '../ui/icons';
+import { AppBar, type Crumb } from './AppBar';
 import { Suspense, lazy, useEffect, useReducer, useState } from 'react';
 import { useApp } from '../state/app';
 import type { DbSession } from '../core/sync';
@@ -8,7 +9,7 @@ import { Button, Menu, Popover, Tip } from '../ui/ui';
 import { SyncChip } from './SyncChip';
 import { DbSettings } from './DbSettings';
 import { useSidebar, useStatsBar, VIEW_ICONS } from './sidebar';
-import { moduleOnOpen, modulePages, moduleSideSections, moduleSettings, moduleToolbar, moduleViews } from '../modules/registry';
+import { moduleLayout, moduleOnOpen, modulePages, moduleSideSections, moduleSettings, moduleToolbar, moduleViews } from '../modules/registry';
 import { SearchBox } from '../modules/list/SearchBox';
 import { useList } from '../modules/list/store';
 import { useEditor } from '../modules/editor/store';
@@ -25,6 +26,7 @@ function navItems(): { id: string; label: string; icon?: LucideIcon | string; or
   const shell = [
     { id: 'history', label: 'History', order: 80 },
     { id: 'trash', label: 'Trash', order: 85 },
+    { id: 'layout', label: 'Layout', order: 98 },
     { id: 'settings', label: 'Settings', order: 99 },
   ];
   const mods = moduleViews();
@@ -166,9 +168,38 @@ export function DatabaseShell({ id, view: rawView, arg }: { id: string; view: st
     );
 
   // a module's full-window page (PDF reader): no sidebar or top bar, nothing hidden behind it
+  // breadcrumb: the project (click = switch project) › the page you're on
+  const others = (registry?.databases ?? []).filter(d => !d.archived && d.id !== id);
+  const projectCrumb: Crumb = {
+    label: entry?.name ?? '…',
+    node: (
+      <Menu
+        label="Switch database"
+        align="start"
+        trigger={
+          <button type="button" aria-label="Switch database" title={entry?.name}>
+            <span aria-hidden="true">{entry?.icon ?? '📚'}</span>
+            <span className="crumb-name" data-testid="project-name">
+              {entry?.name ?? '…'}
+            </span>
+            <span aria-hidden="true">▾</span>
+          </button>
+        }
+        items={[
+          { label: 'Open this database', onSelect: () => navigate(dbHref(id)) },
+          'sep',
+          ...(others.length ? others.map(o => ({ label: `${o.icon} ${o.name}`, onSelect: () => navigate(dbHref(o.id)) })) : [{ label: 'No other databases', disabled: true, onSelect: () => undefined }]),
+          'sep',
+          { label: 'All databases', onSelect: () => navigate('#/') },
+        ]}
+      />
+    ),
+  };
+
   if (page && arg)
     return (
       <div className="fullpage">
+        <AppBar crumbs={[projectCrumb, { label: 'Reader' }]} right={session && <SyncChip session={session} />} />
         {session ? <page.component session={session} dbId={id} arg={arg} /> : <p className="muted fullpage-msg">{error || 'Opening…'}</p>}
       </div>
     );
@@ -178,58 +209,24 @@ export function DatabaseShell({ id, view: rawView, arg }: { id: string; view: st
   const NAV = navItems();
   const modView = moduleViews().find(v => v.id === view);
   const undo = session?.engine.canUndo() ?? { undo: 0, redo: 0 };
-  const others = (registry?.databases ?? []).filter(d => !d.archived && d.id !== id);
+  const viewLabel = NAV.find(n => n.id === view)?.label ?? view;
 
   return (
-    <div className={min ? 'shell side-min' : 'shell'}>
+    <div className="shell-wrap">
       <a className="skip" href="#content" onClick={e => (e.preventDefault(), document.getElementById('content')?.focus())}>
         Skip to content
       </a>
-      <aside className="side" aria-label="Database navigation">
-        <a className="side-back" href="#/" title="All databases" aria-label={min ? 'All databases' : undefined}>
-          ←<span className="side-label"> All databases</span>
-        </a>
-        <Menu
-          label="Switch database"
-          align="start"
-          trigger={
-            <button type="button" className="side-db" aria-label="Switch database" title={entry?.name}>
-              <span aria-hidden="true">{entry?.icon ?? '📚'}</span>
-              <span className="side-db-name">{entry?.name ?? '…'}</span>
-              <span aria-hidden="true">▾</span>
-            </button>
-          }
-          items={others.length ? others.map(o => ({ label: `${o.icon} ${o.name}`, onSelect: () => navigate(dbHref(o.id)) })) : [{ label: 'No other databases', disabled: true, onSelect: () => undefined }]}
-        />
-        <nav className="side-nav">
-          {NAV.filter(n => !(n as { hideWhenEmpty?: boolean }).hideWhenEmpty || view === n.id || (n.count?.(c) ?? 0) > 0).map(n => (
-            <a key={n.id} href={dbHref(id, n.id)} className="side-link" aria-current={view === n.id ? 'page' : undefined} title={n.label} aria-label={min ? n.label : undefined}>
-              <span className="side-ico" aria-hidden="true">
-                {viewIcon(n.icon ?? VIEW_ICONS[n.id], n.label)}
-              </span>
-              <span className="side-label">{n.label}</span>
-              {n.count && <span className="side-count">{n.count(c).toLocaleString()}</span>}
-            </a>
-          ))}
-        </nav>
-        {session &&
-          moduleSideSections().map(sec => (
-            <div key={sec.id} className="side-sec">
-              {sec.render({ session, dbId: id })}
-            </div>
-          ))}
-        <div className="side-foot">{session && <SyncChip session={session} />}</div>
-      </aside>
-
-      <div className="main">
-        <header className="topbar">
+      <AppBar
+        crumbs={[projectCrumb, { label: viewLabel }]}
+        lead={
           <Tip text={min ? 'Show sidebar (Ctrl+B)' : 'Hide sidebar (Ctrl+B)'}>
             <Button variant="ghost" size="sm" aria-label={min ? 'Show sidebar' : 'Hide sidebar'} aria-expanded={!min} onClick={toggleSide}>
               <Ico icon={PanelLeft} size={18} />
             </Button>
           </Tip>
-          <SearchBox onType={() => view !== 'list' && navigate(dbHref(id, 'list'))} />
-          <div className="topbar-actions">
+        }
+        right={
+          <>
             <Tip text="Undo (Ctrl+Z)">
               <Button variant="ghost" size="sm" aria-label="Undo" disabled={!undo.undo || session?.engine.readOnly} onClick={() => session?.engine.undo()}>
                 <Ico icon={Undo2} />
@@ -257,66 +254,105 @@ export function DatabaseShell({ id, view: rawView, arg }: { id: string; view: st
             {moduleToolbar().map(b => (
               <span key={b.id}>{b.render({ session, dbId: id })}</span>
             ))}
-          </div>
-        </header>
-
-        {entry?.shared && !fullDrive && (
-          <div className="banner banner-warn" role="alert">
-            Shared database: allow full Drive access to see everyone’s changes.
-            <Button size="sm" onClick={() => void askFull().then(ok => (ok ? session?.pull({ deep: true }) : undefined))}>
-              Allow…
-            </Button>
-          </div>
-        )}
-        {session?.viewOnly && session.state.kind !== 'readonly' && (
-          <div className="banner banner-info" role="status">
-            View only: shared with you as a viewer.
-          </div>
-        )}
-        {session?.state.kind === 'readonly' && (
-          <div className="banner banner-warn" role="alert">
-            Saved by a newer app version: read-only.
-            <Button size="sm" onClick={() => location.reload()}>
-              Update the app
-            </Button>
-          </div>
-        )}
-        {error && (
-          <div className="banner banner-danger" role="alert">
-            {error}
-          </div>
-        )}
-
-        {statsOn && <StatsList st={st} />}
-
-        <main className="content" data-testid="view" id="content" tabIndex={-1}>
-          {!session ? (
-            <p className="muted">Opening…</p>
-          ) : modView ? (
-            <modView.component session={session} dbId={id} />
-          ) : view === 'settings' ? (
-            entry && (
-              <div className="settings">
-                {moduleSettings().map(S => (
-                  <S.component key={S.id} session={session} dbId={id} />
-                ))}
-                <DbSettings entry={entry} session={session} />
+            {session && <SyncChip session={session} />}
+          </>
+        }
+      >
+        <SearchBox onType={() => view !== 'list' && navigate(dbHref(id, 'list'))} />
+      </AppBar>
+      <div className={min ? 'shell side-min' : 'shell'}>
+        <aside className="side" aria-label="Database navigation">
+          <nav className="side-nav">
+            {NAV.filter(n => !(n as { hideWhenEmpty?: boolean }).hideWhenEmpty || view === n.id || (n.count?.(c) ?? 0) > 0).map(n => (
+              <a key={n.id} href={dbHref(id, n.id)} className="side-link" aria-current={view === n.id ? 'page' : undefined} title={n.label} aria-label={min ? n.label : undefined}>
+                <span className="side-ico" aria-hidden="true">
+                  {viewIcon(n.icon ?? VIEW_ICONS[n.id], n.label)}
+                </span>
+                <span className="side-label">{n.label}</span>
+                {n.count && <span className="side-count">{n.count(c).toLocaleString()}</span>}
+              </a>
+            ))}
+          </nav>
+          {session &&
+            moduleSideSections().map(sec => (
+              <div key={sec.id} className="side-sec">
+                {sec.render({ session, dbId: id })}
               </div>
-            )
-          ) : (
-            <div className="coming">
-              <h2>{NAV.find(n => n.id === view)?.label ?? 'View'}</h2>
-              <p>{COMING[view]?.text ?? 'Not found.'}</p>
-              {COMING[view] && <span className="coming-tag">Phase {COMING[view].phase}</span>}
+            ))}
+        </aside>
+
+        <div className="main">
+
+          {entry?.shared && !fullDrive && (
+            <div className="banner banner-warn" role="alert">
+              Shared database: allow full Drive access to see everyone’s changes.
+              <Button size="sm" onClick={() => void askFull().then(ok => (ok ? session?.pull({ deep: true }) : undefined))}>
+                Allow…
+              </Button>
             </div>
           )}
-        </main>
+          {session?.viewOnly && session.state.kind !== 'readonly' && (
+            <div className="banner banner-info" role="status">
+              View only: shared with you as a viewer.
+            </div>
+          )}
+          {session?.state.kind === 'readonly' && (
+            <div className="banner banner-warn" role="alert">
+              Saved by a newer app version: read-only.
+              <Button size="sm" onClick={() => location.reload()}>
+                Update the app
+              </Button>
+            </div>
+          )}
+          {error && (
+            <div className="banner banner-danger" role="alert">
+              {error}
+            </div>
+          )}
+
+          {statsOn && <StatsList st={st} />}
+
+          <main className="content" data-testid="view" id="content" tabIndex={-1}>
+            {!session ? (
+              <p className="muted">Opening…</p>
+            ) : modView ? (
+              <modView.component session={session} dbId={id} />
+            ) : view === 'layout' ? (
+              <div className="settings">
+                <h1 className="page-h1">Layout</h1>
+                <p className="page-lead">How this database's pages look. Saved with the database, so everyone sharing it sees the same.</p>
+                {moduleLayout().map(S => (
+                  <S.component key={S.id} session={session} dbId={id} />
+                ))}
+              </div>
+            ) : view === 'settings' ? (
+              entry && (
+                <div className="settings">
+                  <h1 className="page-h1">Database settings</h1>
+                  <p className="page-lead">
+                    How this database works. Its look is in <a href={dbHref(id, 'layout')}>Layout</a>; app-wide options in <a href="#/settings">App settings</a>.
+                  </p>
+                  {moduleSettings().map(S => (
+                    <S.component key={S.id} session={session} dbId={id} />
+                  ))}
+                  <DbSettings entry={entry} session={session} />
+                </div>
+              )
+            ) : (
+              <div className="coming">
+                <h2>{NAV.find(n => n.id === view)?.label ?? 'View'}</h2>
+                <p>{COMING[view]?.text ?? 'Not found.'}</p>
+                {COMING[view] && <span className="coming-tag">Phase {COMING[view].phase}</span>}
+              </div>
+            )}
+          </main>
+        </div>
+        {session && editorOpen && (
+          <Suspense fallback={null}>
+            <Editor session={session} />
+          </Suspense>
+        )}
       </div>
-      {session && editorOpen && (
-        <Suspense fallback={null}>
-          <Editor session={session} />
-        </Suspense>
-      )}
     </div>
   );
 }

@@ -130,7 +130,7 @@ test('export BibTeX + full backup, re-import the backup as a new database', asyn
   await dl.saveAs(saved);
   expect(dl.suggestedFilename()).toMatch(/^Exp-\d{4}-\d\d-\d\d\.rl\.json$/);
   // re-import as a new database
-  await page.getByRole('link', { name: '← All databases' }).click();
+  await page.getByRole('link', { name: 'Home: all databases' }).click();
   await page.getByRole('button', { name: 'Import', exact: true }).click();
   await wizard(page).getByLabel('Choose files to import').setInputFiles(saved);
   await expect(wizard(page).getByLabel('Format')).toHaveValue('rl-interchange-1');

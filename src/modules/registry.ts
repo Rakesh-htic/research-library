@@ -24,6 +24,7 @@ const MODULES: ModuleDef[] = [listModule, tagsModule, columnsModule, historyModu
 export const allModules = (): ModuleDef[] => MODULES;
 export const moduleViews = (): ViewDef[] => MODULES.flatMap(m => m.views ?? []).sort((a, b) => a.order - b.order);
 export const moduleSettings = (): SettingsSectionDef[] => MODULES.flatMap(m => m.settingsSections ?? []).sort((a, b) => a.order - b.order);
+export const moduleLayout = (): SettingsSectionDef[] => MODULES.flatMap(m => m.layoutSections ?? []).sort((a, b) => a.order - b.order);
 export const moduleListButtons = (): ListButtonDef[] => MODULES.flatMap(m => m.listButtons ?? []).sort((a, b) => a.order - b.order);
 export const moduleListPanels = (): ListPanelDef[] => MODULES.flatMap(m => m.listPanels ?? []).sort((a, b) => a.order - b.order);
 export const moduleListAside = (): ListAsideDef[] => MODULES.flatMap(m => m.listAside ?? []);

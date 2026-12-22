@@ -49,7 +49,7 @@ test('sign in → create → edit → reload → data still there', async ({ pag
   await expect(stat(page, 'in the list')).toHaveText('1');
   await expect(stat(page, 'my tags')).toHaveText('1');
 
-  await page.getByRole('link', { name: '← All databases' }).click();
+  await page.getByRole('link', { name: 'Home: all databases' }).click();
   await expect(page.locator('.db-card')).toContainText('1 papers · 1 notes');
 });
 
@@ -85,7 +85,7 @@ test('home: rename, duplicate, archive, delete', async ({ page }) => {
   await signIn(page);
   await createDb(page, 'Alpha');
   await apply(page, [{ op: 'set', col: 'tagdefs', id: 't1', doc: { name: 'kept', color: 2 } }]);
-  await page.getByRole('link', { name: '← All databases' }).click();
+  await page.getByRole('link', { name: 'Home: all databases' }).click();
 
   await page.getByRole('button', { name: 'Actions for Alpha' }).click();
   await page.getByRole('menuitem', { name: 'Rename…' }).click();
@@ -115,7 +115,7 @@ test('new database can copy tags + columns from another', async ({ page }) => {
     { op: 'set', col: 'tagdefs', id: 't1', doc: { name: 'pHRI', color: 3 } },
     { op: 'set', col: 'papers', id: 'W1', doc: { title: 'Not copied' } },
   ]);
-  await page.getByRole('link', { name: '← All databases' }).click();
+  await page.getByRole('link', { name: 'Home: all databases' }).click();
   await page.getByRole('button', { name: '+ New database' }).click();
   await page.getByLabel('Name', { exact: true }).fill('Structure only');
   await page.getByText('Tags + columns from…').click();
@@ -128,7 +128,7 @@ test('new database can copy tags + columns from another', async ({ page }) => {
 test('settings shows version and signs out', async ({ page }) => {
   await signIn(page);
   await createDb(page, 'Settings test');
-  await page.getByRole('link', { name: 'Settings' }).click();
+  await page.getByRole('link', { name: 'App settings' }).click();
   await expect(page.getByTestId('app-version')).toContainText(/\d+\.\d+\.\d+/);
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page.getByRole('button', { name: /Sign in with Google/ })).toBeVisible();

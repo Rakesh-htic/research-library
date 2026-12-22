@@ -71,7 +71,7 @@ test('settings: own note sections', async ({ page }) => {
   await openWithPdf(page);
   await page.locator('.reader-title').click();
   await page.keyboard.press('Escape');
-  await page.locator('.side-nav').getByRole('link', { name: /^Settings/ }).click();
+  await page.locator('.side-nav').getByRole('link', { name: /^Layout/ }).click();
   await page.getByLabel('Note sections (one section per line)').fill('Idea\nExperiment\nVerdict');
   await page.getByRole('button', { name: 'Save sections' }).click();
   await page.locator('.side-nav').getByRole('link', { name: /^All papers/ }).click();

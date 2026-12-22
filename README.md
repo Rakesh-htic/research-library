@@ -25,7 +25,7 @@ Research-paper databases in your browser. Sign in with Google; all data and PDFs
    - **View ▾**: choose the columns shown. **Recent**: papers you opened, read or edited. **📌 Notes**: sticky notes for the database.
    - **◧ / Ctrl+B** folds the left sidebar to icons. Drag a column header's edge to resize it (double-click resets).
    - **PDF ▾** on a row: *Replace PDF…* / *Remove PDF*. Attaching to a paper warns when the PDF looks like a different paper.
-   - **History** (Revert anything), **Trash** (Restore), **Settings** (export, theme, PDF names, cache…).
+   - **History** (Revert anything), **Trash** (Restore), **Layout** (columns, filters, marks, note sections), **Settings** (sharing, PDF names, export…); theme and version in **App settings** (gear, top right).
 4. **Offline:** install it (Chrome ⋮ → *Install*, or **Install app**). It opens without internet and syncs when back.
 
 ### Keyboard

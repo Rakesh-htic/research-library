@@ -37,7 +37,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await page.waitForTimeout(200);
       out.push(...(await audit(page, String(v))));
     }
-    await page.getByRole('link', { name: '← All databases' }).click();
+    await page.getByRole('link', { name: 'Home: all databases' }).click();
     out.push(...(await audit(page, 'home')));
     console.log(out.join('\n'));
     expect(out).toEqual([]);

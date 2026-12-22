@@ -1,5 +1,5 @@
 // Left sidebar folded to an icon rail (like VS Code's Ctrl+B). Remembered on this device.
-import { History, List, Settings, Trash2, TriangleAlert, type LucideIcon } from '../ui/icons';
+import { History, LayoutTemplate, List, Settings, Trash2, TriangleAlert, type LucideIcon } from '../ui/icons';
 import { create } from 'zustand';
 
 const KEY = 'rl-side-min';
@@ -25,7 +25,7 @@ export const useSidebar = create<{ min: boolean; toggle(): void }>(set => ({
 }));
 
 /** Rail icons of the database views (modules may set `icon` on their ViewDef). */
-export const VIEW_ICONS: Record<string, LucideIcon> = { list: List, history: History, trash: Trash2, conflicts: TriangleAlert, settings: Settings };
+export const VIEW_ICONS: Record<string, LucideIcon> = { list: List, history: History, trash: Trash2, conflicts: TriangleAlert, layout: LayoutTemplate, settings: Settings };
 
 /** The stats bar (in the list · my tags · …) above the content: off by default; ⓘ shows the same numbers. */
 const STATS = 'rl-stats-bar';

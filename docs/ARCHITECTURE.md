@@ -84,7 +84,8 @@ A module exports one `ModuleDef` (`src/modules/types.ts`) and is listed in `src/
 | Hook | Used by | Shape |
 |---|---|---|
 | `views` | sidebar + router | `{id, label, order, component, count?(c)}` |
-| `settingsSections` | Settings view | `{id, order, component}` |
+| `settingsSections` | Database settings view (how the database works: sharing, PDFs, import / export) | `{id, order, component}` |
+| `layoutSections` | Layout view (2.9): how the database's pages look (list, filters, marks, note sections) | `{id, order, component}` |
 | `homeSections` | Home page, under the databases (2.6) | `{id, order, component}` |
 | `toolbarButtons` | top bar | `{id, order, render(ctx)}` |
 | `listButtons` | row above the paper table (View ▾, Tags ▾, Columns ▾, Copy / Move to…) | `{id, order, render({session, dbId, selected, clearSelection})}` |
@@ -137,3 +138,5 @@ A Google token lasts 1 hour. `GoogleAuth.refresh()` renews only right after a cl
 - `#/db/<id>/<view>` · `#/db/<id>/pdf/<paperId>` (reader, full window) · `#/db/<id>/paper/<paperId>` (list + editor). Back closes the reader / paper.
 - Links are real `<a href>`: a plain click is handled in the app (`plainClick`), Ctrl / Cmd / Shift / middle-click are left to the browser (new tab / window).
 - Tabs of the same browser tell each other after a save (`BroadcastChannel('rl-sync')`), and pull at once.
+
+- **Top bar (2.9):** `views/AppBar.tsx` is on every signed-in screen: logo (→ Home), breadcrumb (database switcher › page), page tools, App settings (`#/settings`, app-wide: theme, version, sign out) and the account menu. Database pages put search, undo / redo, module toolbar buttons and sync in it.

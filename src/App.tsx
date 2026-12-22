@@ -5,6 +5,7 @@ import { useRoute } from './router';
 import { TipProvider } from './ui/ui';
 import { Landing } from './views/Landing';
 import { Home } from './views/Home';
+import { AppSettings } from './views/AppSettings';
 import { DatabaseShell } from './views/DatabaseShell';
 import { SessionBanner } from './views/SessionBanner';
 import { UpdatePrompt } from './pwa/UpdatePrompt';
@@ -38,7 +39,7 @@ export function App() {
       <Palette />
       <div className="app">
         <SessionBanner />
-        {route.name === 'db' ? <DatabaseShell key={route.id} id={route.id} view={route.view} {...(route.arg ? { arg: route.arg } : {})} /> : <Home />}
+        {route.name === 'db' ? <DatabaseShell key={route.id} id={route.id} view={route.view} {...(route.arg ? { arg: route.arg } : {})} /> : route.name === 'settings' ? <AppSettings /> : <Home />}
       </div>
     </TipProvider>
   );

@@ -12,14 +12,12 @@ import { Button, Dialog, Menu, ago } from '../ui/ui';
 import { Suspense, lazy } from 'react';
 
 const ImportWizard = lazy(() => import('../io/ImportWizard').then(m => ({ default: m.ImportWizard })));
-import { useInstall } from '../pwa/install';
 import './home.css';
+import { AppBar } from './AppBar';
 
 
 export function Home() {
   const registry = useApp(s => s.registry);
-  const profile = useApp(s => s.profile);
-  const signOut = useApp(s => s.signOut);
   const [newOpen, setNewOpen] = useState(false);
   const [rename, setRename] = useState<DbEntry | null>(null);
   const [del, setDel] = useState<DbEntry | null>(null);
@@ -27,7 +25,6 @@ export function Home() {
   const library = useApp(s => s.library);
   const [msg, setMsg] = useState('');
   const [importOpen, setImportOpen] = useState(false);
-  const installable = useInstall(s => !!s.prompt);
 
   const dbs = registry?.databases ?? [];
   const active = dbs.filter(d => !d.archived).sort((a, b) => (b.lastOpened ?? b.created).localeCompare(a.lastOpened ?? a.created));
@@ -76,25 +73,7 @@ export function Home() {
 
   return (
     <div className="home">
-      <header className="home-top">
-        <div className="home-brand">
-          <span aria-hidden="true">📚</span> Research Library
-        </div>
-        <Menu
-          label="Account"
-          trigger={
-            <button type="button" className="avatar-btn" aria-label="Account">
-              {profile?.picture ? <img src={profile.picture} alt="" referrerPolicy="no-referrer" /> : <span>{(profile?.name || '?').slice(0, 1).toUpperCase()}</span>}
-            </button>
-          }
-          items={[
-            { label: profile?.email ?? '', disabled: true, onSelect: () => undefined },
-            'sep',
-            ...(installable ? [{ label: 'Install app', onSelect: () => void useInstall.getState().install() }] : []),
-            { label: 'Sign out', onSelect: () => void signOut() },
-          ]}
-        />
-      </header>
+      <AppBar />
 
       <main className="home-main">
         <div className="home-head">

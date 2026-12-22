@@ -38,7 +38,7 @@ test('command palette: go to a view, open a paper by title, add paper, undo', as
 
 test('theme: light / dark / system and presets are remembered on this device', async ({ page }) => {
   await openSample(page);
-  await page.locator('.side-nav').getByRole('link', { name: 'Settings' }).click();
+  await page.getByRole('link', { name: 'App settings' }).click();
   await page.getByRole('radio', { name: 'Dark' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await page.getByLabel('Colour preset').selectOption('paper');

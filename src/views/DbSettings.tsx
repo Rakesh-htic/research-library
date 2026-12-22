@@ -3,24 +3,15 @@ import { useState } from 'react';
 import type { DbEntry } from '../core/schemas';
 import type { DbSession } from '../core/sync';
 import { useApp } from '../state/app';
-import { APP_VERSION, BUILD_DATE } from '../config';
-import { versionLabel } from '../core/version';
 import { Button } from '../ui/ui';
 import { DeleteDialog } from './Home';
 import { EmojiPicker } from '../ui/EmojiPicker';
-import { useInstall } from '../pwa/install';
-import { PRESETS, useTheme } from '../theme/theme';
 
 export function DbSettings({ entry, session }: { entry: DbEntry; session: DbSession }) {
   const library = useApp(s => s.library);
-  const signOut = useApp(s => s.signOut);
-  const profile = useApp(s => s.profile);
   const [name, setName] = useState(entry.name);
   const [msg, setMsg] = useState('');
   const [del, setDel] = useState(false);
-  const theme = useTheme();
-  const installPrompt = useInstall(s => !!s.prompt);
-  const install = useInstall(s => s.install);
   const run = (fn: () => Promise<unknown>, ok: string) =>
     fn()
       .then(() => setMsg(ok))
@@ -64,41 +55,16 @@ export function DbSettings({ entry, session }: { entry: DbEntry; session: DbSess
       </section>
 
       <section className="set-card">
-        <h2>Look (this device)</h2>
+        <h2>Delete</h2>
+        <p className="muted small">{entry.shared && !entry.shared.drive ? 'Remove this shared database from your list. The owner keeps it.' : 'Moves this database to your Google Drive trash (recoverable there for 30 days).'}</p>
         <div className="set-row">
-          <div className="seg" role="radiogroup" aria-label="Theme">
-            {(['system', 'light', 'dark'] as const).map(m => (
-              <button key={m} type="button" role="radio" aria-checked={theme.mode === m} onClick={() => theme.setMode(m)}>
-                {m === 'system' ? 'System' : m === 'light' ? 'Light' : 'Dark'}
-              </button>
-            ))}
-          </div>
-          <label className="field" style={{ margin: 0 }}>
-            <span>Preset</span>
-            <select className="select" aria-label="Colour preset" value={theme.preset} onChange={e => theme.setPreset(e.target.value)}>
-              {PRESETS.map(p => (
-                <option key={p.id} value={p.id}>
-                  {p.label}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-      </section>
-
-      <section className="set-card">
-        <h2>App</h2>
-        <p className="small">
-          Version <b data-testid="app-version">{versionLabel(APP_VERSION, BUILD_DATE)}</b>
-        </p>
-        <p className="small muted">Signed in as {profile?.email}</p>
-        <div className="set-row">
-          {installPrompt && <Button onClick={() => void install()}>Install app</Button>}
-          <Button onClick={() => void signOut()}>Sign out</Button>
           <Button variant="danger" onClick={() => setDel(true)}>
             {entry.shared && !entry.shared.drive ? 'Remove from my list…' : 'Delete database…'}
           </Button>
         </div>
+        <p className="muted small">
+          Theme, colours, version and sign out: <a href="#/settings">App settings</a>.
+        </p>
       </section>
       {msg && (
         <p className="muted" role="status">

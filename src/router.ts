@@ -1,14 +1,15 @@
-// Hash routing, so GitHub Pages needs no server: #/  ·  #/db/<id>/<view>  ·  #/db/<id>/pdf/<paperId>  ·  #/db/<id>/paper/<paperId>
+// Hash routing, so GitHub Pages needs no server: #/  ·  #/settings (app settings)  ·  #/db/<id>/<view>  ·  #/db/<id>/pdf/<paperId>  ·  #/db/<id>/paper/<paperId>
 // Every place a paper or PDF opens has an address, so Back works and Ctrl+click / middle-click opens a new tab.
 import { useSyncExternalStore } from 'react';
 
-export type Route = { name: 'home' } | { name: 'db'; id: string; view: string; arg?: string };
+export type Route = { name: 'home' } | { name: 'settings' } | { name: 'db'; id: string; view: string; arg?: string };
 
-export const VIEWS = ['list', 'out', 'tags', 'columns', 'history', 'trash', 'settings'] as const;
+export const VIEWS = ['list', 'out', 'tags', 'columns', 'history', 'trash', 'layout', 'settings'] as const;
 export type ViewId = (typeof VIEWS)[number];
 
 export function parseHash(hash: string): Route {
   const parts = hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
+  if (parts[0] === 'settings') return { name: 'settings' };
   if (parts[0] === 'db' && parts[1]) return { name: 'db', id: parts[1], view: parts[2] || 'list', ...(parts[3] ? { arg: parts[3] } : {}) };
   return { name: 'home' };
 }

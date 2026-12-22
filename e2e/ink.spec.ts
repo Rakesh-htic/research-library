@@ -39,7 +39,7 @@ test('pen on a PDF page: draw, it stays after reload; eraser removes it; undo br
   await v.getByRole('button', { name: 'Highlighter pen' }).click();
   await scribble(page, (await ink.boundingBox())!, 0.6);
   await expect(ink.locator('path.ink-hl[data-stroke]')).toHaveCount(1);
-  await expect(page.getByTestId('sync')).toHaveCount(0); // full-window reader: no sidebar
+  await expect(page.locator('.appbar').getByTestId('sync')).toBeVisible(); // reader: sync shows in the top bar (2.9)
   await page.waitForTimeout(2600); // pushed (2 s after the last change)
   await page.reload();
   await expect(page.getByTestId('pdf-viewer').locator('.pdfpage').first().getByTestId('ink').locator('path[data-stroke]')).toHaveCount(2);

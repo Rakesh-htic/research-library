@@ -6,5 +6,5 @@ import { NotesSettings } from './NotesSettings';
 export const notesModule: ModuleDef = {
   id: 'notes',
   readerPanes: [{ id: 'notes', label: 'Notes', render: ({ session, pid }) => <NotesPane key={pid} session={session} pid={pid} /> }],
-  settingsSections: [{ id: 'notes', order: 13, component: NotesSettings }],
+  layoutSections: [{ id: 'notes', order: 13, component: NotesSettings }],
 };

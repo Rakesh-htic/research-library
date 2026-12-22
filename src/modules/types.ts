@@ -84,7 +84,10 @@ export type ModuleDef = {
   detailsSections?: DetailsSectionDef[];
   sideSections?: SideSectionDef[];
   pages?: PageDef[];
+  /** Project Settings tab: name, sharing, PDFs, import / export … (how the project works). */
   settingsSections?: SettingsSectionDef[];
+  /** Project Layout tab (2.9): how this project's pages look (columns, filters, marks, note sections …). */
+  layoutSections?: SettingsSectionDef[];
   /** Sections on the Home page under the database cards (2.6, e.g. Shared with me). */
   homeSections?: HomeSectionDef[];
   commands?: CommandDef[];

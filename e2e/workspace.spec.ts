@@ -14,7 +14,7 @@ async function newDb(page: Page, name: string, sample = true) {
     await expect(page.getByTestId('shown-count')).toHaveText('50 shown');
   }
 }
-const home = (page: Page) => page.getByRole('link', { name: /All databases/ }).click();
+const home = (page: Page) => page.getByRole('link', { name: 'Home: all databases' }).click();
 const tick = (page: Page, i: number) => page.locator('tbody tr').nth(i).getByRole('checkbox').check();
 
 test('copy selected papers to a new database; move into an existing one with Replace / Keep old', async ({ page }) => {

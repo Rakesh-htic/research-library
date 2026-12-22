@@ -21,6 +21,7 @@ export {
   Highlighter,
   History,
   Info,
+  LayoutTemplate,
   List,
   MessageSquare,
   MessageSquarePlus,

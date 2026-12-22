@@ -5,6 +5,11 @@
    Presets in ./themes/*.css override any subset of these tokens under [data-preset="<name>"]. */
 
 :root {
+  /* brand (logo): the same in every theme and preset */
+  --brand: #2b4c7e;
+  --brand-page: #fffdf8;
+  --brand-line: #9fb6d6;
+  --brand-spark: #f2c14e;
   color-scheme: light;
 
   /* ---------- typography ---------- */

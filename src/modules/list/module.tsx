@@ -49,7 +49,7 @@ export const listModule: ModuleDef = {
   },
   sideSections: [{ id: 'views', order: 10, render: ({ session, dbId }) => <SideViews session={session} dbId={dbId} /> }],
   listButtons: [{ id: 'view', order: 5, render: ({ session }) => <ViewPanel session={session} /> }],
-  settingsSections: [
+  layoutSections: [
     { id: 'list', order: 10, component: ListSettings },
     { id: 'list-filters', order: 11, component: PinSettings },
   ],

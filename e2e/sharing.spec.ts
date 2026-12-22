@@ -111,8 +111,9 @@ test('personal marks (2.7): each person keeps their own status; others show in D
   await page.getByRole('button', { name: 'Load 50 sample papers' }).click();
   await expect(page.getByTestId('shown-count')).toHaveText('50 shown');
   const title = (await page.locator('.ptable tbody tr').first().locator('.c-title a.ptitle').innerText()).trim();
-  await settings(page);
+  await page.locator('.side-nav').getByRole('link', { name: /^Layout/ }).click();
   await page.getByLabel(/Each person keeps their own marks/).check();
+  await settings(page);
   const share = page.getByRole('region', { name: 'Sharing' });
   await share.getByRole('button', { name: 'Allow and share…' }).click();
   await share.getByLabel('Invite by email').fill('priya@example.org');

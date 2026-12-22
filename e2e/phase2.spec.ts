@@ -104,7 +104,7 @@ test('sort by header, pagination with rows-per-page setting', async ({ page }) =
   await page.getByRole('button', { name: /^Title/ }).click();
   const titles = await page.locator('tbody .c-title a.ptitle').allInnerTexts();
   expect(titles).toEqual([...titles].sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase())));
-  await page.getByRole('link', { name: 'Settings' }).click();
+  await page.locator('.side-nav').getByRole('link', { name: /^Layout/ }).click();
   await page.getByLabel('Rows per page').selectOption('25');
   await page.getByRole('link', { name: /^All papers/ }).click();
   await expect(page.locator('tbody tr')).toHaveCount(25);

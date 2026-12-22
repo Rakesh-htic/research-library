@@ -92,5 +92,5 @@ export const marksModule: ModuleDef = {
       test: (p, c, value) => (value as string[]).some(f => (markOf(c, p.id).flags ?? []).includes(f)),
     },
   ],
-  settingsSections: [{ id: 'marks', order: 12, component: MarksSettings }],
+  layoutSections: [{ id: 'marks', order: 12, component: MarksSettings }],
 };

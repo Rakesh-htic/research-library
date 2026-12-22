@@ -5,6 +5,15 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/); ve
 ## [Unreleased]
 Planned ideas live in [docs/TODO.md](docs/TODO.md).
 
+## [2.9.0] - 2026-12-22
+### Added
+- New logo (open book + spark): app icon, browser tab and the top-left of every screen; click it to go Home.
+- One top bar everywhere (also in the PDF reader): logo › database (switch here) › page, search, undo / redo, sync, App settings, account.
+- **Layout** tab per database: list, filters, marks and note sections (moved from Settings). New module hook `layoutSections`.
+- **App settings** page (gear in the top bar or account menu): theme and colours, version, install, sign out.
+### Changed
+- Database Settings keeps how the database works: name / colour / icon, sharing, lookups, PDFs, import / export, sync, delete.
+
 ## [2.8.0] - 2026-12-22
 ### Added
 - Quality gates in `npm run check` and CI: privacy/secret scan, stricter lint (type-aware), unit-test coverage floor, app size budget, security audit of shipped libraries.

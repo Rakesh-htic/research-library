@@ -67,7 +67,7 @@ test('Details panel marks with keys: 1–5 stars, S next status, F flag; flag ch
 
 test('settings: rename a status step, add a flag; View can hide the columns', async ({ page }) => {
   await openSample(page);
-  await page.locator('.side-nav').getByRole('link', { name: /^Settings/ }).click();
+  await page.locator('.side-nav').getByRole('link', { name: /^Layout/ }).click();
   const card = page.locator('.set-card', { hasText: 'Marks' });
   await card.getByLabel('Rename Cited').fill('In my thesis');
   await card.getByLabel('Rename Cited').press('Enter');
