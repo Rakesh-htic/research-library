@@ -119,6 +119,13 @@ export class DbSession {
   get ref(): DbRef {
     return { dbId: this.info.dbId, folderId: this.info.folderId };
   }
+  /** 2.6: a shared database where I'm a Viewer: read and sync, never write. */
+  viewOnly = false;
+  setViewOnly(on: boolean) {
+    this.viewOnly = on;
+    this.engine.readOnly = on || this.local.readOnly;
+    this.emit();
+  }
   /** Raise the engine's clock floor to an event id we have seen. */
   private seen(id: string | null | undefined) {
     if (id) this.engine.clockFloor = Math.max(this.engine.clockFloor, ulidTime(id));

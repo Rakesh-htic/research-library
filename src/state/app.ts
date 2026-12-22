@@ -24,6 +24,10 @@ type AppState = {
   library: Library | null;
   registry: Registry | null;
   libError: string;
+  /** 2.6: this account allowed the full Drive permission (needed for shared databases). */
+  fullDrive: boolean;
+  /** Ask for it (call from a click). */
+  requestFullDrive(): Promise<boolean>;
   boot(): Promise<void>;
   signIn(interactive: boolean): Promise<void>;
   reauth(): Promise<void>;
@@ -45,7 +49,13 @@ export const useApp = create<AppState>((set, get) => {
   });
 
   async function startLibrary(profile: Profile) {
-    adapter = FAKE_BACKEND ? new MemoryAdapter(FAKE_DRIVE_KEY, auth) : new DriveAdapter(auth);
+    if (FAKE_BACKEND) {
+      const m = new MemoryAdapter(FAKE_DRIVE_KEY, auth);
+      m.me = profile.email === 'test.user@example.com' ? '' : profile.email; // the e2e default user owns the old fake files
+      adapter = m;
+    } else adapter = new DriveAdapter(auth);
+    adapter.setAllDrives(auth.hasFullDrive());
+    set({ fullDrive: auth.hasFullDrive() });
     const library = new Library(adapter, new DexieStore(profile.email || 'default'));
     library.who = profile.email || null;
     library.subscribe(() => set({ registry: library.registry }));
@@ -69,6 +79,14 @@ export const useApp = create<AppState>((set, get) => {
     library: null,
     registry: null,
     libError: '',
+    fullDrive: false,
+
+    async requestFullDrive() {
+      const ok = await auth.requestFullDrive();
+      adapter?.setAllDrives(ok);
+      set({ fullDrive: ok });
+      return ok;
+    },
 
     async boot() {
       if (booted) return;

@@ -96,7 +96,7 @@ export function DbSettings({ entry, session }: { entry: DbEntry; session: DbSess
           {installPrompt && <Button onClick={() => void install()}>Install app</Button>}
           <Button onClick={() => void signOut()}>Sign out</Button>
           <Button variant="danger" onClick={() => setDel(true)}>
-            Delete database…
+            {entry.shared && !entry.shared.drive ? 'Remove from my list…' : 'Delete database…'}
           </Button>
         </div>
       </section>

@@ -73,6 +73,7 @@ open / focus / 60 s ──▶ pull: per writer log, read lines after the counts 
           → apply newest-wins per document (stamps) on base
           → re-apply outbox → merge3 for docs changed on both sides → conflicts/{id}
 ```
+- **Sharing (2.6):** a shared database is the owner's Drive folder, shared with Drive permissions (Editor = `writer`, Viewer = `reader`). Everyone appends to their own log (2.5), so no server is needed. Members need the full `drive` scope (asked on demand); the adapter then searches all drives. A Viewer's session is `viewOnly` (engine read-only, still pulls). Registry entries of shared databases carry `shared: { owner, drive? }`; *Remove from my list* never trashes the owner's folder. Module `sharing`: Settings → Sharing, Home → Shared with me (`homeSections` hook).
 - Session states (`SyncChip`): saved · saving · offline · auth · error (backoff 2 s … 60 s) · missing (Recreate) · readonly.
 - `Library.acquire/release` keep one session per database (React StrictMode safe).
 - **Files:** a `file` event is a record. Uploads happen before their event; every other file event (`trash`, `move`, `rename`, also from undo / revert / restore) is carried out in Drive by `DbSession`'s file executor (`runFileOps`).
@@ -84,6 +85,7 @@ A module exports one `ModuleDef` (`src/modules/types.ts`) and is listed in `src/
 |---|---|---|
 | `views` | sidebar + router | `{id, label, order, component, count?(c)}` |
 | `settingsSections` | Settings view | `{id, order, component}` |
+| `homeSections` | Home page, under the databases (2.6) | `{id, order, component}` |
 | `toolbarButtons` | top bar | `{id, order, render(ctx)}` |
 | `listButtons` | row above the paper table (View ▾, Tags ▾, Columns ▾, Copy / Move to…) | `{id, order, render({session, dbId, selected, clearSelection})}` |
 | `pages` | a full-window page at `#/db/<id>/<page>/<arg>` that replaces the shell (the PDF reader) | `{id, title?({session, arg}), component({session, dbId, arg})}` |

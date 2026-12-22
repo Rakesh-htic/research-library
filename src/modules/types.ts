@@ -35,6 +35,7 @@ export type ListPanelDef = { id: string; order: number; render: (ctx: { session:
 export type ListButtonDef = { id: string; order: number; render: (ctx: { session: DbSession; dbId: string; selected: string[]; clearSelection: () => void }) => ReactNode };
 export type ToolbarButtonDef = { id: string; order: number; render: (ctx: { session: DbSession | null; dbId: string }) => ReactNode };
 export type SettingsSectionDef = { id: string; order: number; component: ComponentType<ViewProps> };
+export type HomeSectionDef = { id: string; order: number; component: ComponentType };
 export type CommandDef = { id: string; label: string; run: (ctx: { session: DbSession | null; dbId: string }) => void };
 export type FilterDef = { id: string; test: (p: Paper, c: Collections) => boolean };
 /** Context a filter group renders with. `value` / `setValue` = this group's own state (module groups). */
@@ -84,6 +85,8 @@ export type ModuleDef = {
   sideSections?: SideSectionDef[];
   pages?: PageDef[];
   settingsSections?: SettingsSectionDef[];
+  /** Sections on the Home page under the database cards (2.6, e.g. Shared with me). */
+  homeSections?: HomeSectionDef[];
   commands?: CommandDef[];
   filters?: FilterDef[];
   filterGroups?: FilterGroupDef[];

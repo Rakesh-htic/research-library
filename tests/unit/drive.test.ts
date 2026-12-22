@@ -60,3 +60,41 @@ describe('DriveAdapter error handling', () => {
     expect(url).not.toContain('name=');
   });
 });
+
+describe('DriveAdapter sharing (2.6)', () => {
+  const calls = (f: ReturnType<typeof vi.fn>) => f.mock.calls.map(c => ({ url: decodeURIComponent(String((c as unknown as [string])[0])), init: (c as unknown as [string, RequestInit])[1] }));
+  it('invites with a Drive permission on the database folder, and Google emails them', async () => {
+    const f = vi.fn(async () => json(200, { id: 'p1' }));
+    vi.stubGlobal('fetch', f);
+    const { d } = adapter();
+    await d.addMember({ dbId: 'd1', folderId: 'F1' }, 'priya@example.org', 'writer', 'Our review');
+    const [c] = calls(f);
+    expect(c!.url).toContain('/files/F1/permissions?sendNotificationEmail=true&emailMessage=Our review');
+    expect(c!.url).toContain('supportsAllDrives=true');
+    expect(c!.init.method).toBe('POST');
+    expect(JSON.parse(String(c!.init.body))).toEqual({ type: 'user', role: 'writer', emailAddress: 'priya@example.org' });
+  });
+  it('Shared with me: other people’s database folders and Shared Drive ones, searched in all drives', async () => {
+    const f = vi.fn(async () =>
+      json(200, {
+        files: [
+          { id: 'A', name: 'Mine', ownedByMe: true, appProperties: { rl_db: 'd1' } },
+          { id: 'B', name: 'Group', ownedByMe: false, owners: [{ emailAddress: 'o@x.org' }], capabilities: { canEdit: false }, appProperties: { rl_db: 'd2' } },
+          { id: 'C', name: 'Lab', ownedByMe: false, driveId: 'DRV', capabilities: { canEdit: true }, appProperties: { rl_db: 'd3' } },
+        ],
+      }),
+    );
+    vi.stubGlobal('fetch', f);
+    const { d } = adapter();
+    const l = await d.listSharedWithMe();
+    expect(calls(f)[0]!.url).toContain('includeItemsFromAllDrives=true&corpora=allDrives');
+    expect(l).toEqual([
+      { dbId: 'd2', folderId: 'B', name: 'Group', owner: 'o@x.org', canEdit: false },
+      { dbId: 'd3', folderId: 'C', name: 'Lab', owner: '', canEdit: true, drive: 'DRV' },
+    ]);
+    // the normal list (registry rebuild) keeps only my own folders
+    const own = await d.listDatabases();
+    expect(own.map(x => x.folderId)).toEqual(['A']);
+    expect(calls(f)[1]!.url).not.toContain('corpora=allDrives');
+  });
+});

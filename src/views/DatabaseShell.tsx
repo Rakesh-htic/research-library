@@ -84,6 +84,8 @@ export function DatabaseShell({ id, view: rawView, arg }: { id: string; view: st
   const view = rawView === 'paper' ? 'list' : rawView;
   const registry = useApp(s => s.registry);
   const entry = registry?.databases.find(d => d.id === id);
+  const fullDrive = useApp(s => s.fullDrive);
+  const askFull = useApp(s => s.requestFullDrive);
   const { session, error } = useSession(id);
   const editorOpen = useEditor(s => !!s.pid);
   const { min, toggle: toggleSide } = useSidebar();
@@ -258,6 +260,19 @@ export function DatabaseShell({ id, view: rawView, arg }: { id: string; view: st
           </div>
         </header>
 
+        {entry?.shared && !fullDrive && (
+          <div className="banner banner-warn" role="alert">
+            Shared database: allow full Drive access to see everyone’s changes.
+            <Button size="sm" onClick={() => void askFull().then(ok => (ok ? session?.pull({ deep: true }) : undefined))}>
+              Allow…
+            </Button>
+          </div>
+        )}
+        {session?.viewOnly && session.state.kind !== 'readonly' && (
+          <div className="banner banner-info" role="status">
+            View only: shared with you as a viewer.
+          </div>
+        )}
         {session?.state.kind === 'readonly' && (
           <div className="banner banner-warn" role="alert">
             Saved by a newer app version: read-only.

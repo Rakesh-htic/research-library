@@ -16,10 +16,14 @@ export interface AuthProvider extends TokenSource {
   signIn(interactive: boolean): Promise<Profile>;
   signOut(): void;
   onExpired(fn: () => void): void;
+  /** 2.6 sharing: the full Drive permission (see other people's files in shared databases). */
+  hasFullDrive(): boolean;
+  /** Ask for it (must run right after a click). True = granted. */
+  requestFullDrive(): Promise<boolean>;
 }
 
 type TokenResponse = { access_token?: string; expires_in?: number | string; error?: string; error_description?: string };
-type TokenClient = { requestAccessToken(o?: { prompt?: string; login_hint?: string }): void };
+type TokenClient = { requestAccessToken(o?: { prompt?: string; login_hint?: string; scope?: string }): void };
 type GoogleNs = {
   accounts: {
     oauth2: {
@@ -42,6 +46,24 @@ declare global {
 
 const LAST_EMAIL = 'rl-last-email';
 const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
+/** Full Drive (2.6): asked only when someone uses sharing. */
+export const FULL_DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive';
+const FULL_KEY = (email: string) => 'rl-full-drive:' + email.toLowerCase();
+const readFlag = (k: string) => {
+  try {
+    return localStorage.getItem(k) === '1';
+  } catch {
+    return false;
+  }
+};
+const writeFlag = (k: string, on: boolean) => {
+  try {
+    if (on) localStorage.setItem(k, '1');
+    else localStorage.removeItem(k);
+  } catch {
+    /* private mode */
+  }
+};
 /** Thrown when the user signed in but left the Google Drive checkbox unticked. */
 export const DRIVE_NOT_GRANTED = 'drive_not_granted';
 export const DRIVE_NOT_GRANTED_TEXT = 'Google Drive access was not allowed. Sign in again and tick “See, edit, create and delete only the specific Google Drive files you use with this app”.';
@@ -99,6 +121,10 @@ export class GoogleAuth implements AuthProvider {
   private renewing: Promise<string | null> | null = null;
   /** True after a token came back without drive.file: ask with prompt 'consent' next time. */
   driveMissing = false;
+  /** Ask for the full Drive scope with every token (this account turned sharing on). */
+  private wantFull = readFlag(FULL_KEY(lastEmail()));
+  /** The last token included the full Drive scope. */
+  private full = false;
 
   private async ensureClient(): Promise<TokenClient> {
     if (this.client) return this.client;
@@ -120,6 +146,7 @@ export class GoogleAuth implements AuthProvider {
           return p.reject(new Error(DRIVE_NOT_GRANTED));
         }
         this.driveMissing = false;
+        this.full = g.accounts.oauth2.hasGrantedAllScopes(r, FULL_DRIVE_SCOPE);
         this.accessToken = r.access_token;
         this.expiresAt = Date.now() + (Number(r.expires_in) || 3600) * 1000;
         p.resolve(r.access_token);
@@ -153,18 +180,27 @@ export class GoogleAuth implements AuthProvider {
         },
       };
       const hint = this.profile?.email || lastEmail();
-      client.requestAccessToken({ prompt, ...(hint ? { login_hint: hint } : {}) });
+      client.requestAccessToken({ prompt, ...(hint ? { login_hint: hint } : {}), ...(this.wantFull ? { scope: GOOGLE_SCOPES + ' ' + FULL_DRIVE_SCOPE } : {}) });
     });
   }
 
   async signIn(interactive: boolean): Promise<Profile> {
     // interactive: user clicked; let them pick an account / consent. Silent: no prompt, short timeout.
     const prompt = this.driveMissing ? 'consent' : interactive ? (lastEmail() ? '' : 'select_account') : '';
-    await this.requestToken(prompt, interactive ? 5 * 60000 : 15000);
+    try {
+      await this.requestToken(prompt, interactive ? 5 * 60000 : 15000);
+    } catch (e) {
+      // the full Drive permission was refused (e.g. no longer a tester): sign in without it
+      if (!this.wantFull || (e instanceof Error && /closed|timed out|popup_blocked|superseded|drive_not_granted/i.test(e.message))) throw e;
+      this.wantFull = false;
+      await this.requestToken(prompt, interactive ? 5 * 60000 : 15000);
+    }
     const res = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', { headers: { Authorization: `Bearer ${this.accessToken}` } });
     if (!res.ok) throw new Error('Could not read your Google profile');
     const u = (await res.json()) as { email?: string; name?: string; picture?: string };
     this.profile = { email: u.email ?? '', name: u.name ?? u.email ?? '', picture: u.picture ?? '' };
+    if (this.wantFull && !this.full) this.wantFull = false; // permission removed in the Google account
+    if (!this.wantFull && readFlag(FULL_KEY(this.profile.email)) && this.full) this.wantFull = true;
     try {
       localStorage.setItem(LAST_EMAIL, this.profile.email);
     } catch {
@@ -212,6 +248,22 @@ export class GoogleAuth implements AuthProvider {
     this.expiredFns.forEach(f => f());
   }
 
+  hasFullDrive() {
+    return this.full;
+  }
+  async requestFullDrive(): Promise<boolean> {
+    this.wantFull = true;
+    try {
+      await this.requestToken('', 5 * 60000);
+    } catch (e) {
+      this.wantFull = false;
+      throw e;
+    }
+    if (!this.full) this.wantFull = false;
+    if (this.profile) writeFlag(FULL_KEY(this.profile.email), this.full);
+    return this.full;
+  }
+
   signOut() {
     this.accessToken = null;
     this.expiresAt = 0;
@@ -234,16 +286,32 @@ export class FakeAuth implements AuthProvider {
   private expiredFns: (() => void)[] = [];
   /** e2e can flip this to simulate an expired session. */
   expired = false;
+  /** e2e: localStorage 'rl-fake-account' picks another (fake) person. */
+  private email() {
+    try {
+      return localStorage.getItem('rl-fake-account') || 'test.user@example.com';
+    } catch {
+      return 'test.user@example.com';
+    }
+  }
   async signIn(interactive: boolean): Promise<Profile> {
     if (!interactive && !lastEmail()) throw new Error('not signed in before');
     this.signedIn = true;
     this.expired = false;
+    const email = this.email();
     try {
-      localStorage.setItem(LAST_EMAIL, 'test.user@example.com');
+      localStorage.setItem(LAST_EMAIL, email);
     } catch {
       /* ignore */
     }
-    return { email: 'test.user@example.com', name: 'Test User', picture: '' };
+    return { email, name: email === 'test.user@example.com' ? 'Test User' : email.split('@')[0]!, picture: '' };
+  }
+  hasFullDrive() {
+    return readFlag('rl-fake-full:' + this.email());
+  }
+  async requestFullDrive() {
+    writeFlag('rl-fake-full:' + this.email(), true);
+    return true;
   }
   async token() {
     if (this.signedIn && this.expired && (await this.refresh())) return 'fake-token';

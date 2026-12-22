@@ -5,6 +5,16 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/); ve
 ## [Unreleased]
 Planned ideas live in [docs/TODO.md](docs/TODO.md).
 
+## [2.6.0] - 2026-12-22
+### Added
+- **Share a database with your group:** Settings → **Sharing** → *Allow and share…* → invite by email as **Editor** or **Viewer**; change or remove roles. Google emails the person.
+- **Shared with me** on Home: databases others shared with you → *Add to my databases*.
+- **Viewers** can read and stay in sync but not change anything ("View only" banner).
+- **Shared Drives:** *New database* → *Where* → a Shared Drive.
+- Shared databases show a 👥 badge; their menu says *Remove from my list* (the owner's data stays).
+### Notes
+- Sharing needs the full Google Drive permission, asked only when you use sharing. Add colleagues as test users and add the `drive` scope in Google Cloud: see `docs/GOOGLE_SETUP.md` §7.
+
 ## [2.5.0] - 2026-12-22
 ### Changed
 - **Safe for many writers** (groundwork for sharing): each device now saves its changes to its own history file, so two people or two computers saving at the same moment can no longer overwrite each other. Every device ends with the same data: the newest edit wins per item (text clashes are kept for review as before).

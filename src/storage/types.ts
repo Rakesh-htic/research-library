@@ -17,6 +17,15 @@ export type FileFolder = 'pdfs' | 'media' | 'trash';
 
 export type StoredDb = { dbId: string; folderId: string; name: string };
 
+// ---------- sharing (2.6) ----------
+export type Role = 'writer' | 'reader';
+/** A person with access to a database folder. `role` is Drive's: owner / organizer / fileOrganizer / writer / commenter / reader. */
+export type Member = { permId: string; email: string; name: string; role: string; me: boolean };
+/** A database folder someone shared with me (or in a Shared Drive). */
+export type SharedDb = StoredDb & { owner: string; canEdit: boolean; drive?: string };
+export type FolderAccess = { canEdit: boolean; canShare: boolean; ownedByMe: boolean; owner: string; drive?: string };
+export type SharedDrive = { id: string; name: string };
+
 /** Errors every adapter throws, so the sync engine can react without knowing the backend. */
 export class StorageError extends Error {
   constructor(
@@ -42,7 +51,8 @@ export interface StorageAdapter {
   // ---------- databases ----------
   /** Database folders found in the store (to rebuild a lost registry). */
   listDatabases(): Promise<StoredDb[]>;
-  createDatabase(dbId: string, name: string): Promise<DbRef>;
+  /** parent: a Shared Drive id (2.6); default = the app's folder in My Drive. */
+  createDatabase(dbId: string, name: string, parent?: string): Promise<DbRef>;
   renameDatabase(db: DbRef, name: string): Promise<void>;
   /** Moves the folder to the store's trash (Drive trash), never hard-deletes. */
   trashDatabase(db: DbRef): Promise<void>;
@@ -76,4 +86,17 @@ export interface StorageAdapter {
   downloadFile(fileId: string): Promise<Blob>;
   moveFile(db: DbRef, fileId: string, folder: FileFolder, name?: string): Promise<void>;
   deleteFile(fileId: string): Promise<void>;
+
+  // ---------- sharing (2.6; needs the full Drive permission to see other people's files) ----------
+  /** Also look in Shared Drives and folders shared with me. */
+  setAllDrives(on: boolean): void;
+  listMembers(db: DbRef): Promise<Member[]>;
+  /** Share the database folder; Google emails the person (with `message`). */
+  addMember(db: DbRef, email: string, role: Role, message?: string): Promise<void>;
+  setMemberRole(db: DbRef, permId: string, role: Role): Promise<void>;
+  removeMember(db: DbRef, permId: string): Promise<void>;
+  folderAccess(db: DbRef): Promise<FolderAccess>;
+  /** Database folders other people shared with me, and those in Shared Drives. */
+  listSharedWithMe(): Promise<SharedDb[]>;
+  listSharedDrives(): Promise<SharedDrive[]>;
 }

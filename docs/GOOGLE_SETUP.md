@@ -40,7 +40,7 @@ In newer consoles this is **Google Auth Platform**; in older ones it is **APIs &
    | `.../auth/userinfo.profile` | non-sensitive |
    | `.../auth/drive.file` | non-sensitive |
 
-   Do **not** add `drive` or `drive.readonly`. `drive.file` means the app sees **only the files it created**.
+   `drive.file` means the app sees **only the files it created**. For sharing with a group, add `drive` too (section 7); the app asks for it only when someone turns sharing on.
    **Update** → **Save**.
 6. **Audience → Test users** → **Add users** → your Gmail → **Save**.
 
@@ -73,11 +73,26 @@ The Client ID is public, not a secret: Google only accepts it from the two origi
 3. On “Research Library wants access”, **tick the Google Drive box** (“See, edit, create and delete only the specific Google Drive files you use with this app”), or click **Select all**, then **Continue**.
 4. **Research Library** should appear in My Drive.
 
+## 7. Sharing with your group (2.6)
+A shared database lives in the owner's Drive. Colleagues' copies of the app must see files *other people* created there, which `drive.file` doesn't allow. So sharing uses the full Drive permission, **asked only when someone clicks *Allow and share…* or *Find databases shared with me***. Solo use stays on `drive.file`.
+
+The app still only reads and writes its own *Research Library* files; the permission is broader than what it uses.
+
+1. **Data access** (or **Scopes**) → **Add or remove scopes** → tick `.../auth/drive` (*See, edit, create and delete all of your Google Drive files*, a **restricted** scope) → **Update** → **Save**.
+2. **Audience → Test users** → **Add users** → every colleague's Google address (up to 100) → **Save**. Someone not on this list gets `Error 403: access_denied` when they click *Allow*.
+3. Stay in **Testing**. Publishing with this scope would need Google's paid security review; a lab group doesn't need it.
+
+In the app:
+- **Owner:** open the database → **Settings → Sharing → Allow and share…** → invite by email as **Editor** or **Viewer**. Google emails them.
+- **Colleague:** sign in → Home → **Find databases shared with me** → **Add to my databases**.
+- Each person sees Google's “hasn't verified this app” notice once: **Continue**, then tick the Drive box.
+- **Shared Drives:** with full access, *New database* offers **Where: Shared Drive …**. Everyone in that Shared Drive can open it.
+
 ## Troubleshooting
 | Message | Fix |
 |---|---|
 | `Error 400: redirect_uri_mismatch` / `origin_mismatch` | The page origin is not in *Authorised JavaScript origins*. Check for typos, `http` vs `https`, or a trailing `/`. Changes can take about 5 minutes. |
-| `Error 403: access_denied` | Your Gmail is not in **Test users**. |
+| `Error 403: access_denied` | Your Gmail is not in **Test users**. For sharing: the colleague is not in **Test users**, or the `drive` scope is missing (section 7). |
 | “Google Drive access was not allowed” / `insufficient authentication scopes` | The Drive checkbox was unticked on the consent screen. Sign in again and tick it. |
 | Popup closes, nothing happens | Allow pop-ups for the site. |
 | `idpiframe_initialization_failed` | Third-party cookies blocked for `accounts.google.com`. Allow them for this site. |

@@ -39,6 +39,8 @@ export {
   Tags,
   TextQuote,
   Trash2,
+  UserPlus,
+  Users,
   TriangleAlert,
   Underline,
   Undo2,

@@ -104,8 +104,14 @@ export class Library {
         void this.saveRegistry();
       },
     });
-    const q = p.then(s => {
+    const q = p.then(async s => {
       s.engine.who = this.who;
+      // shared database: am I allowed to edit? (checked each time it opens; roles can change)
+      if (e.shared)
+        await this.adapter
+          .folderAccess({ dbId: e.id, folderId: e.folderId })
+          .then(a => s.setViewOnly(!a.canEdit))
+          .catch(() => undefined);
       return s;
     });
     this.sessions.set(id, q);
@@ -168,7 +174,8 @@ export class Library {
   }
 
   // ---------- create / rename / duplicate / archive / delete ----------
-  async create(name: string, start: StartingPoint = { kind: 'empty' }, extra: Partial<DbEntry> = {}): Promise<DbEntry> {
+  /** parent: a Shared Drive id (2.6). */
+  async create(name: string, start: StartingPoint = { kind: 'empty' }, extra: Partial<DbEntry> = {}, parent?: string): Promise<DbEntry> {
     name = name.trim() || 'Untitled';
     if (this.registry.databases.some(d => !d.archived && d.name.toLowerCase() === name.toLowerCase())) throw new Error(`A database named “${name}” already exists`);
     let initial: Collections = {};
@@ -181,9 +188,9 @@ export class Library {
       }
     }
     const id = shortId('d');
-    const ref = await this.adapter.createDatabase(id, name);
+    const ref = await this.adapter.createDatabase(id, name, parent);
     const now = new Date().toISOString();
-    const entry = DbEntry.parse({ id, name, folderId: ref.folderId, created: now, ...extra, stats: statsOf(initial) });
+    const entry = DbEntry.parse({ id, name, folderId: ref.folderId, created: now, ...extra, ...(parent ? { shared: { owner: '', drive: parent } } : {}), stats: statsOf(initial) });
     this.registry = { ...this.registry, databases: [...this.registry.databases, entry] };
     await this.saveRegistry();
     const s = await this.open(id);
@@ -203,7 +210,8 @@ export class Library {
     if (!name) throw new Error('Name cannot be empty');
     const e = this.entry(id);
     if (!e) throw new Error('Database not found');
-    await this.adapter.renameDatabase({ dbId: id, folderId: e.folderId }, name);
+    // a database in someone else's Drive: rename only in my list
+    if (!e.shared || e.shared.drive) await this.adapter.renameDatabase({ dbId: id, folderId: e.folderId }, name);
     this.update(id, { name });
     void this.sessions.get(id)?.then(s => s.rename(name));
     await this.saveRegistry();
@@ -233,11 +241,38 @@ export class Library {
     await this.saveRegistry();
   }
 
-  /** Moves the Drive folder to Drive trash (recoverable there for 30 days) and forgets it here. */
+  // ---------- sharing (2.6) ----------
+  /** Databases shared with me that aren't in my list yet. */
+  async sharedWithMe() {
+    const all = await this.adapter.listSharedWithMe();
+    return all.filter(s => !this.registry.databases.some(d => d.folderId === s.folderId || (d.id === s.dbId && !d.archived)));
+  }
+  /** Put a shared database in my list (its data stays where it is). */
+  async addShared(s: { dbId: string; folderId: string; name: string; owner: string; drive?: string }): Promise<DbEntry> {
+    const existing = this.registry.databases.find(d => d.id === s.dbId);
+    if (existing) {
+      this.update(s.dbId, { folderId: s.folderId, archived: false, shared: { owner: s.owner, ...(s.drive ? { drive: s.drive } : {}) } });
+      await this.saveRegistry();
+      return this.entry(s.dbId)!;
+    }
+    const entry = DbEntry.parse({ id: s.dbId, name: s.name, folderId: s.folderId, created: new Date().toISOString(), icon: '👥', shared: { owner: s.owner, ...(s.drive ? { drive: s.drive } : {}) } });
+    this.registry = { ...this.registry, databases: [...this.registry.databases, entry] };
+    await this.saveRegistry();
+    return entry;
+  }
+
+  /** Moves the Drive folder to Drive trash (recoverable there for 30 days) and forgets it here.
+   *  A database shared with me is only taken off my list (it stays in the owner's Drive). */
   async remove(id: string) {
     const e = this.entry(id);
     if (!e) return;
     await this.close(id);
+    if (e.shared && !e.shared.drive) {
+      this.registry = { ...this.registry, databases: this.registry.databases.filter(d => d.id !== id) };
+      await this.store.deleteDb(id);
+      await this.saveRegistry();
+      return;
+    }
     await this.adapter.trashDatabase({ dbId: id, folderId: e.folderId });
     this.registry = { ...this.registry, databases: this.registry.databases.filter(d => d.id !== id) };
     await this.store.deleteDb(id);

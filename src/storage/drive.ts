@@ -3,14 +3,14 @@
 import { ROOT_FOLDER_NAME } from '../config';
 import { SNAPSHOT_SCHEMA, REGISTRY_SCHEMA } from '../core/schemas';
 import { chunkName } from './memory';
-import { StorageError, type ChunkInfo, type DbRef, type FileRef, type StorageAdapter, type StoredDb, type Version, type FileFolder } from './types';
+import { StorageError, type ChunkInfo, type DbRef, type FileRef, type StorageAdapter, type StoredDb, type Version, type FileFolder, type FolderAccess, type Member, type Role, type SharedDb, type SharedDrive } from './types';
 
 const API = 'https://www.googleapis.com/drive/v3';
 const UPLOAD = 'https://www.googleapis.com/upload/drive/v3';
 const FOLDER = 'application/vnd.google-apps.folder';
 const RESUMABLE_CHUNK = 8 * 1024 * 1024; // multiple of 256 KiB
 
-type DFile = { id: string; name: string; version?: string; size?: string; parents?: string[]; appProperties?: Record<string, string> };
+type DFile = { id: string; name: string; version?: string; size?: string; parents?: string[]; appProperties?: Record<string, string>; ownedByMe?: boolean; driveId?: string; owners?: { emailAddress?: string; displayName?: string }[]; capabilities?: { canEdit?: boolean; canShare?: boolean } };
 
 export type TokenSource = {
   /** Current access token (in memory only). */
@@ -29,6 +29,11 @@ export class DriveAdapter implements StorageAdapter {
   private appId: string | null = null;
   private cache = new Map<string, string>(); // key -> file id
   maxRetries = 5;
+  /** 2.6: with the full Drive permission, also search Shared Drives and shared folders. */
+  private allDrives = false;
+  setAllDrives(on: boolean) {
+    this.allDrives = on;
+  }
 
   constructor(private auth: TokenSource) {}
 
@@ -42,6 +47,8 @@ export class DriveAdapter implements StorageAdapter {
       if (e instanceof StorageError) throw e;
       throw new StorageError(e instanceof Error ? e.message : 'Sign in again', typeof navigator !== 'undefined' && navigator.onLine === false ? 'offline' : 'auth', 401);
     }
+    // Shared Drives (2.6): harmless for My Drive; the resumable session URL carries its own params
+    if ((url.startsWith(API) || url.startsWith(UPLOAD)) && !url.includes('supportsAllDrives') && !url.includes('upload_id=')) url += (url.includes('?') ? '&' : '?') + 'supportsAllDrives=true';
     let res: Response;
     try {
       res = await fetch(url, { method, body: init.body ?? null, headers: { Authorization: `Bearer ${token}`, ...(init.headers ?? {}) } });
@@ -84,7 +91,8 @@ export class DriveAdapter implements StorageAdapter {
     const out: DFile[] = [];
     let page = '';
     do {
-      const url = `${API}/files?spaces=drive&pageSize=1000&fields=nextPageToken,files(id,name,version,size,parents,appProperties)&q=${encodeURIComponent(q)}${page ? '&pageToken=' + page : ''}`;
+      const all = this.allDrives ? '&includeItemsFromAllDrives=true&corpora=allDrives' : '';
+      const url = `${API}/files?spaces=drive&pageSize=1000${all}&fields=nextPageToken,files(id,name,version,size,parents,appProperties,ownedByMe,driveId,owners(emailAddress,displayName),capabilities(canEdit))&q=${encodeURIComponent(q)}${page ? '&pageToken=' + page : ''}`;
       const r = await this.json<{ files: DFile[]; nextPageToken?: string }>('GET', url);
       out.push(...r.files);
       page = r.nextPageToken ?? '';
@@ -178,10 +186,11 @@ export class DriveAdapter implements StorageAdapter {
   // ---------- databases ----------
   async listDatabases(): Promise<StoredDb[]> {
     const fs = await this.query({ rl_kind: 'dbfolder' }, `mimeType='${FOLDER}'`);
-    return fs.map(f => ({ dbId: f.appProperties?.rl_db ?? '', folderId: f.id, name: f.name })).filter(d => d.dbId);
+    // my own folders only (shared ones are offered under "Shared with me")
+    return fs.filter(f => f.ownedByMe !== false && !f.driveId).map(f => ({ dbId: f.appProperties?.rl_db ?? '', folderId: f.id, name: f.name })).filter(d => d.dbId);
   }
-  async createDatabase(dbId: string, name: string): Promise<DbRef> {
-    const folderId = await this.createFolder(name, await this.root(), { rl_kind: 'dbfolder', rl_db: dbId });
+  async createDatabase(dbId: string, name: string, parent?: string): Promise<DbRef> {
+    const folderId = await this.createFolder(name, parent ?? (await this.root()), { rl_kind: 'dbfolder', rl_db: dbId });
     return { dbId, folderId };
   }
   async renameDatabase(db: DbRef, name: string) {
@@ -354,5 +363,47 @@ export class DriveAdapter implements StorageAdapter {
   }
   async deleteFile(fileId: string) {
     await this.req('DELETE', `${API}/files/${fileId}`);
+  }
+
+  // ---------- sharing (2.6) ----------
+  async listMembers(db: DbRef): Promise<Member[]> {
+    const r = await this.json<{ permissions: { id: string; type: string; role: string; emailAddress?: string; displayName?: string; deleted?: boolean }[] }>(
+      'GET',
+      `${API}/files/${db.folderId}/permissions?fields=permissions(id,type,role,emailAddress,displayName,deleted)&pageSize=100`,
+    );
+    const me = (await this.json<{ user?: { emailAddress?: string } }>('GET', `${API}/about?fields=user(emailAddress)`)).user?.emailAddress?.toLowerCase() ?? '';
+    return r.permissions
+      .filter(p => !p.deleted && p.emailAddress)
+      .map(p => ({ permId: p.id, email: p.emailAddress!, name: p.displayName ?? p.emailAddress!, role: p.role, me: p.emailAddress!.toLowerCase() === me }));
+  }
+  async addMember(db: DbRef, email: string, role: Role, message?: string) {
+    const q = `sendNotificationEmail=true${message ? '&emailMessage=' + encodeURIComponent(message) : ''}`;
+    await this.json('POST', `${API}/files/${db.folderId}/permissions?${q}&fields=id`, { type: 'user', role, emailAddress: email });
+  }
+  async setMemberRole(db: DbRef, permId: string, role: Role) {
+    await this.json('PATCH', `${API}/files/${db.folderId}/permissions/${permId}?fields=id`, { role });
+  }
+  async removeMember(db: DbRef, permId: string) {
+    await this.req('DELETE', `${API}/files/${db.folderId}/permissions/${permId}`);
+  }
+  async folderAccess(db: DbRef): Promise<FolderAccess> {
+    const f = await this.json<DFile & { capabilities?: { canEdit?: boolean; canShare?: boolean } }>('GET', `${API}/files/${db.folderId}?fields=ownedByMe,driveId,owners(emailAddress),capabilities(canEdit,canShare)`);
+    return { canEdit: f.capabilities?.canEdit !== false, canShare: !!f.capabilities?.canShare, ownedByMe: f.ownedByMe !== false, owner: f.owners?.[0]?.emailAddress ?? '', ...(f.driveId ? { drive: f.driveId } : {}) };
+  }
+  async listSharedWithMe(): Promise<SharedDb[]> {
+    const was = this.allDrives;
+    this.allDrives = true;
+    try {
+      const fs = await this.query({ rl_kind: 'dbfolder' }, `mimeType='${FOLDER}'`);
+      return fs
+        .filter(f => f.appProperties?.rl_db && (f.ownedByMe === false || !!f.driveId))
+        .map(f => ({ dbId: f.appProperties!.rl_db!, folderId: f.id, name: f.name, owner: f.owners?.[0]?.emailAddress ?? '', canEdit: f.capabilities?.canEdit !== false, ...(f.driveId ? { drive: f.driveId } : {}) }));
+    } finally {
+      this.allDrives = was;
+    }
+  }
+  async listSharedDrives(): Promise<SharedDrive[]> {
+    const r = await this.json<{ drives?: { id: string; name: string }[] }>('GET', `${API}/drives?pageSize=100&fields=drives(id,name)`);
+    return r.drives ?? [];
   }
 }

@@ -1,6 +1,9 @@
 import { dotColor } from '../ui/colors';
 import { EmojiPicker } from '../ui/EmojiPicker';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { moduleHomeSections } from '../modules/registry';
+import { Ico, Users } from '../ui/icons';
+import type { SharedDrive } from '../storage/types';
 import { useApp } from '../state/app';
 import type { DbEntry } from '../core/schemas';
 import type { StartingPoint } from '../state/library';
@@ -46,6 +49,11 @@ export function Home() {
           {d.stats.papers.toLocaleString()} papers · {d.stats.notes.toLocaleString()} notes
         </span>
         <span className="db-opened">Opened {ago(d.lastOpened)}</span>
+        {d.shared && (
+          <span className="db-shared">
+            <Ico icon={Users} size={12} /> {d.shared.drive ? 'Shared Drive' : `Shared by ${d.shared.owner.split('@')[0]}`}
+          </span>
+        )}
       </a>
       <Menu
         label={`Actions for ${d.name}`}
@@ -60,7 +68,7 @@ export function Home() {
           { label: 'Duplicate', onSelect: () => run(async () => library && (await library.duplicate(d.id), setMsg(`Duplicated “${d.name}”.`))) },
           { label: d.archived ? 'Unarchive' : 'Archive', onSelect: () => run(async () => library?.setArchived(d.id, !d.archived)) },
           'sep',
-          { label: 'Delete…', danger: true, onSelect: () => setDel(d) },
+          { label: d.shared && !d.shared.drive ? 'Remove from my list…' : 'Delete…', danger: true, onSelect: () => setDel(d) },
         ]}
       />
     </li>
@@ -125,6 +133,10 @@ export function Home() {
             {showArchived && <ul className="db-grid">{archived.map(card)}</ul>}
           </section>
         )}
+        {registry &&
+          moduleHomeSections().map(S => (
+            <S.component key={S.id} />
+          ))}
       </main>
 
       <NewDatabaseDialog open={newOpen} onOpenChange={setNewOpen} />
@@ -150,6 +162,17 @@ export function NewDatabaseDialog({ open, onOpenChange }: { open: boolean; onOpe
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const src = from || others[0]?.id || '';
+  // 2.6: with full Drive access, a database can live in a Shared Drive
+  const full = useApp(s => s.fullDrive);
+  const [drives, setDrives] = useState<SharedDrive[]>([]);
+  const [where, setWhere] = useState('');
+  useEffect(() => {
+    if (!open || !full || !library) return;
+    library.adapter
+      .listSharedDrives()
+      .then(setDrives)
+      .catch(() => setDrives([]));
+  }, [open, full, library]);
 
   const submit = async () => {
     if (!library) return;
@@ -157,7 +180,7 @@ export function NewDatabaseDialog({ open, onOpenChange }: { open: boolean; onOpe
     setErr('');
     try {
       const start: StartingPoint = kind === 'empty' ? { kind } : { kind, from: src };
-      const e = await library.create(name, start, { icon });
+      const e = await library.create(name, start, { icon }, where || undefined);
       onOpenChange(false);
       setName('');
       setKind('empty');
@@ -201,6 +224,19 @@ export function NewDatabaseDialog({ open, onOpenChange }: { open: boolean; onOpe
             <input className="input" autoFocus value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Admittance control 2024–26" />
           </label>
         </div>
+        {drives.length > 0 && (
+          <label className="field">
+            <span>Where</span>
+            <select className="select" value={where} onChange={e => setWhere(e.target.value)}>
+              <option value="">My Drive</option>
+              {drives.map(d => (
+                <option key={d.id} value={d.id}>
+                  Shared Drive: {d.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <fieldset className="radio-list" style={{ border: 0, padding: 0, margin: 0 }}>
           <legend className="field" style={{ marginBottom: 'var(--space-2)' }}>
             <span>Start with</span>
@@ -299,6 +335,7 @@ export function DeleteDialog({ entry, onClose }: { entry: DbEntry; onClose: () =
   const library = useApp(s => s.library);
   const [armed, setArmed] = useState(false);
   const [err, setErr] = useState('');
+  const leave = !!entry.shared && !entry.shared.drive;
   const go = async () => {
     if (!armed) return setArmed(true);
     try {
@@ -313,15 +350,15 @@ export function DeleteDialog({ entry, onClose }: { entry: DbEntry; onClose: () =
     <Dialog
       open
       onOpenChange={o => !o && onClose()}
-      title={`Delete “${entry.name}”?`}
-      description="The folder moves to your Google Drive trash. You can restore it there for 30 days."
+      title={leave ? `Remove “${entry.name}” from your list?` : `Delete “${entry.name}”?`}
+      description={leave ? `It stays in ${entry.shared!.owner || 'the owner'}’s Drive. You can add it again from Shared with me.` : 'The folder moves to your Google Drive trash. You can restore it there for 30 days.'}
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>
             Cancel
           </Button>
           <Button variant="danger" onClick={() => void go()}>
-            {armed ? 'Click again to delete' : 'Delete'}
+            {armed ? (leave ? 'Click again to remove' : 'Click again to delete') : leave ? 'Remove' : 'Delete'}
           </Button>
         </>
       }

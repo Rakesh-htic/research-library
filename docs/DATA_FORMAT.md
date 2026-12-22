@@ -29,7 +29,7 @@ My Drive/Research Library/
   `rl_kind` ∈ `root, appdir, registry, dbfolder, snapshot, history, chunk, pdfs, trash, backups, backup, pdf`; `rl_db` = database id; `rl_index` = chunk number; `rl_schema` on JSON documents.
 - `eventCount` = number of log lines already contained in `collections` (all writers). Per writer, lines beyond `log.writers[wid]` are replayed on load (crash safety: the log is written before the snapshot).
 - **Many writers (2.5):** each device (`wid`, random per account + database + browser; chunk `appProperties.rl_writer`) appends only to its own log, so two people saving at once never overwrite each other. Events are applied **newest-wins per document**: `stamps["<col>\u0000<docId>"]` = id of the newest event applied; an older event for that document is skipped. A device's clock never goes back: new events are stamped after every event it has seen. Snapshot v1 → v2 migration: `log.chunks` becomes writer `''`.
-- Registry entries also carry `archived` and `stats:{papers, notes}`.
+- Registry entries also carry `archived` and `stats:{papers, notes}`; 2.6: `shared:{owner, drive?}` for a database in someone else's Drive or in a Shared Drive (same `id` as the owner's entry).
 
 ## Event (one line in `events-*.jsonl`)
 ```jsonc

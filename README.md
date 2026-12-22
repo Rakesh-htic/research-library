@@ -18,6 +18,7 @@ Research-paper databases in your browser. Sign in with Google; all data and PDFs
    - **ⓘ** in the top bar shows the database's numbers.
    - **Click a title** → the Details panel (everything about the paper; ↑ ↓ to move). **Marks**: status, ★ relevance, flags (keys 1–5 · S · F).
    - **Images & videos** in a paper's Details: pictures and clips (≤ 200 MB) in Drive, or YouTube / Vimeo links; play them here. Drop or paste pictures.
+   - **Sharing**: share a database with your group (Editor / Viewer), Shared with me, Shared Drives; History shows who changed what.
    - **PDF tools**: highlight / underline / strike-through, comments pinned on the page, capture a figure into Images & videos, the paper's outline, clickable links and citations, dark pages, go to page, Ctrl+scroll zoom.
    - **Handwriting**: pen, highlighter pen and eraser on PDF pages, and sketch pages beside the notes (Apple Pencil / Wacom pressure).
    - **Reader**: PDF + notes side by side, notes in sections (Summary, Method, …); a highlight → *Notes* adds the quote with its page.

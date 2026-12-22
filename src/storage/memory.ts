@@ -1,14 +1,20 @@
 // In-memory StorageAdapter for unit tests and the e2e build. Optionally persisted to localStorage
 // (so an e2e "reload" keeps the fake Drive), and can simulate being offline.
-import { StorageError, type ChunkInfo, type DbRef, type FileRef, type StorageAdapter, type StoredDb, type Version, type FileFolder } from './types';
+import { StorageError, type ChunkInfo, type DbRef, type FileRef, type StorageAdapter, type StoredDb, type Version, type FileFolder, type FolderAccess, type Member, type Role, type SharedDb, type SharedDrive } from './types';
 
-type FakeFile = { id: string; name: string; parent: string; kind: string; db?: string; index?: number; writer?: string; text?: string; blob?: string; mime?: string; version: number; trashed: boolean };
-type State = { files: Record<string, FakeFile>; seq: number };
+type FakeFile = { id: string; name: string; parent: string; kind: string; db?: string; index?: number; writer?: string; owner?: string; perms?: { id: string; email: string; role: Role }[]; drive?: string; text?: string; blob?: string; mime?: string; version: number; trashed: boolean };
+type State = { files: Record<string, FakeFile>; seq: number; drives?: SharedDrive[] };
 
 export class MemoryAdapter implements StorageAdapter {
   readonly kind = 'memory';
   private s: State = { files: {}, seq: 0 };
   offline = false;
+  /** The signed-in account (2.6): one fake Drive can hold several people's files. '' = the only user. */
+  me = '';
+  private mine = (f: FakeFile) => (f.owner ?? '') === this.me;
+  setAllDrives() {
+    /* the fake Drive always sees everything it is allowed to */
+  }
   /** Count of calls per method, for tests. */
   calls: Record<string, number> = {};
 
@@ -48,7 +54,7 @@ export class MemoryAdapter implements StorageAdapter {
   }
   private add(f: Omit<FakeFile, 'id' | 'version' | 'trashed'>): FakeFile {
     const id = 'mem' + ++this.s.seq;
-    const file: FakeFile = { ...f, id, version: 1, trashed: false };
+    const file: FakeFile = { owner: this.me, ...f, id, version: 1, trashed: false };
     this.s.files[id] = file;
     this.save();
     return file;
@@ -73,19 +79,19 @@ export class MemoryAdapter implements StorageAdapter {
 
   async init() {
     await this.gate('init');
-    if (!this.find(f => f.kind === 'root')) this.add({ name: 'Research Library', parent: 'drive', kind: 'root' });
-    if (!this.find(f => f.kind === 'appdir')) this.add({ name: '_app', parent: this.find(f => f.kind === 'root')!.id, kind: 'appdir' });
+    if (!this.find(f => f.kind === 'root' && this.mine(f))) this.add({ name: 'Research Library', parent: 'drive', kind: 'root' });
+    if (!this.find(f => f.kind === 'appdir' && this.mine(f))) this.add({ name: '_app', parent: this.find(f => f.kind === 'root' && this.mine(f))!.id, kind: 'appdir' });
   }
 
   async readRegistry() {
     await this.gate('readRegistry');
-    const f = this.find(x => x.kind === 'registry');
+    const f = this.find(x => x.kind === 'registry' && this.mine(x));
     return f ? { doc: JSON.parse(f.text ?? 'null') as unknown, version: String(f.version) } : null;
   }
   async writeRegistry(doc: unknown) {
     await this.gate('writeRegistry');
-    let f = this.find(x => x.kind === 'registry');
-    if (!f) f = this.add({ name: 'registry.json', parent: this.find(x => x.kind === 'appdir')!.id, kind: 'registry', text: JSON.stringify(doc) });
+    let f = this.find(x => x.kind === 'registry' && this.mine(x));
+    if (!f) f = this.add({ name: 'registry.json', parent: this.find(x => x.kind === 'appdir' && this.mine(x))!.id, kind: 'registry', text: JSON.stringify(doc) });
     else f.text = JSON.stringify(doc);
     return this.touch(f);
   }
@@ -93,14 +99,14 @@ export class MemoryAdapter implements StorageAdapter {
   async listDatabases(): Promise<StoredDb[]> {
     await this.gate('listDatabases');
     return Object.values(this.s.files)
-      .filter(f => f.kind === 'dbfolder' && !f.trashed)
+      .filter(f => f.kind === 'dbfolder' && !f.trashed && this.mine(f) && !f.drive)
       .map(f => ({ dbId: f.db ?? '', folderId: f.id, name: f.name }));
   }
-  async createDatabase(dbId: string, name: string): Promise<DbRef> {
+  async createDatabase(dbId: string, name: string, parent?: string): Promise<DbRef> {
     await this.gate('createDatabase');
-    const root = this.find(f => f.kind === 'root');
+    const root = this.find(f => f.kind === 'root' && this.mine(f));
     if (!root) throw new StorageError('Not initialised', 'other');
-    const f = this.add({ name, parent: root.id, kind: 'dbfolder', db: dbId });
+    const f = this.add({ name, parent: parent ?? root.id, kind: 'dbfolder', db: dbId, ...(parent ? { drive: parent } : {}) });
     return { dbId, folderId: f.id };
   }
   async renameDatabase(db: DbRef, name: string) {
@@ -244,6 +250,73 @@ export class MemoryAdapter implements StorageAdapter {
     const f = this.find(x => x.kind === 'snapshot' && x.db === dbId);
     if (f) delete this.s.files[f.id];
     this.save();
+  }
+
+  // ---------- sharing (2.6) ----------
+  private folder(db: DbRef): FakeFile {
+    const f = this.s.files[db.folderId];
+    if (!f || f.trashed) throw new StorageError('Folder not found', 'not_found', 404);
+    return f;
+  }
+  private roleOf(f: FakeFile): string | null {
+    if (this.mine(f)) return 'owner';
+    if (f.drive && (this.s.drives ?? []).some(d => d.id === f.drive)) return 'organizer';
+    return f.perms?.find(p => p.email.toLowerCase() === this.me.toLowerCase())?.role ?? null;
+  }
+  async listMembers(db: DbRef): Promise<Member[]> {
+    await this.gate('listMembers');
+    const f = this.folder(db);
+    const owner = f.owner || 'test.user@example.com';
+    const me = (this.me || 'test.user@example.com').toLowerCase();
+    return [
+      { permId: 'owner', email: owner, name: owner, role: 'owner', me: owner.toLowerCase() === me },
+      ...(f.perms ?? []).map(p => ({ permId: p.id, email: p.email, name: p.email, role: p.role, me: p.email.toLowerCase() === me })),
+    ];
+  }
+  async addMember(db: DbRef, email: string, role: Role) {
+    await this.gate('addMember');
+    const f = this.folder(db);
+    if (this.roleOf(f) !== 'owner' && this.roleOf(f) !== 'writer' && this.roleOf(f) !== 'organizer') throw new StorageError('Only people who can edit can share', 'other', 403);
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new StorageError('Not a valid email address', 'other', 400);
+    f.perms = [...(f.perms ?? []).filter(p => p.email.toLowerCase() !== email.toLowerCase()), { id: 'p' + ++this.s.seq, email, role }];
+    this.save();
+  }
+  async setMemberRole(db: DbRef, permId: string, role: Role) {
+    await this.gate('setMemberRole');
+    const p = this.folder(db).perms?.find(x => x.id === permId);
+    if (!p) throw new StorageError('Not found', 'not_found', 404);
+    p.role = role;
+    this.save();
+  }
+  async removeMember(db: DbRef, permId: string) {
+    await this.gate('removeMember');
+    const f = this.folder(db);
+    f.perms = (f.perms ?? []).filter(p => p.id !== permId);
+    this.save();
+  }
+  async folderAccess(db: DbRef): Promise<FolderAccess> {
+    await this.gate('folderAccess');
+    const f = this.folder(db);
+    const r = this.roleOf(f);
+    if (!r) throw new StorageError('Not found in Google Drive', 'not_found', 404);
+    return { canEdit: r !== 'reader', canShare: r !== 'reader', ownedByMe: r === 'owner', owner: f.owner || 'test.user@example.com', ...(f.drive ? { drive: f.drive } : {}) };
+  }
+  async listSharedWithMe(): Promise<SharedDb[]> {
+    await this.gate('listSharedWithMe');
+    return Object.values(this.s.files)
+      .filter(f => f.kind === 'dbfolder' && !f.trashed && (!this.mine(f) || !!f.drive) && this.roleOf(f))
+      .map(f => ({ dbId: f.db ?? '', folderId: f.id, name: f.name, owner: f.owner || 'test.user@example.com', canEdit: this.roleOf(f) !== 'reader', ...(f.drive ? { drive: f.drive } : {}) }));
+  }
+  async listSharedDrives(): Promise<SharedDrive[]> {
+    await this.gate('listSharedDrives');
+    return this.s.drives ?? [];
+  }
+  /** Tests / e2e: a Shared Drive this fake Drive knows. */
+  addSharedDrive(name: string): string {
+    const id = 'drv' + ++this.s.seq;
+    this.s.drives = [...(this.s.drives ?? []), { id, name }];
+    this.save();
+    return id;
   }
 }
 

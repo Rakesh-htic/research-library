@@ -23,6 +23,8 @@ export const DbEntry = z
     icon: z.string().default('📚'),
     archived: z.boolean().default(false),
     stats: z.object({ papers: z.number(), notes: z.number() }).passthrough().default({ papers: 0, notes: 0 }),
+    /** 2.6: a database that lives in someone else's Drive (owner) or in a Shared Drive (drive). */
+    shared: z.object({ owner: z.string().default(''), drive: z.string().optional() }).passthrough().optional(),
   })
   .passthrough();
 export type DbEntry = z.infer<typeof DbEntry>;
