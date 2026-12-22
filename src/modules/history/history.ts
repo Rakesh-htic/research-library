@@ -10,7 +10,7 @@ const base = (p?: string) => String(p ?? '').split('/').pop() ?? '';
 
 /** Title for an event: the doc's own title/name, else the paper's title. */
 export function evTitle(e: DocEvent, c: Collections): string {
-  const d = (e.after ?? e.before ?? {}) as Record<string, unknown>;
+  const d = (e.after ?? e.before ?? {});
   const own = d.title ?? d.name ?? (d.row as unknown[] | undefined)?.[2];
   if (own) return String(own);
   const pid = e.col === 'annotations' || e.col === 'pmarks' ? String(d.pid ?? '') : e.docId;

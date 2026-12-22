@@ -17,7 +17,7 @@ export function LinkLayer({ doc, n, onDest }: { doc: PDFDocumentProxy; n: number
       for (const a of anns) {
         if (a.subtype !== 'Link' || !a.rect) continue;
         const [x1, y1, x2, y2] = vp.convertToViewportRectangle(a.rect as [number, number, number, number]);
-        const box: Link['box'] = [Math.min(x1!, x2!) / vp.width, Math.min(y1!, y2!) / vp.height, Math.abs(x2! - x1!) / vp.width, Math.abs(y2! - y1!) / vp.height];
+        const box: Link['box'] = [Math.min(x1, x2) / vp.width, Math.min(y1, y2) / vp.height, Math.abs(x2! - x1!) / vp.width, Math.abs(y2! - y1!) / vp.height];
         const url = a.url ?? a.unsafeUrl;
         if (url && /^(https?:|mailto:)/i.test(url)) out.push({ box, url });
         else if (a.dest) out.push({ box, dest: a.dest });

@@ -17,7 +17,7 @@ export class PdfRuleError extends Error {
   }
 }
 
-export const pdfPattern = (c: Collections) => String((c.settings?.db as Record<string, unknown> | undefined)?.pdfPattern || DEFAULT_PATTERN);
+export const pdfPattern = (c: Collections) => String((c.settings?.db)?.pdfPattern || DEFAULT_PATTERN);
 const takenPaths = (c: Collections, except?: string) => new Set(Object.entries(c.files ?? {}).filter(([pid]) => pid !== except).map(([, d]) => String(d.path)));
 
 export function targetPath(c: Collections, pid: string, pattern = pdfPattern(c)): string {

@@ -10,7 +10,7 @@ export function Outline({ doc, onDest }: { doc: PDFDocumentProxy; onDest: (dest:
     let alive = true;
     doc
       .getOutline()
-      .then(o => alive && setItems((o ?? []) as unknown as Item[]))
+      .then(o => alive && setItems(o ?? []))
       .catch(() => alive && setItems([]));
     return () => {
       alive = false;

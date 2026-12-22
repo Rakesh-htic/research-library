@@ -49,7 +49,7 @@ export class Engine {
   // ---------- reads ----------
   get(col: string, id: string): Doc | null {
     const c = this.collections[col];
-    return c && c[id] !== undefined ? c[id]! : null;
+    return c && c[id] !== undefined ? c[id] : null;
   }
   list(col: string): Record<string, Doc> {
     return this.collections[col] ?? {};

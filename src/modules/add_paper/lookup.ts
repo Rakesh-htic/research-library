@@ -204,9 +204,9 @@ export function makeLookup(get: Fetcher) {
     const c = await byOA('doi:' + encodeURI(doi));
     if (c.length) return c;
     let j = norm(await get('https://api.crossref.org/works/' + encodeURI(doi)));
-    if (j && j.message && (j.message as J).DOI) return [fromCR(j.message as J)];
+    if (j && j.message && (j.message as J).DOI) return [fromCR(j.message)];
     j = norm(await get('https://api.datacite.org/dois/' + encodeURI(doi)));
-    if (j && j.data) return [fromDC(j.data as J)];
+    if (j && j.data) return [fromDC(j.data)];
     return [];
   };
   const byTitle = async (q: string): Promise<Candidate[]> => {

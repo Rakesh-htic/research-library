@@ -78,7 +78,7 @@ export function removeTagCleanOps(c: Collections, pid: string, tid: string): Op[
 export const unusedTags = (c: Collections): string[] => Object.keys(c.tagdefs ?? {}).filter(tid => tagUsage(c, tid) === 0);
 /** Set the order of all tags (drag in Tags ▾): one action. */
 export function reorderTagsOps(c: Collections, ids: string[]): Op[] {
-  return ids.flatMap((id, i) => (c.tagdefs?.[id] && c.tagdefs[id]!.order !== i + 1 ? [{ op: 'set' as const, col: 'tagdefs', id, doc: { ...c.tagdefs[id]!, order: i + 1 } }] : []));
+  return ids.flatMap((id, i) => (c.tagdefs?.[id] && c.tagdefs[id].order !== i + 1 ? [{ op: 'set' as const, col: 'tagdefs', id, doc: { ...c.tagdefs[id], order: i + 1 } }] : []));
 }
 /** A paper's tags in the user's tag order. */
 export function orderedPaperTags(c: Collections, pid: string): string[] {

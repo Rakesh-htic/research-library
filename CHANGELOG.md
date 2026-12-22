@@ -5,6 +5,12 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/); ve
 ## [Unreleased]
 Planned ideas live in [docs/TODO.md](docs/TODO.md).
 
+## [2.8.0] - 2026-12-22
+### Added
+- Quality gates in `npm run check` and CI: privacy/secret scan, stricter lint (type-aware), unit-test coverage floor, app size budget, security audit of shipped libraries.
+### Security
+- Updated DOMPurify 3.5.2, KaTeX 0.16.47, fflate 0.8.4 and zod 4.6.7 (known advisories); developer tools updated within their major versions.
+
 ## [2.7.0] - 2026-12-22
 ### Added
 - Personal marks: in Settings → Marks, “Each person keeps their own marks”. Status, stars and flags are then per person; Details shows what the others marked. Off by default; existing marks stay as everyone's starting point.

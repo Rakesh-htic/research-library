@@ -35,6 +35,8 @@ export function Palette() {
         const t = e.target as HTMLElement | null;
         if (isTextBox(t) && !(t instanceof HTMLInputElement && t.type === 'search')) return; // Ctrl+K = link in text boxes
         e.preventDefault();
+        setQ(''); // start empty at once (typing can arrive before effects run)
+        setI(0);
         setOpen(o => !o);
       }
     };
@@ -97,11 +99,22 @@ export function Palette() {
     const c = list[k];
     if (!c) return;
     setOpen(false);
+    setQ('');
+    setI(0);
     setTimeout(c.run, 0);
   };
 
   return (
-    <RDialog.Root open={open} onOpenChange={setOpen}>
+    <RDialog.Root
+      open={open}
+      onOpenChange={o => {
+        if (!o) {
+          setQ('');
+          setI(0);
+        }
+        setOpen(o);
+      }}
+    >
       <RDialog.Portal>
         <RDialog.Overlay className="dlg-overlay" />
         <RDialog.Content className="pal" aria-describedby={undefined} data-testid="palette">

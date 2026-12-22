@@ -58,7 +58,7 @@ export const deleteAnnOps = (c: Collections, id: string): Op[] => (c.annotations
 
 /** Highlights as Markdown (comments are already Markdown + LaTeX). */
 export function annotationsMarkdown(c: Collections, pid: string): string {
-  const p = c.papers?.[pid] ? toPaper(pid, c.papers[pid]!) : null;
+  const p = c.papers?.[pid] ? toPaper(pid, c.papers[pid]) : null;
   const anns = annotationsOf(c, pid);
   const head = `# Highlights: ${p?.title ?? pid}\n\n${[p?.date, p?.venue, p?.doi ? 'https://doi.org/' + p.doi : ''].filter(Boolean).join(' · ')}\n`;
   const body = anns.map(a => `\n- **p. ${a.page}** (${a.style && a.style !== 'highlight' ? a.style : a.color})${a.quote ? ` > ${a.quote}` : ''}` + (a.comment.trim() ? `\n  ${a.comment.trim().replace(/\n/g, '\n  ')}` : '')).join('\n');

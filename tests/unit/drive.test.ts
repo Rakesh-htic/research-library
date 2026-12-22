@@ -79,7 +79,7 @@ describe('DriveAdapter sharing (2.6)', () => {
       json(200, {
         files: [
           { id: 'A', name: 'Mine', ownedByMe: true, appProperties: { rl_db: 'd1' } },
-          { id: 'B', name: 'Group', ownedByMe: false, owners: [{ emailAddress: 'o@x.org' }], capabilities: { canEdit: false }, appProperties: { rl_db: 'd2' } },
+          { id: 'B', name: 'Group', ownedByMe: false, owners: [{ emailAddress: 'o@example.org' }], capabilities: { canEdit: false }, appProperties: { rl_db: 'd2' } },
           { id: 'C', name: 'Lab', ownedByMe: false, driveId: 'DRV', capabilities: { canEdit: true }, appProperties: { rl_db: 'd3' } },
         ],
       }),
@@ -89,7 +89,7 @@ describe('DriveAdapter sharing (2.6)', () => {
     const l = await d.listSharedWithMe();
     expect(calls(f)[0]!.url).toContain('includeItemsFromAllDrives=true&corpora=allDrives');
     expect(l).toEqual([
-      { dbId: 'd2', folderId: 'B', name: 'Group', owner: 'o@x.org', canEdit: false },
+      { dbId: 'd2', folderId: 'B', name: 'Group', owner: 'o@example.org', canEdit: false },
       { dbId: 'd3', folderId: 'C', name: 'Lab', owner: '', canEdit: true, drive: 'DRV' },
     ]);
     // the normal list (registry rebuild) keeps only my own folders

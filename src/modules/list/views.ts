@@ -8,7 +8,7 @@ import { setSettingOps } from './ops';
 export type SavedView = { id: string; name: string; q: string; f: Partial<ListFilters> };
 
 export function savedViews(c: Collections): SavedView[] {
-  const v = (c.settings?.db as Record<string, unknown> | undefined)?.views;
+  const v = (c.settings?.db)?.views;
   return Array.isArray(v) ? (v as SavedView[]).filter(x => x && typeof x.id === 'string' && typeof x.name === 'string') : [];
 }
 export function saveViewOps(c: Collections, name: string, q: string, f: ListFilters): { id: string; ops: Op[] } {

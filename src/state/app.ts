@@ -101,16 +101,18 @@ export const useApp = create<AppState>((set, get) => {
           const email = lastEmail();
           set({ auth: 'signedIn', profile: { email, name: email, picture: '' }, offline: true, authError: '' });
           await startLibrary({ email, name: email, picture: '' });
-          const back = async () => {
+          const back = () => {
             window.removeEventListener('online', back);
             set({ offline: false });
-            try {
-              await auth.signIn(false);
-              await get().library?.flushAll();
-              await get().reloadLibrary();
-            } catch {
-              set({ sessionExpired: true }); // "Sign in again" — changes stay safe on this device
-            }
+            void (async () => {
+              try {
+                await auth.signIn(false);
+                await get().library?.flushAll();
+                await get().reloadLibrary();
+              } catch {
+                set({ sessionExpired: true }); // "Sign in again" — changes stay safe on this device
+              }
+            })();
           };
           window.addEventListener('online', back);
         }

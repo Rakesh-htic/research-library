@@ -76,5 +76,19 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     include: ['tests/unit/**/*.test.ts', 'tests/unit/**/*.test.tsx'],
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.ts'], // logic; screens (.tsx) are covered by the browser tests
+      exclude: ['src/**/*.d.ts', 'src/main.tsx'],
+      reporter: ['text-summary', 'html'],
+      // floors: just under today's numbers. Raise them when tests are added; never lower them.
+      thresholds: {
+        lines: 67,
+        statements: 67,
+        functions: 74,
+        branches: 77,
+        'src/core/**': { lines: 90, statements: 90, functions: 89, branches: 89 },
+      },
+    },
   },
 });

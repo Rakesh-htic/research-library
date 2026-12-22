@@ -47,7 +47,7 @@ export function InkLayer(props: {
   };
   const move = (e: RPointerEvent<SVGSVGElement>) => {
     if (!drawing.current) return;
-    const evs = (e.nativeEvent.getCoalescedEvents?.() ?? [e.nativeEvent]) as PointerEvent[];
+    const evs = (e.nativeEvent.getCoalescedEvents?.() ?? [e.nativeEvent]);
     for (const ev of evs) {
       const [x, y, p] = at(ev);
       if (ink.tool === 'eraser') erase(x, y);

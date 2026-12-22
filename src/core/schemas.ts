@@ -34,7 +34,7 @@ export const Registry = z
     schema: z.literal(REGISTRY_SCHEMA),
     version: z.number().int(),
     databases: z.array(DbEntry),
-    settings: z.record(z.unknown()).default({}),
+    settings: z.record(z.string(), z.unknown()).default({}),
   })
   .passthrough();
 export type Registry = z.infer<typeof Registry>;
@@ -84,7 +84,7 @@ export const ColDefDoc = z
     hidden: z.boolean().default(false),
   })
   .passthrough();
-export const ColValsDoc = z.object({ vals: z.record(z.unknown()) }).passthrough();
+export const ColValsDoc = z.object({ vals: z.record(z.string(), z.unknown()) }).passthrough();
 export const FileDoc = z
   .object({ driveId: z.string().default(''), path: z.string(), sha256: z.string(), size: z.number(), orig: z.string().default(''), added: z.string().default(''), title: z.string().default('') })
   .passthrough();
@@ -162,7 +162,7 @@ export const Snapshot = z
     saved: z.string(),
     lastEventId: z.string().nullable(),
     eventCount: z.number().int().default(0),
-    collections: z.record(z.record(z.record(z.unknown()))),
+    collections: z.record(z.string(), z.record(z.string(), z.record(z.string(), z.unknown()))),
   })
   .passthrough();
 export type Snapshot = z.infer<typeof Snapshot>;
@@ -182,8 +182,8 @@ export const DocEvent = z
     op: z.enum(['set', 'del']),
     col: z.string(),
     docId: z.string(),
-    before: z.record(z.unknown()).nullable(),
-    after: z.record(z.unknown()).nullable(),
+    before: z.record(z.string(), z.unknown()).nullable(),
+    after: z.record(z.string(), z.unknown()).nullable(),
   })
   .passthrough();
 export const FileEvent = z

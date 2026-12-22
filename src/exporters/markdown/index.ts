@@ -57,7 +57,7 @@ export const exporter: Exporter = {
     const used = new Set<string>();
     for (const pid of ctx.pids) {
       if (!c.papers?.[pid]) continue;
-      const p = toPaper(pid, c.papers[pid]!);
+      const p = toPaper(pid, c.papers[pid]);
       let name = baseName({ date: p.date, title: p.title, venue: p.venue, ref: pid });
       for (let n = 2; used.has(name); n++) name = name.replace(/_\d+$/, '') + '_' + n;
       used.add(name);

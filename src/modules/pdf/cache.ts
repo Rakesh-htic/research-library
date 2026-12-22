@@ -61,7 +61,7 @@ export class PdfCache {
     if (idx[id]) {
       const b = await this.backend.get(id).catch(() => null);
       if (b) {
-        idx[id] = { ...idx[id]!, used: this.now() };
+        idx[id] = { ...idx[id], used: this.now() };
         this.index.save(idx);
         return b;
       }

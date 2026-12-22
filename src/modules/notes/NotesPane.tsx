@@ -45,7 +45,7 @@ export function NotesPane({ session, pid }: { session: DbSession; pid: string })
   }, [flush]);
 
   const name: string | null | typeof ALL = tab === OTHER ? null : tab;
-  const body = tab === ALL ? text : getSection(text, name as string | null);
+  const body = tab === ALL ? text : getSection(text, name);
   const label = tab === OTHER ? 'Other notes' : tab === ALL ? 'Whole note' : tab;
   const modTabs = moduleNoteTabs();
   const modTab = modTabs.find(m => 'mod:' + m.id === tab);

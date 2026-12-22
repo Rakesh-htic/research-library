@@ -110,7 +110,7 @@ export const importer: Importer = {
       if (tags.length) c.papertags![p.pid] = { tags };
       const note = get('notes');
       if (note) c.notes![p.pid] = { text: note, updated: '' };
-      if (/^(yes|y|true|1|x)$/i.test(get('excluded'))) c.excluded![p.pid] = { title: p.doc.title as string, date: p.doc.date as string, ref: (p.doc.doi as string) || p.pid };
+      if (/^(yes|y|true|1|x)$/i.test(get('excluded'))) c.excluded![p.pid] = { title: p.doc.title, date: p.doc.date, ref: (p.doc.doi) || p.pid };
       const vals: Record<string, unknown> = {};
       head.forEach((h, i) => {
         const t = map[h] ?? '';
@@ -127,7 +127,7 @@ export const importer: Importer = {
             fieldIds.set(tpl + '\u0000' + label, fid);
             def.fields.push({ id: fid, label, type: 'text', options: [] });
           }
-          vals[cid] = { ...((vals[cid] as object) ?? {}), [fid]: v };
+          vals[cid] = { ...((vals[cid]) ?? {}), [fid]: v };
         }
       });
       if (Object.keys(vals).length) c.colvals![p.pid] = { vals };

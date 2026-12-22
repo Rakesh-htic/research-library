@@ -26,7 +26,7 @@ export const DEFAULT_MARKS: MarksConfig = {
 };
 
 export function marksConfig(c: Collections): MarksConfig {
-  const m = (c.settings?.db as Record<string, unknown> | undefined)?.marks as Partial<MarksConfig> | undefined;
+  const m = (c.settings?.db)?.marks as Partial<MarksConfig> | undefined;
   return {
     statuses: Array.isArray(m?.statuses) ? m.statuses : DEFAULT_MARKS.statuses,
     flags: Array.isArray(m?.flags) ? m.flags : DEFAULT_MARKS.flags,

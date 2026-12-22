@@ -3,7 +3,7 @@
 // Value ops are built against the CURRENT doc: apply one value op per paper per apply() call.
 import type { Op } from '../../core/engine';
 import { shortId } from '../../core/ids';
-import { colDefs, type ColDef, type FieldDef } from '../../core/model';
+import { colDefs, type FieldDef } from '../../core/model';
 import type { Collections, Doc } from '../../core/schemas';
 
 export const CTYPES: Record<string, string> = { text: 'Text', number: 'Number', yesno: 'Yes / No', choice: 'Choice list', date: 'Date', link: 'Link', template: 'Template (form)' };
@@ -31,7 +31,7 @@ export function colByName(c: Collections, name: string): string | null {
   for (const [id, d] of Object.entries(c.coldefs ?? {})) if (String(d.name).toLowerCase() === n) return id;
   return null;
 }
-const def = (c: Collections, id: string) => c.coldefs?.[id] as Doc | undefined;
+const def = (c: Collections, id: string) => c.coldefs?.[id];
 const setDef = (c: Collections, id: string, patch: Doc): Op => ({ op: 'set', col: 'coldefs', id, doc: { ...(def(c, id) ?? {}), ...patch } });
 
 /** Create a column. For a template, `extra` = labels: "a, b" names or [label, type, options] tuples. */
@@ -82,7 +82,7 @@ function stripValues(c: Collections, colId: string, fid?: string): Op[] {
     if (!(colId in vals)) continue;
     if (fid) {
       const tv = vals[colId];
-      if (!tv || typeof tv !== 'object' || !(fid in (tv as object))) continue;
+      if (!tv || typeof tv !== 'object' || !(fid in (tv))) continue;
       const rest = { ...(tv as Record<string, unknown>) };
       delete rest[fid];
       if (Object.keys(rest).length) vals[colId] = rest;
@@ -96,7 +96,7 @@ export function colCount(c: Collections, colId: string): number {
   let n = 0;
   for (const d of Object.values(c.colvals ?? {})) {
     const v = (d.vals as Record<string, unknown> | undefined)?.[colId];
-    if (v !== '' && v != null && !(typeof v === 'object' && !Object.keys(v as object).length)) n++;
+    if (v !== '' && v != null && !(typeof v === 'object' && !Object.keys(v).length)) n++;
   }
   return n;
 }
@@ -195,7 +195,7 @@ export function setTplValOps(c: Collections, pid: string, colId: string, fid: st
 export function newChoiceOps(c: Collections, pid: string, colId: string, value: string, fid?: string): Op[] {
   const v = clean(value, 80);
   if (!v) return [];
-  const d = colDefs(c).find(x => x.id === colId) as ColDef | undefined;
+  const d = colDefs(c).find(x => x.id === colId);
   if (!d) return [];
   const ops: Op[] = [];
   if (fid) {

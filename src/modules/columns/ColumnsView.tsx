@@ -93,7 +93,7 @@ export function ColumnsView({ session }: ViewProps) {
             <span className="flab">Quick add</span>
             {sugg.length ? (
               sugg.map(s => (
-                <button key={s[0]} type="button" className="chip" onClick={() => create(s[0], s[1], (s[2] as unknown[] | undefined) ?? [])}>
+                <button key={s[0]} type="button" className="chip" onClick={() => create(s[0], s[1], (s[2]) ?? [])}>
                   + {s[0]}
                 </button>
               ))

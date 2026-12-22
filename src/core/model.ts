@@ -70,7 +70,7 @@ export type TagDef = { id: string; name: string; color: number | string };
 export function tagDefs(c: Collections): TagDef[] {
   const ord = (d: { order?: unknown }) => (typeof d.order === 'number' ? d.order : Infinity);
   return Object.entries(c.tagdefs ?? {})
-    .map(([id, d]) => ({ id, name: str(d.name), color: typeof d.color === 'number' || (typeof d.color === 'string' && /^#[0-9a-f]{6}$/i.test(d.color)) ? (d.color as number | string) : 0, o: ord(d) }))
+    .map(([id, d]) => ({ id, name: str(d.name), color: typeof d.color === 'number' || (typeof d.color === 'string' && /^#[0-9a-f]{6}$/i.test(d.color)) ? (d.color) : 0, o: ord(d) }))
     .sort((a, b) => (a.o !== b.o ? (a.o < b.o ? -1 : 1) : a.name.localeCompare(b.name)))
     .map(({ o: _o, ...t }) => t);
 }

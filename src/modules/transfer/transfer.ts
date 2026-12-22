@@ -30,7 +30,7 @@ export function selectionBundle(c: Collections, name: string, pids: string[]): I
 export function findDups(target: Collections, b: InterchangeBundle): Dup[] {
   const { idMap } = planMerge(target, b, 'mine');
   return Object.keys(b.collections.papers ?? {})
-    .filter(pid => idMap[pid] && target.papers?.[idMap[pid]!])
+    .filter(pid => idMap[pid] && target.papers?.[idMap[pid]])
     .map(pid => ({ pid, targetPid: idMap[pid]!, title: String(target.papers![idMap[pid]!]!.title ?? '') }));
 }
 
@@ -43,7 +43,7 @@ export function withoutPapers(b: InterchangeBundle, drop: Set<string>): Intercha
     for (const [id, d] of Object.entries(docs)) {
       if ((col === 'papers' || PER_PAPER_COLLECTIONS.includes(col)) && drop.has(id)) continue;
       if (PID_REF_COLLECTIONS.includes(col) && drop.has(String(d.pid))) continue;
-      cols[col]![id] = d;
+      cols[col][id] = d;
     }
   }
   return { ...b, collections: cols, files: b.files.filter(f => !drop.has(f.pid)) };

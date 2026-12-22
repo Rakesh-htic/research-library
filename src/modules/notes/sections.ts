@@ -8,7 +8,7 @@ import { setSettingOps } from '../list/ops';
 export const DEFAULT_TEMPLATE = ['Summary', 'Problem', 'Method', 'Results', 'Limitations', 'My ideas', 'Quotes'];
 
 export function noteTemplate(c: Collections): string[] {
-  const t = (c.settings?.db as Record<string, unknown> | undefined)?.noteTemplate;
+  const t = (c.settings?.db)?.noteTemplate;
   return Array.isArray(t) && t.length ? (t as string[]).map(String).filter(Boolean) : DEFAULT_TEMPLATE;
 }
 export const setTemplateOps = (c: Collections, names: string[]): Op[] => setSettingOps(c, { noteTemplate: names.map(n => n.trim()).filter(Boolean) });

@@ -10,7 +10,7 @@ const DEFAULTS: Record<string, number> = { tick: 52, n: 44, date: 110, title: 34
 const colDefault = (d: ColDef) => (d.type === 'text' || d.type === 'template' ? 220 : 150);
 
 export function savedWidths(c: Collections): Record<string, number> {
-  const w = (c.settings?.db as Record<string, unknown> | undefined)?.colWidths;
+  const w = (c.settings?.db)?.colWidths;
   return w && typeof w === 'object' ? (w as Record<string, number>) : {};
 }
 
@@ -24,7 +24,7 @@ export const BUILTIN_COLS: { key: string; label: string }[] = [
   { key: 'notes', label: 'My notes' },
 ];
 export function hiddenCols(c: Collections): Set<string> {
-  const h = (c.settings?.db as Record<string, unknown> | undefined)?.hiddenCols;
+  const h = (c.settings?.db)?.hiddenCols;
   return new Set(Array.isArray(h) ? (h as string[]) : []);
 }
 export function setHiddenColOps(c: Collections, key: string, hidden: boolean): Op[] {

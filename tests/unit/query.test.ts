@@ -108,6 +108,6 @@ describe('search: performance', () => {
     const hits = big.filter(x => evaluate(parseQuery('passivity year:2020..2024 -"number 42"'), x.r));
     const dt = performance.now() - t0;
     expect(hits.length).toBeGreaterThan(0);
-    expect(dt).toBeLessThan(100);
+    expect(dt).toBeLessThan(process.env.RL_COVERAGE ? 300 : 100); // coverage instrumentation slows code ~2–3×
   });
 });

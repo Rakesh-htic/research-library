@@ -2,7 +2,7 @@
 // StorageAdapter + LocalStore, so it is unit-testable with MemoryAdapter/MemoryStore.
 import { shortId } from '../core/ids';
 import { migrateRegistry } from '../core/migrations';
-import { DbEntry, Registry, emptyRegistry, type Collections, type Doc } from '../core/schemas';
+import { DbEntry, Registry, emptyRegistry, type Collections } from '../core/schemas';
 import { DbSession, statsOf, type DbStats } from '../core/sync';
 import { clone, type Op } from '../core/engine';
 import type { LocalStore } from '../storage/local';
@@ -196,7 +196,7 @@ export class Library {
     const s = await this.open(id);
     await s.createRemote();
     const ops: Op[] = [];
-    for (const [col, docs] of Object.entries(initial)) for (const [docId, doc] of Object.entries(docs)) ops.push({ op: 'set', col, id: docId, doc: doc as Doc });
+    for (const [col, docs] of Object.entries(initial)) for (const [docId, doc] of Object.entries(docs)) ops.push({ op: 'set', col, id: docId, doc: doc });
     if (ops.length) {
       const src = this.entry((start as { from: string }).from)?.name ?? '';
       s.engine.apply(ops, { by: 'import', label: start.kind === 'full' ? `Copied from ${src}` : `Tags + columns from ${src}` });

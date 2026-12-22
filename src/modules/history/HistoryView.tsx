@@ -129,7 +129,7 @@ function Backups({ session }: { session: ViewProps['session'] }) {
     }
   };
   return (
-    <details className="set-card backups" onToggle={e => (e.currentTarget as HTMLDetailsElement).open && !list && void load()}>
+    <details className="set-card backups" onToggle={e => (e.currentTarget).open && !list && void load()}>
       <summary>Daily backups</summary>
       <p className="muted small">One copy per day you work, newest 30 kept in your Drive folder “backups”. Restoring is one undoable change.</p>
       {msg && (

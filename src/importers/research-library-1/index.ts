@@ -72,7 +72,7 @@ export const importer: Importer = {
       c.coldefs![id] = {
         name: String(d.name),
         type: String(d.type),
-        options: (d.options as string[]) ?? [],
+        options: (d.options) ?? [],
         fields: ((d.fields as Doc[]) ?? []).map(x => ({ id: String(x.id), label: String(x.label), type: String(x.type || 'text'), options: (x.options as string[]) ?? [] })),
         order: Number(d.order) || 0,
         hidden: !!d.hidden,

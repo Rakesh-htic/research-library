@@ -49,7 +49,7 @@ export function TransferDialog(props: { open: boolean; onOpenChange: (o: boolean
       const d = findDups(s.engine.collections, selectionBundle(props.session.engine.collections, srcName, props.pids));
       if (!d.length) return run({});
       setDups(d);
-      setDec(Object.fromEntries(d.map(x => [x.pid, 'keep' as Decision])));
+      setDec(Object.fromEntries(d.map(x => [x.pid, 'keep'])));
       setStep('dups');
     } finally {
       library.release(target);

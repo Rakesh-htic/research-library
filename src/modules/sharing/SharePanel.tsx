@@ -128,7 +128,7 @@ export function SharePanel({ session, dbId }: ViewProps) {
         >
           <label className="field share-email">
             <span>Invite by email</span>
-            <input className="input" type="email" placeholder="name@gmail.com" value={email} onChange={e => setEmail(e.target.value)} />
+            <input className="input" type="email" placeholder="name@example.com" value={email} onChange={e => setEmail(e.target.value)} />
           </label>
           <label className="field">
             <span>Role</span>

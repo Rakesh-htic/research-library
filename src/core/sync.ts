@@ -357,7 +357,7 @@ export class DbSession {
     const mig = migrateSnapshot(snap.doc as Record<string, unknown>);
     const S = Snapshot.parse(mig.doc);
     if (mig.readOnly) {
-      this.local = { ...this.local, base: S.collections as Collections, readOnly: true, remoteVersion: snap.version };
+      this.local = { ...this.local, base: S.collections, readOnly: true, remoteVersion: snap.version };
       this.engine.readOnly = true;
       this.engine.replaceCollections(this.local.base);
       await this.store.putDb(this.local);
@@ -367,7 +367,7 @@ export class DbSession {
     const SL = (S as { log?: { chunks?: ChunkCount[]; writers?: Logs } }).log;
     const snapLogs: Logs = SL?.writers ? structuredCloneLogs(SL.writers) : SL?.chunks?.length ? { '': SL.chunks.slice() } : {};
     const hasLocal = this.local.remoteVersion !== null && S.eventCount >= this.local.syncedCount;
-    const B: Collections = hasLocal ? this.local.base : (S.collections as Collections);
+    const B: Collections = hasLocal ? this.local.base : (S.collections);
     const stamps: Record<string, string> = hasLocal ? { ...this.local.stamps } : { ...((S as { stamps?: Record<string, string> }).stamps ?? {}) };
     const logs: Logs = hasLocal ? structuredCloneLogs(this.local.logs ?? {}) : snapLogs;
 
@@ -665,7 +665,7 @@ export class DbSession {
     const doc = await this.adapter.readBackup(fileId);
     const m = migrateSnapshot(doc as Record<string, unknown>);
     if (m.readOnly) throw new Error('This backup was made by a newer app version. Update the app.');
-    return Snapshot.parse(m.doc).collections as Collections;
+    return Snapshot.parse(m.doc).collections;
   }
 
   rename(name: string) {

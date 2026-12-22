@@ -113,11 +113,11 @@ describe('engine (2.5): who and a clock that never goes back', () => {
     const { Engine } = await import('../../src/core/engine');
     const { ulidTime } = await import('../../src/core/ids');
     const e = new Engine();
-    e.who = 'priya@x.org';
+    e.who = 'priya@example.org';
     e.now = () => 1000;
     e.clockFloor = 5000; // an event from a device whose clock is ahead
     const r = e.apply([{ op: 'set', col: 'notes', id: 'W1', doc: { text: 'x', updated: '' } }]);
-    expect(r.events[0]).toMatchObject({ who: 'priya@x.org' });
+    expect(r.events[0]).toMatchObject({ who: 'priya@example.org' });
     expect(ulidTime(r.events[0]!.id)).toBe(5001);
   });
 });

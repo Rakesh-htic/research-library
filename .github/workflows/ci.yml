@@ -23,16 +23,22 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - name: Privacy scan (no secrets or real emails)
+        run: npm run privacy
       - name: Typecheck
         run: npm run typecheck
       - name: Lint
         run: npm run lint
-      - name: Unit tests
-        run: npm test
+      - name: Unit tests + coverage floor
+        run: npm run coverage
       - name: Build
         run: npm run build
         env:
           VITE_GOOGLE_CLIENT_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID }}
+      - name: App size budget
+        run: npm run size
+      - name: Security audit (shipped libraries)
+        run: npm run audit:deps
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium
       - name: E2E tests

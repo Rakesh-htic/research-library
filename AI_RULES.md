@@ -28,8 +28,14 @@ These rules apply to every edit to this repo, whether a human or an AI makes it.
 
 ## 5. Test before committing
 ```bash
-npm run check        # typecheck → lint → unit → build → e2e
+npm run check        # privacy → typecheck → lint → unit + coverage → build → size → audit → e2e
 ```
+The quality gates (each one fails the check, here and in CI):
+- **Privacy scan** (`scripts/secrets.mjs`): no keys, tokens or real email addresses in tracked files. Tests use `@example.com` / `@example.org`.
+- **Lint**: strict rules, including type-aware ones for `src/` (no unhandled promises, no `any`, no `eval`, no `console.log`).
+- **Coverage floor** (`vite.config.ts` → `coverage.thresholds`): logic files (`src/**/*.ts`) and a higher floor for `src/core`. Raise it when you add tests; never lower it.
+- **Size budget** (`scripts/size-budget.mjs`): first load and total, gzipped. Load big new code on demand; raise the budget only on purpose.
+- **Security audit** (`scripts/audit.mjs`): shipped libraries must have no moderate, high or critical advisories. Developer-tool advisories are warnings.
 - All tests must pass. Add tests for new behaviour.
 - Keep the accessibility audit (`e2e/a11y.spec.ts`) and the 5000-paper test (`e2e/perf.spec.ts`) green.
 - Use synthetic fixtures only, in `tests/fixtures/`.

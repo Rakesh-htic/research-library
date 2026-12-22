@@ -16,7 +16,7 @@ export function makeBundle(c: Collections, name: string, pids?: string[]): Inter
     for (const [id, d] of Object.entries(docs)) {
       if (keep && PER_PAPER.has(col) && !keep.has(id)) continue;
       if (keep && PID_REF_COLLECTIONS.includes(col) && !keep.has(String(d.pid))) continue;
-      cols[col]![id] = d;
+      cols[col][id] = d;
     }
   }
   const files = Object.entries(cols.files ?? {}).map(([pid, f]) => ({ pid, name: String(f.path).split('/').pop()!, sha256: String(f.sha256 ?? ''), size: Number(f.size) || 0, ref: 'pdfs/' + String(f.path).split('/').pop() }));

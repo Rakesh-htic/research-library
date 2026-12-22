@@ -26,7 +26,7 @@ const words = (s: unknown) =>
     .join(' ');
 const lc = (s: unknown) => String(s ?? '').trim().toLowerCase();
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
-const empty = (v: unknown) => v === '' || v == null || (typeof v === 'object' && !Array.isArray(v) && !Object.keys(v as object).length);
+const empty = (v: unknown) => v === '' || v == null || (typeof v === 'object' && !Array.isArray(v) && !Object.keys(v).length);
 const SEP = '\n\n---\n\n';
 
 export function planMerge(target: Collections, b: InterchangeBundle, policy: Policy = 'mine'): MergePlan {
