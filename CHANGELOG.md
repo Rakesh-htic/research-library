@@ -5,6 +5,17 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/); ve
 ## [Unreleased]
 Planned ideas live in [docs/TODO.md](docs/TODO.md).
 
+## [2.0.0] - 2026-12-22
+**2.0: the Atelier redesign is complete** (steps: 1.7 look · 1.8 layout · 1.9 marks · 2.0 reading screen).
+### Added
+- **Reading screen**: the PDF and your notes side by side, with a header (← All papers, the title) and three layouts: *PDF* · *PDF + notes* · *Notes* (remembered on this device). **Esc** goes back to the list.
+- **Note sections**: tabs Summary · Problem · Method · Results · Limitations · My ideas · Quotes, plus *Other* (text before the first heading) and *All* (the whole note). A section reads like a page; click to write (Markdown + LaTeX); saves as you type. A dot marks sections that have text.
+- **Highlight → notes**: each highlight's *Notes* button adds `> quote (p. N)` to the Quotes section.
+- Settings → **Note sections**: your own section list per database.
+- Module hook `readerPanes`.
+### Notes
+- No data format change: sections are `## Heading` parts of the same note, so old notes, search, the list and exports are unchanged.
+
 ## [1.9.0] - 2026-12-21
 2.0, step 3 of 4: paper marks.
 ### Added

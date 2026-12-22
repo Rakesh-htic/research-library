@@ -1,6 +1,8 @@
 // In-app PDF viewer (pdf.js): lazy pages with a text layer (select text), thumbnails, zoom / fit width,
 // search (every occurrence marked, prev / next, Ctrl+F), highlights in 5 colours with comments, a highlights panel (click to jump), Markdown export, download.
-import { Download, Highlighter, Ico, PanelsTopLeft, X } from '../../../ui/icons';
+import { Download, Highlighter, Ico, PanelsTopLeft, TextQuote, X } from '../../../ui/icons';
+import { fieldText, setFieldOps } from '../../editor/fields';
+import { noteTemplate, quoteIntoNote } from '../../notes/sections';
 import 'pdfjs-dist/web/pdf_viewer.css';
 import { activity } from '../../../core/activity';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -18,7 +20,7 @@ import './viewer.css';
 type Size = { w: number; h: number };
 type Pending = { page: number; rects: Rect[]; quote: string; x: number; y: number } | null;
 
-export function PdfViewer({ session, pid, embedded = false, onClose }: { session: DbSession; pid: string; embedded?: boolean; onClose?: () => void }) {
+export function PdfViewer({ session, pid, embedded = false, onClose, showTitle = !embedded, panel = true }: { session: DbSession; pid: string; embedded?: boolean; onClose?: () => void; showTitle?: boolean; panel?: boolean }) {
   const c = session.engine.collections;
   const file = c.files?.[pid];
   const driveId = String(file?.driveId ?? '');
@@ -33,7 +35,7 @@ export function PdfViewer({ session, pid, embedded = false, onClose }: { session
   const [scale, setScale] = useState(0); // 0 = fit width
   const [fit, setFit] = useState(1);
   const [thumbs, setThumbs] = useState(!embedded);
-  const [side, setSide] = useState(true);
+  const [side, setSide] = useState(panel);
   const [page, setPage] = useState(1);
   const [q, setQ] = useState('');
   const [found, setFound] = useState<{ q: string; hits: Hit[] } | null>(null);
@@ -199,7 +201,7 @@ export function PdfViewer({ session, pid, embedded = false, onClose }: { session
         <button type="button" className="tool" aria-pressed={thumbs} aria-label="Thumbnails" title="Thumbnails" onClick={() => setThumbs(!thumbs)}>
           <Ico icon={PanelsTopLeft} />
         </button>
-        {!embedded && (
+        {showTitle && (
           <span className="pdfv-title" title={String(c.papers?.[pid]?.title ?? '')}>
             {String(c.papers?.[pid]?.title ?? '')}
           </span>
@@ -477,6 +479,19 @@ function AnnPanel({ session, pid, anns, flash, onJump, onExport, ro }: { session
                 {ANN_COLORS.map(col => (
                   <button key={col} type="button" className="sw sw-sm" aria-label={`Colour ${col}`} aria-pressed={a.color === col} style={{ background: `var(--pdf-h-${col})` }} onClick={() => apply(updateAnnOps(session.engine.collections, a.id, { color: col }))} />
                 ))}
+                <button
+                  type="button"
+                  className="mini ann-tonote"
+                  aria-label="Add this highlight to the notes (Quotes)"
+                  title="Add to the notes (Quotes section)"
+                  onClick={() => {
+                    const cc = session.engine.collections;
+                    const ops = setFieldOps(cc, pid, 'n', quoteIntoNote(fieldText(cc, pid, 'n'), a.quote, a.page, noteTemplate(cc)));
+                    if (ops.length) session.engine.apply(ops, { label: 'Highlight to notes' });
+                  }}
+                >
+                  <Ico icon={TextQuote} size={14} /> Notes
+                </button>
                 <button type="button" className="mini" aria-label="Delete highlight" onClick={() => apply(deleteAnnOps(session.engine.collections, a.id), 'Delete highlight')}>
                   <Ico icon={X} />
                 </button>

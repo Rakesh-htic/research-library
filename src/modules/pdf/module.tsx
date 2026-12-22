@@ -1,5 +1,5 @@
-import { Ico, FileText } from '../../ui/icons';
-import { Suspense, useState } from 'react';
+import { ArrowLeft, Ico, FileText } from '../../ui/icons';
+import { Suspense, useEffect, useState } from 'react';
 import { useApp } from '../../state/app';
 import { Button, Menu } from '../../ui/ui';
 import type { ModuleDef, ViewProps } from '../types';
@@ -9,6 +9,8 @@ import { PdfTools, PdfViewer, pickPdfs } from './PdfTools';
 import { ingest } from './ingest';
 import { usePdfViewer } from './viewerStore';
 import { currentDbId, pdfHref, plainClick } from '../../router';
+import { moduleReaderPanes } from '../registry';
+import { isTextBox } from '../../views/DatabaseShell';
 import { pdfPattern, removePdfOps, renameAllOps } from './files';
 import { pdfCache } from './cache';
 import type { Paper } from '../../core/model';
@@ -59,12 +61,76 @@ function RowPdf({ p, session }: { p: Paper; session: DbSession }) {
 }
 
 /** #/db/<id>/pdf/<paperId>: the reader, full window (its own tab with Ctrl+click). */
+/** #/db/<id>/pdf/<paperId>: the reader, full window (its own tab with Ctrl+click). Layouts: PDF · PDF + notes · Notes. */
+type Layout = 'pdf' | 'split' | 'notes';
+const LAYOUT_KEY = 'rl-reader-layout';
 function PdfPage({ session, arg }: { session: DbSession; dbId: string; arg: string }) {
-  if (!session.engine.collections.papers?.[arg]) return <p className="muted fullpage-msg">This paper is not in the database (deleted?).</p>;
+  const panes = moduleReaderPanes();
+  const [layout, setLayoutState] = useState<Layout>(() => {
+    try {
+      return (localStorage.getItem(LAYOUT_KEY) as Layout) || 'split';
+    } catch {
+      return 'split';
+    }
+  });
+  const setLayout = (l: Layout) => {
+    setLayoutState(l);
+    try {
+      localStorage.setItem(LAYOUT_KEY, l);
+    } catch {
+      /* private mode */
+    }
+  };
+  // Esc (outside text boxes and dialogs) goes back to the list
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || isTextBox(e.target as HTMLElement | null) || document.querySelector('[role="dialog"], [role="menu"]')) return;
+      usePdfViewer.getState().close();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+  const doc = session.engine.collections.papers?.[arg];
+  if (!doc) return <p className="muted fullpage-msg">This paper is not in the database (deleted?).</p>;
+  const pane = panes[0];
+  const lay = pane ? layout : 'pdf';
+  const close = () => usePdfViewer.getState().close();
   return (
-    <Suspense fallback={<p className="muted fullpage-msg">Loading the reader…</p>}>
-      <PdfViewer session={session} pid={arg} onClose={() => usePdfViewer.getState().close()} />
-    </Suspense>
+    <div className="reader" data-layout={lay}>
+      <header className="reader-head">
+        <button type="button" className="reader-back" onClick={close} aria-label="Back to the list (Esc)">
+          <Ico icon={ArrowLeft} /> All papers
+        </button>
+        <span className="reader-title" title={String(doc.title ?? '')}>
+          {String(doc.title ?? '')}
+        </span>
+        {pane && (
+          <div className="seg" role="radiogroup" aria-label="Layout">
+            {(
+              [
+                ['pdf', 'PDF'],
+                ['split', 'PDF + notes'],
+                ['notes', 'Notes'],
+              ] as const
+            ).map(([id, label]) => (
+              <button key={id} type="button" role="radio" aria-checked={lay === id} onClick={() => setLayout(id)}>
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
+      </header>
+      <div className="reader-body">
+        {lay !== 'notes' && (
+          <div className="reader-pdf">
+            <Suspense fallback={<p className="muted fullpage-msg">Loading the reader…</p>}>
+              <PdfViewer session={session} pid={arg} showTitle={false} panel={lay === 'pdf'} />
+            </Suspense>
+          </div>
+        )}
+        {pane && lay !== 'pdf' && <div className="reader-notes">{pane.render({ session, pid: arg })}</div>}
+      </div>
+    </div>
   );
 }
 

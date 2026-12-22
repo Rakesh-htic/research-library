@@ -1,0 +1,18 @@
+/* notes beside the PDF: section tabs, reading view, editor */
+.np { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.np-tabs { display: flex; flex-wrap: wrap; gap: 4px; padding: var(--space-3) var(--space-4); border-bottom: var(--border-width) solid var(--border); }
+.np-tabs button { position: relative; border: 0; background: none; color: var(--fg-muted); border-radius: var(--radius-md); padding: 4px 10px; font-size: var(--text-sm); cursor: pointer; }
+.np-tabs button:hover { background: var(--surface-2); color: var(--fg); }
+.np-tabs button[aria-selected='true'] { background: var(--surface-3); color: var(--fg); font-weight: var(--weight-medium); }
+.np-tabs button.has::after { content: ''; position: absolute; top: 4px; right: 3px; width: 5px; height: 5px; border-radius: var(--radius-pill); background: var(--accent); }
+.np-body { flex: 1; min-height: 0; overflow: auto; padding: var(--space-5) var(--space-5); display: flex; flex-direction: column; gap: var(--space-3); }
+.np-h { font-size: 1.375rem; }
+.np-read { font-family: var(--font-reading); font-size: 1.0625rem; line-height: 1.65; cursor: text; border-radius: var(--radius-md); padding: var(--space-1); margin: calc(-1 * var(--space-1)); }
+.np-read:hover { background: var(--surface-2); }
+.np-empty { align-self: flex-start; border: var(--border-width) dashed var(--border-strong); background: none; color: var(--fg-muted); border-radius: var(--radius-md); padding: var(--space-3) var(--space-4); cursor: pointer; font-size: var(--text-md); }
+.np-empty:hover { color: var(--accent); border-color: var(--accent); }
+.np-edit { display: flex; flex-direction: column; gap: var(--space-2); flex: 1; min-height: 240px; }
+.np-edit .cm-editor { min-height: 220px; border: var(--border-width) solid var(--border-strong); border-radius: var(--radius-md); background: var(--surface); }
+.np-edit-foot { display: flex; justify-content: space-between; align-items: center; }
+.np-foot { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-4); border-top: var(--border-width) solid var(--border); }
+.np-read .md, .details-note .md { font-size: inherit; line-height: inherit; }

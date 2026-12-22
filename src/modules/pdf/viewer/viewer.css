@@ -39,3 +39,4 @@
 .sw[aria-pressed='true'] { box-shadow: 0 0 0 2px var(--fg); }
 .pdfv.embedded .pdfv-side { width: 240px; }
 @media (max-width: 900px) { .pdfv-side { display: none; } .pdfv-thumbs { display: none; } }
+.ann-tonote { display: inline-flex; align-items: center; gap: 3px; width: auto; padding: 0 6px; font-size: var(--text-xs); }

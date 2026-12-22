@@ -59,7 +59,7 @@ Document id = paper id (`pid`) unless stated otherwise. Ids are kept from the de
 | `conflicts/{id}` | `{col, docId, path[], local, remote, t}`: a text field changed on two devices; local kept, remote saved here for review |
 | `marks/{pid}` | paper marks: `{status?: stepId, stars?: 1..5, flags?: flagId[]}`. Steps and flags per database in `settings/db.marks = {statuses: [{id,name,color}], flags: [...]}` (defaults: To read · Reading · Read · Cited; Important · Must cite · Revisit). Travels with its paper (Trash, export, copy / move, merge). |
 | `stickies/{id}` | floating sticky note: `{text (Markdown + LaTeX), color 0–7, order, x, y, w, h (px, window), min (minimised), updated}` |
-| `settings/db` | per-database settings: `{rowsPerPage, pdfPattern, colWidths?: {key: px}, hiddenCols?: string[], views?: {id, name, q, f}[]}` (views = saved views: search text + list filters) (column keys: `date`, `title`, `venue`, `ref`, `tags`, `c:<colId>`, `notes`; more keys added by later phases) |
+| `settings/db` | per-database settings: `{rowsPerPage, pdfPattern, colWidths?: {key: px}, hiddenCols?: string[], views?: {id, name, q, f}[], marks?, noteTemplate?: string[]}` (noteTemplate = the reader's note section tabs; default Summary · Problem · Method · Results · Limitations · My ideas · Quotes) (views = saved views: search text + list filters) (column keys: `date`, `title`, `venue`, `ref`, `tags`, `c:<colId>`, `notes`; more keys added by later phases) |
 
 Modules may add new collections.
 
@@ -95,3 +95,6 @@ Small JSON files next to `database.json` (`appProperties: rl_kind=side, rl_db, r
 | File | Content |
 |---|---|
 | `recent.json` | `{schema:"rl-recent", version:1, items:{[pid]: {t, what: "opened"\|"read"\|"edited", opened?, read?, edited?}}}` — newest 300 papers; merged per paper (newest time of each kind wins). Also cached in this browser (`localStorage rl-recent:<dbId>`). |
+
+## Note sections (2.0)
+A paper's note is still ONE Markdown text (`notes/{pid}.text`). The reader's section tabs are its `## Heading` parts, matched to `settings/db.noteTemplate` by name (case-insensitive). Text before the first heading is "Other"; headings not in the template are kept untouched. So old notes, search, the list cell and every export see the same text. A highlight sent to the notes becomes `> quote (p. N)` in the *Quotes* section.

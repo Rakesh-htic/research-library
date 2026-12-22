@@ -21,3 +21,20 @@
 .pdfcheck { display: grid; grid-template-columns: max-content 1fr; gap: var(--space-1) var(--space-3); margin: 0; }
 .pdfcheck dt { color: var(--fg-muted); font-size: var(--text-sm); }
 .pdfcheck dd { margin: 0; overflow-wrap: anywhere; }
+
+/* reader page (#/db/<id>/pdf/<paperId>): header + PDF and notes side by side */
+.reader { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.reader-head { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-4); border-bottom: var(--border-width) solid var(--border); background: var(--surface); }
+.reader-back { display: inline-flex; align-items: center; gap: var(--space-1); border: 0; background: none; color: var(--fg-muted); cursor: pointer; font-size: var(--text-sm); padding: var(--space-1) var(--space-2); border-radius: var(--radius-md); }
+.reader-back:hover { background: var(--surface-2); color: var(--fg); }
+.reader-title { flex: 1; min-width: 0; font-family: var(--font-display); font-size: 1.0625rem; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.seg { display: inline-flex; padding: 3px; gap: 2px; border-radius: 10px; background: var(--surface-3); }
+.seg button { border: 0; background: transparent; color: var(--fg-muted); border-radius: 8px; padding: 4px 10px; font-size: var(--text-sm); font-weight: var(--weight-medium); cursor: pointer; }
+.seg button[aria-checked='true'] { background: var(--surface); color: var(--fg); box-shadow: var(--shadow-sm); }
+.reader-body { flex: 1; min-height: 0; display: flex; }
+.reader-pdf { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
+.reader-pdf > .pdfv { flex: 1; min-height: 0; }
+.reader-notes { flex: 0 0 min(480px, 42%); min-width: 0; display: flex; flex-direction: column; border-left: var(--border-width) solid var(--border); background: var(--surface); }
+.reader[data-layout='notes'] .reader-notes { flex: 1; border-left: 0; }
+.reader[data-layout='notes'] .reader-notes > * { width: 100%; max-width: 820px; margin: 0 auto; }
+@media (max-width: 900px) { .reader-body { flex-direction: column; } .reader-notes { flex-basis: 50%; border-left: 0; border-top: var(--border-width) solid var(--border); } }

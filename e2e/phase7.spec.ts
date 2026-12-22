@@ -135,7 +135,7 @@ test('viewer: pages render, search, highlight a selection, comment, side panel; 
   await list.getByLabel('Comment').fill('Tank: $E > 0$');
   await list.getByLabel('Comment').blur();
   await expect(list.locator('.katex')).toHaveCount(1);
-  await v.getByRole('button', { name: 'Close PDF' }).click();
+  await page.getByRole('button', { name: /Back to the list/ }).click();
   // searchable from the main search
   await page.getByLabel('Search papers').fill('has:highlights');
   await expect(page.getByTestId('shown-count')).toHaveText('1 shown');

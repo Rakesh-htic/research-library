@@ -6,6 +6,7 @@ export function Ico({ icon: C, size = 16, label, className }: { icon: LucideIcon
 }
 export type { LucideIcon };
 export {
+  ArrowLeft,
   ChevronDown,
   Clock,
   Columns3,
@@ -26,6 +27,7 @@ export {
   Redo2,
   Settings,
   Tags,
+  TextQuote,
   Trash2,
   TriangleAlert,
   Undo2,
