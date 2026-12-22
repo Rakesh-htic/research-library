@@ -79,8 +79,9 @@ A shared database lives in the owner's Drive. Colleagues' copies of the app must
 The app still only reads and writes its own *Research Library* files; the permission is broader than what it uses.
 
 1. **Data access** (or **Scopes**) → **Add or remove scopes** → tick `.../auth/drive` (*See, edit, create and delete all of your Google Drive files*, a **restricted** scope) → **Update** → **Save**.
-2. **Audience → Test users** → **Add users** → every colleague's Google address (up to 100) → **Save**. Someone not on this list gets `Error 403: access_denied` when they click *Allow*.
-3. Stay in **Testing**. Publishing with this scope would need Google's paid security review; a lab group doesn't need it.
+2. Then **either**:
+   - **Publish without review (what this project uses, since 2.6.1):** **Branding** → home page `https://rakesh-htic.github.io/research-library/`, privacy policy `…/research-library/privacy.html`, authorized domain `rakesh-htic.github.io` → **Save**; **Audience → Publish app → Confirm**. No tester list and no 7-day re-sign-in. Each new person sees “Google hasn't verified this app” → *Advanced → Go to Research Library (unsafe)* → **Allow**. Limit: 100 different users over the project's lifetime. Ignore *Submit for verification* (paid security review). If Google ever blocks sign-in, **Audience → Back to testing** and use the tester list below.
+   - **Or stay in Testing:** **Audience → Test users → Add users** → every colleague's Google address (up to 100) → **Save**. Someone not on the list gets `Error 403: access_denied`.
 
 In the app:
 - **Owner:** open the database → **Settings → Sharing → Allow and share…** → invite by email as **Editor** or **Viewer**. Google emails them.
