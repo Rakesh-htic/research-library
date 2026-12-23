@@ -1,7 +1,7 @@
 {
   "name": "research-library",
   "private": true,
-  "version": "2.10.0",
+  "version": "2.11.0",
   "type": "module",
   "description": "Research-paper databases in the browser, stored in your Google Drive.",
   "engines": {
@@ -26,6 +26,7 @@
     "preview:e2e": "vite preview --mode e2e --outDir dist-e2e"
   },
   "dependencies": {
+    "@codemirror/autocomplete": "6.20.4",
     "@codemirror/commands": "6.7.1",
     "@codemirror/lang-markdown": "6.3.1",
     "@codemirror/language": "6.10.3",

@@ -5,6 +5,17 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/); ve
 ## [Unreleased]
 Planned ideas live in [docs/TODO.md](docs/TODO.md).
 
+## [2.11.0] - 2026-12-23
+### Added
+- Note editor: type / at the start of a word for a menu of headings, lists, to-dos, equations, tables, code, links, colours and today's date. Esc closes the menu only.
+- Select text → a small bar to make it bold, italic, underlined, struck, coloured, highlighted, a link, inline math or code. On touch screens it sits below the selection.
+- Write only / Write and preview / Preview only views (Write only is a calm, centred page). The formatting bar is slimmer (less-used items under ⋯) and can be hidden. Both choices are remembered on this device.
+- The reader's notes get the same / menu and selection bar.
+### Changed
+- Faster start: the notes editor now loads when first needed (first download 542 → 369 KB).
+### Unchanged
+- The note text format: everything still writes the same Markdown, LaTeX, {colour|…} and ==highlight== syntax.
+
 ## [2.10.0] - 2026-12-23
 ### Added
 - PDF reader: drag the divider between PDF and notes (double-click resets; ← → keys), swap sides. Remembered on this device.

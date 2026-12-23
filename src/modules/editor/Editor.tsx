@@ -1,5 +1,6 @@
 import { ColorInput } from '../../ui/ColorPicker';
-import { Ico, Trash2, X } from '../../ui/icons';
+import { Baseline, ChevronDown, ChevronUp, Code, Columns2, Ellipsis, Eye, Heading, Ico, Link, List, ListOrdered, ListTodo, Minus, PenLine, Quote, Sigma, Table, Trash2, X, type LucideIcon } from '../../ui/icons';
+import { useStoredState } from '../../ui/stored';
 import * as RDialog from '@radix-ui/react-dialog';
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import type { EditorView } from '@codemirror/view';
@@ -11,6 +12,7 @@ import { MdEditor } from '../../rich/MdEditor';
 import { RichText } from '../../rich/RichText';
 import { HL_COLORS, TXT_COLORS } from '../../rich/markdown';
 import * as F from '../../rich/format';
+import { closeSlash } from '../../rich/slash';
 import { Button, Popover, Tip } from '../../ui/ui';
 import { useList } from '../list/store';
 import { deleteForGoodOps } from '../list/ops';
@@ -33,6 +35,9 @@ export function Editor({ session }: { session: DbSession }) {
   const pending = useRef<{ pid: string; field: string; text: string } | null>(null);
   const timer = useRef<number>(0);
   const [showPdf, setShowPdf] = useState(false);
+  const [mode, setMode] = useStoredState<ViewMode>('rl-ed-view', 'split');
+  const [bar, setBar] = useStoredState('rl-ed-toolbar', true);
+  const [more, setMore] = useState(false);
 
   const flush = useCallback(() => {
     window.clearTimeout(timer.current);
@@ -109,7 +114,15 @@ export function Editor({ session }: { session: DbSession }) {
     >
       <RDialog.Portal>
         <RDialog.Overlay className="ed-overlay" />
-        <RDialog.Content className="ed" aria-describedby={undefined} onOpenAutoFocus={e => e.preventDefault()}>
+        <RDialog.Content
+          className="ed"
+          aria-describedby={undefined}
+          onOpenAutoFocus={e => e.preventDefault()}
+          onEscapeKeyDown={e => {
+            // Esc first closes the "/" menu, not the editor
+            if (closeSlash(view.current)) e.preventDefault();
+          }}
+        >
           <header className="ed-head">
             <div className="ed-title">
               <RDialog.Title asChild>
@@ -149,25 +162,44 @@ export function Editor({ session }: { session: DbSession }) {
             </div>
           </header>
 
-          <div className="ed-tabs" role="tablist" aria-label="Writing">
-            {fields.map(f => (
-              <button
-                key={f.key}
-                type="button"
-                role="tab"
-                aria-selected={f.key === field}
-                className={`ed-tab${fieldText(c, pid, f.key).trim() ? ' has' : ''}`}
-                onClick={() => {
-                  flush();
-                  setField(f.key);
-                }}
-              >
-                {f.label}
-              </button>
-            ))}
+          <div className="ed-bar">
+            <div className="ed-tabs" role="tablist" aria-label="Writing">
+              {fields.map(f => (
+                <button
+                  key={f.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={f.key === field}
+                  className={`ed-tab${fieldText(c, pid, f.key).trim() ? ' has' : ''}`}
+                  onClick={() => {
+                    flush();
+                    setField(f.key);
+                  }}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+            <div className="ed-view" role="group" aria-label="View">
+              {VIEWS.map(v => (
+                <Tip key={v.id} text={v.label}>
+                  <button type="button" className="tool" aria-label={v.label} aria-pressed={mode === v.id} onClick={() => setMode(v.id)}>
+                    <Ico icon={v.icon} />
+                  </button>
+                </Tip>
+              ))}
+              {!ro && mode !== 'preview' && (
+                <Tip text={bar ? 'Hide the formatting bar' : 'Show the formatting bar'}>
+                  <button type="button" className="tool ed-bar-t" aria-label={bar ? 'Hide formatting bar' : 'Show formatting bar'} aria-expanded={bar} onClick={() => setBar(!bar)}>
+                    <Ico icon={Baseline} />
+                    <Ico icon={bar ? ChevronUp : ChevronDown} size={12} />
+                  </button>
+                </Tip>
+              )}
+            </div>
           </div>
 
-          {!ro && (
+          {!ro && bar && mode !== 'preview' && (
             <div className="ed-tools" role="toolbar" aria-label="Formatting">
               <Tool label="Bold (Ctrl+B)" onClick={run(F.bold)}>
                 <b>B</b>
@@ -185,7 +217,8 @@ export function Editor({ session }: { session: DbSession }) {
                 label="Text colour"
                 trigger={
                   <button type="button" className="tool" aria-label="Text colour">
-                    <span className="tool-a">A</span>▾
+                    <span className="tool-a">A</span>
+                    <Ico icon={ChevronDown} size={11} />
                   </button>
                 }
               >
@@ -202,7 +235,8 @@ export function Editor({ session }: { session: DbSession }) {
                 label="Highlight"
                 trigger={
                   <button type="button" className="tool" aria-label="Highlight">
-                    <span className="tool-hl">ab</span>▾
+                    <span className="tool-hl">ab</span>
+                    <Ico icon={ChevronDown} size={11} />
                   </button>
                 }
               >
@@ -217,41 +251,55 @@ export function Editor({ session }: { session: DbSession }) {
               </Popover>
               <span className="tool-sep" />
               <Tool label="Heading" onClick={run(v => F.linePrefix(v, '## '))}>
-                H
+                <Ico icon={Heading} />
               </Tool>
               <Tool label="Bullet list" onClick={run(v => F.linePrefix(v, '- '))}>
-                •
-              </Tool>
-              <Tool label="Numbered list" onClick={run(v => F.linePrefix(v, '1. '))}>
-                1.
+                <Ico icon={List} />
               </Tool>
               <Tool label="To-do" onClick={run(v => F.linePrefix(v, '- [ ] '))}>
-                ☐
-              </Tool>
-              <Tool label="Quote" onClick={run(v => F.linePrefix(v, '> '))}>
-                ❝
-              </Tool>
-              <Tool label="Code" onClick={run(F.code)}>
-                {'</>'}
-              </Tool>
-              <Tool label="Link (Ctrl+K)" onClick={run(F.link)}>
-                🔗
-              </Tool>
-              <Tool label="Rule" onClick={run(F.rule)}>
-                ―
+                <Ico icon={ListTodo} />
               </Tool>
               <span className="tool-sep" />
               <Tool label="Inline math (Ctrl+M)" onClick={run(F.inlineMath)}>
-                $x$
+                <span className="tool-tex">$x$</span>
               </Tool>
               <Tool label="Display math (Ctrl+Shift+M)" onClick={run(F.displayMath)}>
-                $$ Eq $$
+                <Ico icon={Sigma} />
               </Tool>
+              <Tool label="Link (Ctrl+K)" onClick={run(F.link)}>
+                <Ico icon={Link} />
+              </Tool>
+              <Popover
+                label="More formatting"
+                open={more}
+                onOpenChange={setMore}
+                trigger={
+                  <button type="button" className="tool" aria-label="More formatting">
+                    <Ico icon={Ellipsis} />
+                  </button>
+                }
+              >
+                <div className="tool-menu">
+                  {MORE.map(m => (
+                    <button
+                      key={m.label}
+                      type="button"
+                      onClick={() => {
+                        setMore(false);
+                        if (view.current) m.run(view.current);
+                      }}
+                    >
+                      <Ico icon={m.icon} /> {m.label}
+                    </button>
+                  ))}
+                </div>
+              </Popover>
+              <span className="ed-tools-hint muted small">Type / for more · select text to format</span>
               <FormatHelp />
             </div>
           )}
 
-          <div className={`ed-split${showPdf && hasPdf ? ' with-pdf' : ''}`}>
+          <div className={`ed-split mode-${mode}${showPdf && hasPdf ? ' with-pdf' : ''}`}>
             {showPdf && hasPdf && (
               <div className="ed-pdf">
                 <Suspense fallback={<p className="muted pdfv-msg">Loading PDF…</p>}>
@@ -321,6 +369,20 @@ export function Editor({ session }: { session: DbSession }) {
   );
 }
 
+type ViewMode = 'write' | 'split' | 'preview';
+const VIEWS: { id: ViewMode; label: string; icon: LucideIcon }[] = [
+  { id: 'write', label: 'Write only', icon: PenLine },
+  { id: 'split', label: 'Write and preview', icon: Columns2 },
+  { id: 'preview', label: 'Preview only', icon: Eye },
+];
+const MORE: { label: string; icon: LucideIcon; run: (v: EditorView) => unknown }[] = [
+  { label: 'Numbered list', icon: ListOrdered, run: v => F.linePrefix(v, '1. ') },
+  { label: 'Quote', icon: Quote, run: v => F.linePrefix(v, '> ') },
+  { label: 'Code', icon: Code, run: F.code },
+  { label: 'Divider', icon: Minus, run: F.rule },
+  { label: 'Table', icon: Table, run: v => F.insertText(v, '\n\n| Column | Column |\n| --- | --- |\n|  |  |\n', 4, 6) },
+];
+
 function Tool({ label, onClick, children }: { label: string; onClick: () => void; children: React.ReactNode }) {
   return (
     <Tip text={label}>
@@ -340,6 +402,7 @@ const SYNTAX: [string, string][] = [
   ['$x$  ·  $$ … $$', 'LaTeX inline · display'],
   ['\\$', 'a literal dollar'],
   ['- item · 1. item · - [ ] task · > quote · ## head · [t](url)', 'Markdown'],
+  ['/', 'at the start of a word: menu of blocks'],
   ['Ctrl+B I U K · Ctrl+Shift+H · Ctrl+M · Ctrl+Shift+M', 'shortcuts'],
 ];
 function FormatHelp() {

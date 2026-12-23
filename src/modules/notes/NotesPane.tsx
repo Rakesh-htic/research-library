@@ -85,7 +85,7 @@ export function NotesPane({ session, pid }: { session: DbSession; pid: string })
               docKey={`${pid}::sec::${tab}`}
               value={body}
               label={`${label} (Markdown)`}
-              placeholder={`Write the ${label.toLowerCase()}… Markdown, $LaTeX$, {red|colour}, ==highlight==`}
+              placeholder={`Write the ${label.toLowerCase()}… type / for headings, lists, equations`}
               autoFocus
               onChange={v => {
                 pending.current = { name, body: v };
@@ -94,7 +94,7 @@ export function NotesPane({ session, pid }: { session: DbSession; pid: string })
               }}
             />
             <div className="np-edit-foot">
-              <span className="muted small">Saves as you type</span>
+              <span className="muted small">Saves as you type · type / for blocks · select text to format</span>
               <Button size="sm" variant="primary" onClick={() => (flush(), setEditing(false))}>
                 Done
               </Button>

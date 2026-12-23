@@ -40,7 +40,7 @@ src/
   modules/tags/        Tags ▾ panel (listButtons)                                    ✅
   modules/sample/      made-up sample papers                                         ✅
   modules/ai/          AIProvider interface stub (disabled)                          ✅
-  rich/                markdown.ts (mdToHtml), math.ts (KaTeX → MathJax → raw), RichText, MdEditor (CodeMirror), format.ts ✅
+  rich/                markdown.ts (mdToHtml), math.ts (KaTeX → MathJax → raw), RichText, MdEditor (CodeMirror), format.ts, slash.ts ("/" menu), bubble.ts (selection bubble) ✅ — all write the same text syntax
   modules/editor/      slide-over editor, writing fields ('n' | colId | 't|colId|fid') ✅
   modules/columns/     Columns ▾ panel (listButtons), ops (columns, labels, values), ValueInput, TemplateCell, MiniText, ColumnsForm ✅
   modules/history/     History (Revert, backups) + Trash (Restore, Empty); history.ts = desktop acts/trash/restore/evText ✅
