@@ -76,5 +76,5 @@ test('settings: own note sections', async ({ page }) => {
   await page.getByRole('button', { name: 'Save sections' }).click();
   await page.locator('.side-nav').getByRole('link', { name: /^All papers/ }).click();
   await page.locator('tbody tr').first().getByRole('link', { name: 'PDF', exact: true }).click();
-  await expect(page.getByTestId('notes-pane').getByRole('tab')).toHaveText(['Idea', 'Experiment', 'Verdict', 'Sketch', 'Other', 'All']);
+  await expect(page.getByTestId('notes-pane').getByRole('tab')).toHaveText(['Idea', 'Experiment', 'Verdict', 'Pen notes', 'Other', 'All']);
 });

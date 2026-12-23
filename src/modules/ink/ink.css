@@ -13,5 +13,25 @@
 .sk { display: flex; flex-direction: column; gap: var(--space-4); align-items: flex-start; }
 .sk-bar { position: sticky; top: 0; z-index: 4; padding: var(--space-1) var(--space-2); background: var(--surface); border: var(--border-width) solid var(--border); border-radius: var(--radius-md); box-shadow: var(--shadow-sm); }
 .sk-fig { margin: 0; display: flex; flex-direction: column; gap: var(--space-1); }
-.sk-page { position: relative; background-color: var(--paper); background-image: radial-gradient(circle, #c9c4b8 1px, transparent 1.2px); background-size: 22px 22px; border-radius: var(--radius-md); box-shadow: var(--shadow-md); }
+.sk-page { position: relative; flex: none; background-color: var(--paper); border-radius: var(--radius-md); box-shadow: var(--shadow-md); --mm: 2.6px; }
+/* paper (2.12), spaced in mm of an A4 page: dots 5 mm · lines 8 mm with a margin · grid 5 mm · blank */
+.sk-page.paper-dots { background-image: radial-gradient(circle, var(--paper-rule) 0.9px, transparent 1.2px); background-size: calc(var(--mm) * 5) calc(var(--mm) * 5); background-position: calc(var(--mm) * 2.5) calc(var(--mm) * 2.5); }
+.sk-page.paper-grid { background-image: linear-gradient(var(--paper-rule) 1px, transparent 1px), linear-gradient(90deg, var(--paper-rule) 1px, transparent 1px); background-size: calc(var(--mm) * 5) calc(var(--mm) * 5); background-position: -0.5px -0.5px; }
+.sk-page.paper-lines {
+  background-image: linear-gradient(90deg, transparent calc(var(--mm) * 25), var(--paper-margin) calc(var(--mm) * 25), var(--paper-margin) calc(var(--mm) * 25 + 1px), transparent calc(var(--mm) * 25 + 1px)), linear-gradient(transparent calc(var(--mm) * 8 - 1px), var(--paper-line) calc(var(--mm) * 8 - 1px));
+  background-size: 100% 100%, 100% calc(var(--mm) * 8);
+  background-position: 0 0, 0 calc(var(--mm) * 4);
+}
+.sk-page.paper-blank { background-image: none; }
 .sk-cap { display: flex; justify-content: space-between; align-items: center; font-size: var(--text-xs); color: var(--fg-muted); padding: 0 var(--space-1); }
+/* 2.12 */
+.ink .ink-pencil { opacity: 0.78; }
+.ink.ink-on.ink-pencil-only { touch-action: pan-x pan-y; } /* fingers scroll; the Pencil draws */
+.ink-seg { display: inline-flex; border: var(--border-width) solid var(--border); border-radius: var(--radius-sm); overflow: hidden; margin: 0 var(--space-1); }
+.ink-seg button { border: 0; background: none; color: var(--fg-muted); padding: 2px 7px; min-height: 26px; cursor: pointer; font-size: var(--text-xs); display: inline-flex; align-items: center; }
+.ink-seg button[aria-checked='true'] { background: var(--accent-soft); color: var(--accent); }
+.ink-only { gap: 4px; font-size: var(--text-xs); margin-left: var(--space-1); }
+.ink-only[aria-pressed='true'] { background: var(--accent-soft); color: var(--accent); }
+.sk-top { position: sticky; top: 0; z-index: 4; display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+.sk-top .sk-bar { position: static; }
+.pn-row { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-1); }

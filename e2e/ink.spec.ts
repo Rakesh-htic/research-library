@@ -56,8 +56,8 @@ test('pen on a PDF page: draw, it stays after reload; eraser removes it; undo br
 test('sketch pages beside the notes: new page, write, add a page, delete a page', async ({ page }) => {
   await openReader(page);
   const np = page.getByTestId('notes-pane');
-  await np.getByRole('tab', { name: 'Sketch' }).click();
-  await np.getByRole('button', { name: '+ New sketch page' }).click();
+  await np.getByRole('tab', { name: 'Pen notes' }).click();
+  await np.getByRole('button', { name: '+ New page' }).click();
   const pad = page.getByTestId('sketchpad');
   await expect(pad.getByRole('button', { name: 'Pen', exact: true })).toHaveAttribute('aria-pressed', 'true');
   const ink = pad.locator('figure').first().getByTestId('ink');
@@ -65,7 +65,7 @@ test('sketch pages beside the notes: new page, write, add a page, delete a page'
   await expect(ink.locator('path[data-stroke]')).toHaveCount(1);
   await pad.getByRole('button', { name: '+ Page' }).click();
   await expect(pad.locator('figure')).toHaveCount(2);
-  await pad.getByRole('button', { name: 'Delete sketch page 1' }).click();
+  await pad.getByRole('button', { name: 'Delete page 1' }).click();
   await expect(pad.locator('figure')).toHaveCount(1);
   await expect(pad.locator('figure').first().getByTestId('ink').locator('path[data-stroke]')).toHaveCount(0);
 });

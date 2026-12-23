@@ -5,6 +5,20 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/); ve
 ## [Unreleased]
 Planned ideas live in [docs/TODO.md](docs/TODO.md).
 
+## [2.12.0] - 2026-12-23
+### Added
+- Pen notes, full window (#/db/<id>/notebook/<paper>): big A4 pages you scroll, a floating pen bar, a page list, zoom (pinch, Ctrl+wheel, buttons). Open it from the paper panel ("Pen notes") or the reader's Pen notes tab ("Full screen").
+- Paper per page: dots, lines (with a margin), 5 mm grid or blank. Page menu: paper, insert a page after, move up / down, delete (Undo brings it back).
+- Pens: fountain pen (thicker with pressure), ballpoint (even line), pencil (soft grey), highlighter. Each keeps its own size; colours and sizes are remembered on this device.
+- Eraser: whole strokes, or only the part you rub over.
+- Hold the pen still at the end of a stroke → it becomes a straight line.
+- iPad: once the Apple Pencil is used, fingers only scroll and zoom ("Pencil only"; a switch in the pen bar lets fingers draw). Two-finger tap = undo, three-finger tap = redo, pinch = zoom. The Pencil no longer scrolls the page.
+- The same pens and eraser work on PDF pages.
+### Changed
+- The reader's "Sketch" tab is now "Pen notes". Pages made before 2.12 keep their shape and dotted paper.
+- The eraser also catches fast strokes (it checks the line between points, not just the points).
+- Full-window pages fit the iPad's visible height.
+
 ## [2.11.0] - 2026-12-23
 ### Added
 - Note editor: type / at the start of a word for a menu of headings, lists, to-dos, equations, tables, code, links, colours and today's date. Esc closes the menu only.

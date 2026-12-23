@@ -67,7 +67,7 @@
 .side-min .sync { padding: var(--space-2); justify-content: center; }
 .side-min .sync-conflicts { display: none; }
 .stats-pop { padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
-.fullpage { height: 100vh; display: flex; flex-direction: column; background: var(--bg); }
+.fullpage { height: 100vh; height: 100dvh; display: flex; flex-direction: column; background: var(--bg); }
 .fullpage-msg { padding: var(--space-6); text-align: center; }
 
 /* ---------- Atelier (2.0): sidebar on the paper ground, quiet active state ---------- */

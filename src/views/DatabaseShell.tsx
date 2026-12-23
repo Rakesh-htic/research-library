@@ -199,7 +199,7 @@ export function DatabaseShell({ id, view: rawView, arg }: { id: string; view: st
   if (page && arg)
     return (
       <div className="fullpage">
-        <AppBar crumbs={[projectCrumb, { label: 'Reader' }]} right={session && <SyncChip session={session} />} />
+        <AppBar crumbs={[projectCrumb, { label: page.crumb ?? 'Reader' }]} right={session && <SyncChip session={session} />} />
         {session ? <page.component session={session} dbId={id} arg={arg} /> : <p className="muted fullpage-msg">{error || 'Opening…'}</p>}
       </div>
     );

@@ -2,7 +2,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { Engine } from '../../src/core/engine';
-import { addStrokeOps, hits, removeSketchPageOps, setSketchPagesOps, sketchPages, strokePath, strokesOf, type Stroke } from '../../src/modules/ink/ink';
+import { A4_RATIO, addStrokeOps, hits, removeSketchPageOps, setSketchPagesOps, sketchPages, strokePath, strokesOf, type Stroke } from '../../src/modules/ink/ink';
 import { deletePapersOps } from '../../src/modules/list/ops';
 import { makeBundle } from '../../src/exporters/rl-interchange';
 import { planMerge } from '../../src/io/merge';
@@ -39,7 +39,7 @@ describe('ink', () => {
     e.apply(setSketchPagesOps(e.collections, 'A', 1));
     const b = makeBundle(e.collections, 'x', ['A']);
     expect(Object.values(b.collections.inks ?? {}).map(k => k.pid)).toEqual(['A']);
-    expect(b.collections.sketches).toEqual({ A: { pages: 1 } });
+    expect(b.collections.sketches).toEqual({ A: { pages: 1, ratio: A4_RATIO } });
     const target = new Engine();
     target.apply(planMerge(target.collections, b).ops);
     expect(strokesOf(target.collections, 'A', 'pdf')).toHaveLength(1);

@@ -64,6 +64,10 @@
   --surface-3: #e8e2d5;
   --overlay: rgb(31 27 20 / 0.42);
   --paper: #ffffff; /* PDF pages are white in every theme */
+  /* pen-note paper (2.12): printed rules, the same in every theme like the paper itself */
+  --paper-rule: #c9c4b8;
+  --paper-line: #b7cbe0;
+  --paper-margin: #e7a3a3;
   --fg: #1f2328;
   --fg-muted: #50565f;
   --fg-subtle: #585e69; /* ≥ 4.5:1 on every surface (axe AA) */

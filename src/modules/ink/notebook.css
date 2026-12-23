@@ -1,0 +1,28 @@
+/* pen notes, full window (2.12) */
+.nb { flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--surface-2); }
+.nb-head { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-4); background: var(--surface); border-bottom: var(--border-width) solid var(--border); }
+.nb-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-reading); font-size: var(--text-md); }
+.nb-pos { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.nb-tools { display: flex; align-items: center; gap: 2px; }
+.nb-tools [aria-pressed='true'] { background: var(--accent-soft); color: var(--accent); }
+.nb-zoom { display: inline-flex; align-items: center; margin: 0 var(--space-2); }
+.nb-zoom-v { min-width: 56px; font-variant-numeric: tabular-nums; font-size: var(--text-xs); }
+.nb-body { flex: 1; min-height: 0; display: flex; }
+.nb-side { width: 128px; flex: none; overflow: auto; padding: var(--space-3) var(--space-2); display: flex; flex-direction: column; align-items: center; gap: var(--space-3); background: var(--surface); border-right: var(--border-width) solid var(--border); }
+.nb-thumb { border: 2px solid transparent; background: none; padding: 2px; border-radius: var(--radius-md); cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: var(--text-xs); color: var(--fg-muted); }
+.nb-thumb[aria-current='page'] { border-color: var(--accent); color: var(--accent); }
+.nb-thumb .sk-page { box-shadow: var(--shadow-sm); border-radius: var(--radius-sm); pointer-events: none; }
+.nb-main { flex: 1; min-width: 0; display: flex; flex-direction: column; position: relative; }
+.nb-bar { position: absolute; top: var(--space-2); left: 50%; transform: translateX(-50%); z-index: 5; width: max-content; max-width: calc(100% - 24px); overflow-x: auto; padding: var(--space-1) var(--space-2); background: var(--surface); border: var(--border-width) solid var(--border); border-radius: var(--radius-pill); box-shadow: var(--shadow-md); }
+.nb-scroll { flex: 1; min-height: 0; overflow: auto; touch-action: pan-x pan-y; overscroll-behavior: contain; }
+.nb-pages { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); padding: 64px var(--space-5) var(--space-6); width: max-content; min-width: 100%; box-sizing: border-box; }
+.nb-fig { margin: 0; display: flex; flex-direction: column; gap: 2px; }
+.nb-cap { display: flex; justify-content: center; align-items: center; gap: var(--space-2); font-size: var(--text-xs); color: var(--fg-muted); min-height: 30px; }
+.nb-add { margin-top: var(--space-2); }
+.nb-empty { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); padding: var(--space-6); }
+@media (max-width: 700px) {
+  .nb-side { display: none; }
+  .nb-pos, .nb-zoom-v { display: none; }
+}
+.nb-bar .inkbar, .nb-bar .inkbar > * { flex-wrap: nowrap; white-space: nowrap; }
+.nb-thumb .sk-page { background-image: none; } /* the pattern is just grey at thumbnail size */
