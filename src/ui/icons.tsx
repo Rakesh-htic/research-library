@@ -7,7 +7,11 @@ export function Ico({ icon: C, size = 16, label, className }: { icon: LucideIcon
 export type { LucideIcon };
 export {
   ArrowLeft,
+  ArrowLeftRight,
+  Maximize2,
+  Minimize2,
   ChevronDown,
+  ChevronUp,
   ChevronLeft,
   ChevronRight,
   Clock,

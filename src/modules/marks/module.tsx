@@ -42,7 +42,7 @@ export const marksModule: ModuleDef = {
     },
   ],
   rowBadges: [{ id: 'flags', render: (p, ctx) => <FlagChips session={ctx.session} pid={p.id} /> }],
-  detailsSections: [{ id: 'marks', order: 10, render: ({ session, pid }) => <DetailsMarks session={session} pid={pid} /> }],
+  detailsSections: [{ id: 'marks', label: 'Marks', order: 10, render: ({ session, pid }) => <DetailsMarks session={session} pid={pid} /> }],
   filterGroups: [
     {
       id: 'status',

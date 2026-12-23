@@ -34,7 +34,10 @@
 .reader-body { flex: 1; min-height: 0; display: flex; }
 .reader-pdf { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
 .reader-pdf > .pdfv { flex: 1; min-height: 0; }
-.reader-notes { flex: 0 0 min(480px, 42%); min-width: 0; display: flex; flex-direction: column; border-left: var(--border-width) solid var(--border); background: var(--surface); }
+.reader-notes { flex: 0 0 42%; min-width: 0; display: flex; flex-direction: column; border-left: var(--border-width) solid var(--border); background: var(--surface); }
 .reader[data-layout='notes'] .reader-notes { flex: 1; border-left: 0; }
 .reader[data-layout='notes'] .reader-notes > * { width: 100%; max-width: 820px; margin: 0 auto; }
-@media (max-width: 900px) { .reader-body { flex-direction: column; } .reader-notes { flex-basis: 50%; border-left: 0; border-top: var(--border-width) solid var(--border); } }
+/* 2.10: drag the divider; swap sides */
+.reader-body[data-swap] { flex-direction: row-reverse; }
+.reader-split + .reader-notes, .reader-body[data-swap] .reader-notes { border-left: 0; }
+@media (max-width: 900px) { .reader-body, .reader-body[data-swap] { flex-direction: column; } .reader-split { display: none; } .reader-notes { flex-basis: 50% !important; border-left: 0; border-top: var(--border-width) solid var(--border); } }

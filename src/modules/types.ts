@@ -23,7 +23,7 @@ export type ReaderPaneDef = { id: string; label: string; render: (ctx: { session
 /** A table column added by a module (key `m:<id>` for widths, hiding and sorting). */
 export type ListColumnDef = { id: string; label: string; order: number; width: number; render: (p: Paper, ctx: { session: DbSession }) => ReactNode; sortValue?: (p: Paper, c: Collections) => number | string };
 /** A section in the paper Details panel (under the buttons). */
-export type DetailsSectionDef = { id: string; order: number; render: (ctx: { session: DbSession; pid: string }) => ReactNode };
+export type DetailsSectionDef = { id: string; order: number; /** name in Layout → Paper panel (2.10) */ label?: string; render: (ctx: { session: DbSession; pid: string }) => ReactNode };
 /** A panel on the right of the list page (paper Details). */
 export type ListAsideDef = { id: string; render: (ctx: { session: DbSession; dbId: string }) => ReactNode };
 /** A section in the left sidebar under the views (Saved views, Tags); hidden when the sidebar is folded. */

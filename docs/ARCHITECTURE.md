@@ -85,6 +85,7 @@ A module exports one `ModuleDef` (`src/modules/types.ts`) and is listed in `src/
 |---|---|---|
 | `views` | sidebar + router | `{id, label, order, component, count?(c)}` |
 | `settingsSections` | Database settings view (how the database works: sharing, PDFs, import / export) | `{id, order, component}` |
+| `detailsSections` `label` (2.10) | the section's name in Layout → Paper panel (show / hide, order, templates) | `label?: string` |
 | `layoutSections` | Layout view (2.9): how the database's pages look (list, filters, marks, note sections) | `{id, order, component}` |
 | `homeSections` | Home page, under the databases (2.6) | `{id, order, component}` |
 | `toolbarButtons` | top bar | `{id, order, render(ctx)}` |

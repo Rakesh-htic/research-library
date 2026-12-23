@@ -5,5 +5,5 @@ import { MediaSection } from './MediaSection';
 export const mediaModule: ModuleDef = {
   id: 'media',
   collections: ['media'],
-  detailsSections: [{ id: 'media', order: 30, render: ({ session, pid }) => <MediaSection key={pid} session={session} pid={pid} /> }],
+  detailsSections: [{ id: 'media', label: 'Media', order: 30, render: ({ session, pid }) => <MediaSection key={pid} session={session} pid={pid} /> }],
 };

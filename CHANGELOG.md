@@ -5,6 +5,14 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/); ve
 ## [Unreleased]
 Planned ideas live in [docs/TODO.md](docs/TODO.md).
 
+## [2.10.0] - 2026-12-23
+### Added
+- PDF reader: drag the divider between PDF and notes (double-click resets; ← → keys), swap sides. Remembered on this device.
+- Paper panel: drag its left edge to resize; full screen (Esc returns) with the PDF beside it (drag to resize).
+- Layout → Paper panel: show / hide and reorder sections; templates (e.g. "Reading", "Review"), one for all papers or chosen per paper in the panel. Stored in `settings/db.details`.
+### Fixed
+- On narrow windows the paper panel could cover the top bar in newer browsers.
+
 ## [2.9.0] - 2026-12-22
 ### Added
 - New logo (open book + spark): app icon, browser tab and the top-left of every screen; click it to go Home.

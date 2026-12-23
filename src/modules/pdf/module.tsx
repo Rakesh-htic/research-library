@@ -1,5 +1,7 @@
-import { ArrowLeft, Ico, FileText } from '../../ui/icons';
-import { Suspense, useEffect, useState } from 'react';
+import { ArrowLeft, ArrowLeftRight, Ico, FileText } from '../../ui/icons';
+import { Splitter } from '../../ui/Splitter';
+import { useStoredState } from '../../ui/stored';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { useApp } from '../../state/app';
 import { Button, Menu } from '../../ui/ui';
 import type { ModuleDef, ViewProps } from '../types';
@@ -64,8 +66,13 @@ function RowPdf({ p, session }: { p: Paper; session: DbSession }) {
 /** #/db/<id>/pdf/<paperId>: the reader, full window (its own tab with Ctrl+click). Layouts: PDF · PDF + notes · Notes. */
 type Layout = 'pdf' | 'split' | 'notes';
 const LAYOUT_KEY = 'rl-reader-layout';
+const NOTES_W = 0.42;
 function PdfPage({ session, arg }: { session: DbSession; dbId: string; arg: string }) {
   const panes = moduleReaderPanes();
+  // PDF + notes: the notes' share of the width and which side they're on (this device, 2.10)
+  const [notesW, setNotesW] = useStoredState('rl-reader-notes', NOTES_W);
+  const [swap, setSwap] = useStoredState('rl-reader-swap', false);
+  const body = useRef<HTMLDivElement>(null);
   const [layout, setLayoutState] = useState<Layout>(() => {
     try {
       return (localStorage.getItem(LAYOUT_KEY) as Layout) || 'split';
@@ -104,6 +111,11 @@ function PdfPage({ session, arg }: { session: DbSession; dbId: string; arg: stri
         <span className="reader-title" title={String(doc.title ?? '')}>
           {String(doc.title ?? '')}
         </span>
+        {pane && lay === 'split' && (
+          <Button variant="ghost" size="sm" aria-label="Swap sides" title="Swap PDF and notes" aria-pressed={swap} onClick={() => setSwap(!swap)}>
+            <Ico icon={ArrowLeftRight} />
+          </Button>
+        )}
         {pane && (
           <div className="seg" role="radiogroup" aria-label="Layout">
             {(
@@ -120,7 +132,7 @@ function PdfPage({ session, arg }: { session: DbSession; dbId: string; arg: stri
           </div>
         )}
       </header>
-      <div className="reader-body">
+      <div className="reader-body" ref={body} data-swap={swap && lay === 'split' ? '' : undefined}>
         {lay !== 'notes' && (
           <div className="reader-pdf">
             <Suspense fallback={<p className="muted fullpage-msg">Loading the reader…</p>}>
@@ -128,7 +140,29 @@ function PdfPage({ session, arg }: { session: DbSession; dbId: string; arg: stri
             </Suspense>
           </div>
         )}
-        {pane && lay !== 'pdf' && <div className="reader-notes">{pane.render({ session, pid: arg })}</div>}
+        {pane && lay === 'split' && (
+          <Splitter
+            className="reader-split"
+            label="Resize PDF and notes"
+            value={notesW}
+            min={0.2}
+            max={0.8}
+            step={0.02}
+            dir={swap ? 1 : -1}
+            valueText={`Notes ${Math.round(notesW * 100)} %`}
+            fromPointer={x => {
+              const r = body.current!.getBoundingClientRect();
+              return (swap ? x - r.left : r.right - x) / r.width;
+            }}
+            onChange={setNotesW}
+            onReset={() => setNotesW(NOTES_W)}
+          />
+        )}
+        {pane && lay !== 'pdf' && (
+          <div className="reader-notes" style={lay === 'split' ? { flexBasis: `${notesW * 100}%` } : undefined}>
+            {pane.render({ session, pid: arg })}
+          </div>
+        )}
       </div>
     </div>
   );
