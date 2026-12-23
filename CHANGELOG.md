@@ -5,6 +5,17 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/); ve
 ## [Unreleased]
 Planned ideas live in [docs/TODO.md](docs/TODO.md).
 
+## [2.13.0] - 2026-12-23
+### Added
+- Pen notes: hold the pen still at the end of a stroke and a rough shape becomes a clean one: line, bent line, circle, ellipse, rectangle, triangle, other polygons. Handwriting is left as written.
+- Lasso: circle ink, text and images to move (drag), resize (corner handle), recolour, copy, cut, duplicate or delete. Keys: Del, Ctrl+C / X / D / V, Esc. Paste on another page from its ⋯ menu ("Paste here"). The lasso also works on PDF pages.
+- Text boxes on pages: Text tool, tap and type; tap a box to edit it; empty removes it.
+- Images on pages: the Image button (on the iPad: Photos, camera or Files) or paste a picture (Ctrl+V). Stored in the database's media/ folder, shown on the page only.
+- New collection `inkitems` (text boxes and images). Older app versions keep it but don't show it.
+### Fixed
+- Importing a paper's pen notes into another database kept the page count but lost the page shape and paper.
+- History now names the paper for pen-note changes.
+
 ## [2.12.0] - 2026-12-23
 ### Added
 - Pen notes, full window (#/db/<id>/notebook/<paper>): big A4 pages you scroll, a floating pen bar, a page list, zoom (pinch, Ctrl+wheel, buttons). Open it from the paper panel ("Pen notes") or the reader's Pen notes tab ("Full screen").

@@ -26,3 +26,4 @@
 }
 .nb-bar .inkbar, .nb-bar .inkbar > * { flex-wrap: nowrap; white-space: nowrap; }
 .nb-thumb .sk-page { background-image: none; } /* the pattern is just grey at thumbnail size */
+.nb-msg { position: absolute; bottom: var(--space-3); left: 50%; transform: translateX(-50%); z-index: 6; margin: 0; display: flex; gap: var(--space-3); align-items: center; padding: var(--space-2) var(--space-3); background: var(--surface); border: var(--border-width) solid var(--border); border-radius: var(--radius-md); box-shadow: var(--shadow-md); font-size: var(--text-sm); }

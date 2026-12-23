@@ -32,7 +32,7 @@ export function deleteForGoodOps(c: Collections, pid: string): Op[] {
   const ops: Op[] = [...trashPdfOps(c, pid)]; // the PDF goes to trash/ (until Empty trash)
   for (const col of ['excluded', 'papertags', 'notes', 'colvals', 'marks', 'sketches', 'papers'])
     if (c[col]?.[pid]) ops.push({ op: 'del', col, id: pid });
-  for (const col of ['annotations', 'inks', 'pmarks']) for (const [aid, a] of Object.entries(c[col] ?? {})) if (a.pid === pid) ops.push({ op: 'del', col, id: aid });
+  for (const col of ['annotations', 'inks', 'pmarks', 'inkitems']) for (const [aid, a] of Object.entries(c[col] ?? {})) if (a.pid === pid) ops.push({ op: 'del', col, id: aid });
   for (const [mid, m] of Object.entries(c.media ?? {})) if (m.pid === pid) ops.push(...deleteMediaOps(c, mid));
   return ops;
 }

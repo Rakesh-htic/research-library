@@ -35,3 +35,15 @@
 .sk-top { position: sticky; top: 0; z-index: 4; display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
 .sk-top .sk-bar { position: static; }
 .pn-row { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-1); }
+/* 2.13: lasso, selection, text */
+.ink.ink-lasso { cursor: default; }
+.ink.ink-text { cursor: text; }
+.ink .ink-loop { fill: var(--accent-soft); fill-opacity: 0.25; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.ink .ink-sel rect { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.ink .ink-sel .ink-handle { fill: var(--surface); stroke: var(--accent); stroke-width: 2; cursor: nwse-resize; }
+.ink-selmenu { position: absolute; z-index: 6; display: flex; align-items: center; gap: 3px; padding: 3px 6px; background: var(--surface); border: var(--border-width) solid var(--border); border-radius: var(--radius-pill); box-shadow: var(--shadow-md); white-space: nowrap; }
+.ink-selsw { width: 18px; height: 18px; border-radius: var(--radius-pill); border: 2px solid var(--surface); box-shadow: 0 0 0 1px var(--border-strong); padding: 0; cursor: pointer; }
+.ink-selsep { width: 1px; height: 18px; background: var(--border); margin: 0 3px; }
+.ink-tx { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.35; font-family: var(--font-ui); }
+.ink-txedit { position: absolute; z-index: 7; margin: 0; padding: 0; border: 1.5px dashed var(--accent); border-radius: 2px; background: transparent; resize: none; overflow: hidden; outline: none; line-height: 1.35; font-family: var(--font-ui); }
+.ink .ink-imgwait { fill: var(--surface-3); }

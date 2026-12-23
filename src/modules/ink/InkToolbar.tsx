@@ -3,7 +3,7 @@
 // The choices are remembered on this device.
 import { ColorPicker } from '../../ui/ColorPicker';
 import { create } from 'zustand';
-import { Eraser, Feather, Hand, Highlighter, Ico, Pen, Pencil, PenTool } from '../../ui/icons';
+import { Eraser, Feather, Hand, Highlighter, Ico, ImagePlus, LassoSelect, Pen, Pencil, PenTool, Type } from '../../ui/icons';
 import { readStored } from '../../ui/stored';
 import { HL_COLORS, INK_COLORS, type InkTool, type PenKind } from './ink';
 import type { InkSettings } from './InkLayer';
@@ -56,7 +56,7 @@ const KINDS: { id: PenKind; label: string; icon: typeof Pen }[] = [
   { id: 'pencil', label: 'Pencil', icon: Pencil },
 ];
 
-export function InkToolbar({ pencilSwitch }: { /** show "Pencil only" even without a touch screen */ pencilSwitch?: boolean } = {}) {
+export function InkToolbar({ pencilSwitch, pages, onImage }: { /** show "Pencil only" even without a touch screen */ pencilSwitch?: boolean; /** pen-note pages: lasso and text tools (2.13) */ pages?: boolean; /** insert an image (2.13) */ onImage?: () => void } = {}) {
   const u = useInk();
   const pick = (t: InkTool) => u.set({ tool: u.tool === t ? null : t });
   const colors = u.tool === 'hl' ? HL_COLORS : INK_COLORS;
@@ -74,6 +74,19 @@ export function InkToolbar({ pencilSwitch }: { /** show "Pencil only" even witho
       <button type="button" className="tool" aria-pressed={u.tool === 'eraser'} aria-label="Eraser" title="Eraser (wipe over strokes)" onClick={() => pick('eraser')}>
         <Ico icon={Eraser} />
       </button>
+      <button type="button" className="tool" aria-pressed={u.tool === 'lasso'} aria-label="Lasso" title="Lasso: circle ink to move, resize, recolour, copy or delete it" onClick={() => pick('lasso')}>
+        <Ico icon={LassoSelect} />
+      </button>
+      {pages && (
+        <button type="button" className="tool" aria-pressed={u.tool === 'text'} aria-label="Text" title="Text: tap the page to type" onClick={() => pick('text')}>
+          <Ico icon={Type} />
+        </button>
+      )}
+      {onImage && (
+        <button type="button" className="tool" aria-label="Add image" title="Add an image to this page" onClick={onImage}>
+          <Ico icon={ImagePlus} />
+        </button>
+      )}
       {u.tool === 'pen' && (
         <span className="ink-seg" role="radiogroup" aria-label="Pen type">
           {KINDS.map(k => (
@@ -93,10 +106,10 @@ export function InkToolbar({ pencilSwitch }: { /** show "Pencil only" even witho
           </button>
         </span>
       )}
-      {u.tool && u.tool !== 'eraser' && (
+      {u.tool && (u.tool === 'pen' || u.tool === 'hl' || u.tool === 'text') && (
         <>
           <ColorPicker label="Ink colour" value={cur} palette={colors} size={18} onChange={col => u.set(u.tool === 'hl' ? { hl: String(col) } : { pen: String(col) })} />
-          <input className="ink-size" type="range" min={1} max={12} step={1} value={u.size} aria-label="Pen size" onChange={e => u.set({ size: Number(e.target.value) })} />
+          {u.tool !== 'text' && <input className="ink-size" type="range" min={1} max={12} step={1} value={u.size} aria-label="Pen size" onChange={e => u.set({ size: Number(e.target.value) })} />}
         </>
       )}
       {(pencilSwitch || touchScreen() || u.penSeen) && (

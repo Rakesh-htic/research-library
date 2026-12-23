@@ -13,7 +13,7 @@ export function evTitle(e: DocEvent, c: Collections): string {
   const d = (e.after ?? e.before ?? {});
   const own = d.title ?? d.name ?? (d.row as unknown[] | undefined)?.[2];
   if (own) return String(own);
-  const pid = e.col === 'annotations' || e.col === 'pmarks' ? String(d.pid ?? '') : e.docId;
+  const pid = ['annotations', 'pmarks', 'inks', 'inkitems', 'media'].includes(e.col) ? String(d.pid ?? '') : e.docId;
   const p = c.papers?.[pid];
   return p?.title ? String(p.title) : e.docId;
 }
@@ -48,6 +48,10 @@ export function evText(e: DocEvent | FileEvent, c: Collections): string {
     case 'marks':
     case 'pmarks':
       return 'Marks on ' + t;
+    case 'inks':
+    case 'inkitems':
+    case 'sketches':
+      return 'Pen notes on ' + t;
     case 'settings':
       return 'Changed settings';
     case 'stickies':

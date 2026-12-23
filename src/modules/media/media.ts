@@ -13,7 +13,7 @@ export const MAX_IMAGE_MB = 25;
 
 export function mediaOf(c: Collections, pid: string): Media[] {
   return Object.entries(c.media ?? {})
-    .filter(([, d]) => d.pid === pid)
+    .filter(([, d]) => d.pid === pid && !d.onPage) // images placed on pen-note pages (2.13) live there
     .map(([id, d]) => ({ ...(d as Omit<Media, 'id'>), id, caption: String(d.caption ?? '') }))
     .sort((a, b) => (a.added < b.added ? -1 : 1));
 }

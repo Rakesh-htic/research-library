@@ -24,7 +24,7 @@ import { getPdfjs, openPdf, type PdfjsLib } from '../pdfjs';
 import { usePdfViewer } from '../viewerStore';
 import { InkLayer } from '../../ink/InkLayer';
 import { InkToolbar, inkSettings, useInk } from '../../ink/InkToolbar';
-import { addStrokeOps, eraseOps, strokesOf } from '../../ink/ink';
+import { addStrokeOps, changeOps, eraseOps, strokesOf } from '../../ink/ink';
 import './viewer.css';
 
 type Size = { w: number; h: number };
@@ -422,6 +422,11 @@ export function PdfViewer({ session, pid, embedded = false, onClose, showTitle =
                     ink={ro ? { ...inkCfg, tool: null } : inkCfg}
                     onAdd={k => session.engine.apply(addStrokeOps({ pid, where: 'pdf', page: i + 1, ...k }).ops, { label: 'Handwriting' })}
                     onErase={(ids, pieces) => session.engine.apply(eraseOps(ids, pieces), { label: 'Erase handwriting' })}
+                    target={{ pid, where: 'pdf', page: i + 1 }}
+                    onChange={(ch, label) => {
+                      const ops = changeOps(session.engine.collections, ch);
+                      if (ops.length) session.engine.apply(ops, { label });
+                    }}
                   />
                 }
               />

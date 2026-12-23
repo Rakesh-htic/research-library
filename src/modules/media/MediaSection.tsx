@@ -10,7 +10,7 @@ import { addFileMediaOps, addLinkOps, captionOps, deleteMediaOps, kindOf, mediaO
 import './media.css';
 
 /** Object URL of a media file (offline cache → Drive). */
-function useBlobUrl(session: DbSession, driveId?: string) {
+export function useBlobUrl(session: DbSession, driveId?: string) {
   const cacheMB = useApp(s => Number(s.registry?.settings?.pdfCacheMB ?? 500));
   const [url, setUrl] = useState('');
   const [err, setErr] = useState('');

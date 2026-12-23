@@ -102,14 +102,14 @@ test('partial eraser and hold-for-a-straight-line', async ({ page }) => {
   await expect(strokes(nb)).toHaveCount(2); // two pieces left
   await page.keyboard.press('Control+z');
   await expect(strokes(nb)).toHaveCount(1);
-  // a big wobble, held still at the end → a straight line
+  // a wobbly underline, held still at the end → a straight line (2.13: a big zigzag counts as handwriting)
   await nb.getByRole('button', { name: 'Pen', exact: true }).click();
-  await draw(page, ink1(nb), 0.3, 40, 700);
-  await draw(page, ink1(nb), 0.42, 40, 0);
+  await draw(page, ink1(nb), 0.3, 10, 700);
+  await draw(page, ink1(nb), 0.42, 10, 0);
   await expect(strokes(nb)).toHaveCount(3);
   const h = (i: number) => strokes(nb).nth(i).evaluate(p => (p as SVGPathElement).getBBox().height);
-  expect(await h(1)).toBeLessThan(15);
-  expect(await h(2)).toBeGreaterThan(30); // not held: stays wobbly
+  expect(await h(1)).toBeLessThan(8);
+  expect(await h(2)).toBeGreaterThan((await h(1)) + 3); // not held: stays wobbly
 });
 
 test('iPad: Pencil only after the Pencil is used; two-finger tap = undo; pinch = zoom', async ({ page }) => {

@@ -10,7 +10,9 @@ import { InkPage } from './InkPage';
 import { InkToolbar, inkSettings, useInk } from './InkToolbar';
 import { clampZoom, useTouchGestures } from './gestures';
 import { closeNotebook } from './link';
-import { PAPERS, insertPageOps, movePageOps, pagePaper, pageRatio, removeSketchPageOps, setPaperOps, setSketchPagesOps, sketchPages, strokesOf, type Stroke } from './ink';
+import { pasteFromClip, useInkClip } from './lasso';
+import { addPageImage, pickImage } from './image';
+import { PAPERS, changeOps, itemsOf, insertPageOps, movePageOps, pagePaper, pageRatio, removeSketchPageOps, setPaperOps, setSketchPagesOps, sketchPages, strokesOf, type InkItem, type Stroke } from './ink';
 import './notebook.css';
 
 const MAX_W = 900;
@@ -27,6 +29,14 @@ export function Notebook({ session, arg: pid }: { session: DbSession; dbId: stri
     for (const s of all) m.set(s.page, [...(m.get(s.page) ?? []), s]);
     return m;
   }, [all]);
+  const allItems = itemsOf(c, pid, 'sketch');
+  const itemsByPage = useMemo(() => {
+    const m = new Map<number, InkItem[]>();
+    for (const b of allItems) m.set(b.page, [...(m.get(b.page) ?? []), b]);
+    return m;
+  }, [allItems]);
+  const clipFull = useInkClip(s => s.strokes.length + s.items.length > 0);
+  const [msg, setMsg] = useState('');
   const inkUi = useInk();
   const cfg = ro ? { ...inkSettings(inkUi), tool: null } : inkSettings(inkUi);
   const view = { ...cfg, tool: null };
@@ -95,6 +105,26 @@ export function Notebook({ session, arg: pid }: { session: DbSession; dbId: stri
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);
   }, [zoom, zoomBy]);
+
+  // images: the Image button, or paste a picture (Ctrl+V) onto the page in view
+  const curRef = useRef(1);
+  curRef.current = current;
+  const putImage = (f: File) =>
+    void addPageImage(session, pid, Math.min(curRef.current, sketchPages(session.engine.collections, pid)) || 1, ratio, f, setMsg).then(err => setMsg(err));
+  useEffect(() => {
+    if (ro) return;
+    const onPaste = (e: ClipboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (t && /^(INPUT|TEXTAREA)$/.test(t.tagName)) return;
+      const f = Array.from(e.clipboardData?.files ?? []).find(x => x.type.startsWith('image/'));
+      if (f && sketchPages(session.engine.collections, pid) > 0) {
+        e.preventDefault();
+        putImage(f);
+      }
+    };
+    window.addEventListener('paste', onPaste);
+    return () => window.removeEventListener('paste', onPaste);
+  });
 
   useTouchGestures(scroll, {
     onUndo: () => session.engine.undo(),
@@ -175,7 +205,7 @@ export function Notebook({ session, arg: pid }: { session: DbSession; dbId: stri
           <nav className="nb-side" aria-label="Pages">
             {Array.from({ length: pages }, (_, i) => i + 1).map(n => (
               <button key={n} type="button" className="nb-thumb" aria-label={`Go to page ${n}`} aria-current={n === current ? 'page' : undefined} onClick={() => goTo(n)}>
-                <InkPage session={session} pid={pid} n={n} w={96} ratio={ratio} paper={pagePaper(c, pid, n)} strokes={byPage.get(n) ?? []} ink={view} />
+                <InkPage session={session} pid={pid} n={n} w={96} ratio={ratio} paper={pagePaper(c, pid, n)} strokes={byPage.get(n) ?? []} items={itemsByPage.get(n)} ink={view} />
                 <span>{n}</span>
               </button>
             ))}
@@ -184,8 +214,16 @@ export function Notebook({ session, arg: pid }: { session: DbSession; dbId: stri
         <div className="nb-main">
           {!ro && (
             <div className="nb-bar">
-              <InkToolbar pencilSwitch />
+              <InkToolbar pencilSwitch pages onImage={pages > 0 ? () => pickImage(putImage) : undefined} />
             </div>
+          )}
+          {msg && (
+            <p className="nb-msg" role="status">
+              {msg}
+              <button type="button" className="linkbtn" onClick={() => setMsg('')}>
+                OK
+              </button>
+            </p>
           )}
           <div className="nb-scroll" ref={scroll} onScroll={onScroll}>
             <div className="nb-pages" style={pinch ? { transform: `scale(${pinch.s})`, transformOrigin: `${pinch.ox}px ${pinch.oy}px` } : undefined}>
@@ -203,7 +241,7 @@ export function Notebook({ session, arg: pid }: { session: DbSession; dbId: stri
                   const paper = pagePaper(c, pid, n);
                   return (
                     <figure key={n} className="nb-fig" data-nb-page={n} aria-label={`Page ${n}`}>
-                      <InkPage session={session} pid={pid} n={n} w={w} ratio={ratio} paper={paper} strokes={byPage.get(n) ?? []} ink={cfg} root={scrollEl} />
+                      <InkPage session={session} pid={pid} n={n} w={w} ratio={ratio} paper={paper} strokes={byPage.get(n) ?? []} items={itemsByPage.get(n)} ink={cfg} root={scrollEl} />
                       <figcaption className="nb-cap">
                         <span>Page {n}</span>
                         {!ro && (
@@ -217,6 +255,14 @@ export function Notebook({ session, arg: pid }: { session: DbSession; dbId: stri
                             items={[
                               ...PAPERS.map(p => ({ label: `${p.id === paper ? '✓ ' : ' '}${p.label} paper`, onSelect: () => apply(setPaperOps(session.engine.collections, pid, n, p.id), 'Page paper') })),
                               'sep' as const,
+                              {
+                                label: 'Paste here',
+                                disabled: !clipFull,
+                                onSelect: () => {
+                                  const p = pasteFromClip(pid, 'sketch', n, `${pid}|sketch|${n}`);
+                                  if (p) apply(changeOps(session.engine.collections, p), 'Paste');
+                                },
+                              },
                               { label: 'Insert a page after', onSelect: () => apply(insertPageOps(session.engine.collections, pid, n), 'Insert page') },
                               { label: 'Move page up', disabled: n === 1, onSelect: () => (apply(movePageOps(session.engine.collections, pid, n, -1), 'Move page'), window.setTimeout(() => goTo(n - 1), 50)) },
                               { label: 'Move page down', disabled: n === pages, onSelect: () => (apply(movePageOps(session.engine.collections, pid, n, 1), 'Move page'), window.setTimeout(() => goTo(n + 1), 50)) },

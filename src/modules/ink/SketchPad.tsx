@@ -7,13 +7,14 @@ import { Ico, Maximize2, Trash2 } from '../../ui/icons';
 import { InkPage } from './InkPage';
 import { InkToolbar, inkSettings, useInk } from './InkToolbar';
 import { openNotebook } from './link';
-import { pagePaper, pageRatio, removeSketchPageOps, setSketchPagesOps, sketchPages, strokesOf } from './ink';
+import { itemsOf, pagePaper, pageRatio, removeSketchPageOps, setSketchPagesOps, sketchPages, strokesOf } from './ink';
 
 export function SketchPad({ session, pid }: { session: DbSession; pid: string }) {
   const c = session.engine.collections;
   const ro = session.engine.readOnly;
   const pages = sketchPages(c, pid);
   const strokes = strokesOf(c, pid, 'sketch');
+  const items = itemsOf(c, pid, 'sketch');
   const ratio = pageRatio(c, pid);
   const inkUi = useInk();
   const box = useRef<HTMLDivElement>(null);
@@ -37,7 +38,7 @@ export function SketchPad({ session, pid }: { session: DbSession; pid: string })
       <div className="sk-top">
         {!ro && (
           <div className="sk-bar">
-            <InkToolbar />
+            <InkToolbar pages />
           </div>
         )}
         {pages > 0 && (
@@ -55,7 +56,7 @@ export function SketchPad({ session, pid }: { session: DbSession; pid: string })
       ) : (
         Array.from({ length: pages }, (_, i) => i + 1).map(n => (
           <figure key={n} className="sk-fig" aria-label={`Pen notes page ${n}`}>
-            <InkPage session={session} pid={pid} n={n} w={w} ratio={ratio} paper={pagePaper(c, pid, n)} strokes={strokes.filter(k => k.page === n)} ink={cfg} />
+            <InkPage session={session} pid={pid} n={n} w={w} ratio={ratio} paper={pagePaper(c, pid, n)} strokes={strokes.filter(k => k.page === n)} items={items.filter(b => b.page === n)} ink={cfg} />
             <figcaption className="sk-cap">
               <span>Page {n}</span>
               {!ro && (

@@ -8,7 +8,7 @@ import type { Op } from '../../core/engine';
 import type { Collections } from '../../core/schemas';
 import { shortId } from '../../core/ids';
 
-export type InkTool = 'pen' | 'hl' | 'eraser';
+export type InkTool = 'pen' | 'hl' | 'eraser' | 'lasso' | 'text';
 export type PenKind = 'fountain' | 'ball' | 'pencil';
 export type Stroke = { id: string; pid: string; where: 'pdf' | 'sketch'; page: number; tool: 'pen' | 'hl'; pen?: PenKind; color: string; size: number; pts: number[] };
 
@@ -80,6 +80,7 @@ export function setSketchPagesOps(c: Collections, pid: string, pages: number): O
 export function insertPageOps(c: Collections, pid: string, after: number, paper?: PaperStyle): Op[] {
   const ops: Op[] = [];
   for (const st of strokesOf(c, pid, 'sketch')) if (st.page > after) ops.push({ op: 'set', col: 'inks', id: st.id, doc: { ...(c.inks![st.id] as object), page: st.page + 1 } });
+  for (const it of itemsOf(c, pid, 'sketch')) if (it.page > after) ops.push({ op: 'set', col: 'inkitems', id: it.id, doc: { ...(c.inkitems![it.id] as object), page: it.page + 1 } });
   const p = papersOf(c, pid);
   p.splice(after, 0, paper ?? p[Math.max(0, after - 1)] ?? 'dots');
   return [...ops, ...sketchDocOps(c, pid, p.length, p)];
@@ -91,6 +92,12 @@ export function removeSketchPageOps(c: Collections, pid: string, page: number): 
     if (st.page === page) ops.push({ op: 'del', col: 'inks', id: st.id });
     else if (st.page > page) ops.push({ op: 'set', col: 'inks', id: st.id, doc: { ...(c.inks![st.id] as object), page: st.page - 1 } });
   }
+  const gone: string[] = [];
+  for (const it of itemsOf(c, pid, 'sketch')) {
+    if (it.page === page) gone.push(it.id);
+    else if (it.page > page) ops.push({ op: 'set', col: 'inkitems', id: it.id, doc: { ...(c.inkitems![it.id] as object), page: it.page - 1 } });
+  }
+  ops.push(...deleteItemsOps(c, gone));
   const p = papersOf(c, pid);
   p.splice(page - 1, 1);
   return [...ops, ...sketchDocOps(c, pid, p.length, p)];
@@ -103,6 +110,8 @@ export function movePageOps(c: Collections, pid: string, page: number, dir: -1 |
   const ops: Op[] = [];
   for (const st of strokesOf(c, pid, 'sketch'))
     if (st.page === page || st.page === other) ops.push({ op: 'set', col: 'inks', id: st.id, doc: { ...(c.inks![st.id] as object), page: st.page === page ? other : page } });
+  for (const it of itemsOf(c, pid, 'sketch'))
+    if (it.page === page || it.page === other) ops.push({ op: 'set', col: 'inkitems', id: it.id, doc: { ...(c.inkitems![it.id] as object), page: it.page === page ? other : page } });
   const p = papersOf(c, pid);
   [p[page - 1], p[other - 1]] = [p[other - 1]!, p[page - 1]!];
   return [...ops, ...sketchDocOps(c, pid, n, p)];
@@ -112,6 +121,57 @@ export function setPaperOps(c: Collections, pid: string, page: number, paper: Pa
   if (page < 1 || page > p.length || p[page - 1] === paper) return [];
   p[page - 1] = paper;
   return sketchDocOps(c, pid, p.length, p);
+}
+
+// ---- text boxes and images on a page (2.13) -------------------------------------------------------------
+/** Box in 0..1 of the page (x, w of the width; y, h of the height). Text `size` is px on a 600 px wide page. */
+export type InkItem = { id: string; pid: string; where: 'pdf' | 'sketch'; page: number; kind: 'text' | 'image'; x: number; y: number; w: number; h: number; text?: string; color?: string; size?: number; media?: string };
+export type NewItem = Omit<InkItem, 'id'>;
+
+export function itemsOf(c: Collections, pid: string, where: 'pdf' | 'sketch', page?: number): InkItem[] {
+  const out: InkItem[] = [];
+  for (const [id, d] of Object.entries(c.inkitems ?? {})) if (d.pid === pid && d.where === where && (page === undefined || d.page === page)) out.push({ id, ...(d as Omit<InkItem, 'id'>) });
+  return out;
+}
+const itemDoc = (it: NewItem | InkItem) => {
+  const { id: _drop, ...d } = it as InkItem;
+  void _drop;
+  return { ...d, x: r4(d.x), y: r4(d.y), w: r4(d.w), h: r4(d.h) };
+};
+/** Delete items; an image's file goes to trash when no other item shows it. */
+export function deleteItemsOps(c: Collections, ids: string[]): Op[] {
+  const ops: Op[] = [];
+  const gone = new Set(ids);
+  for (const id of ids) {
+    const d = c.inkitems?.[id];
+    if (!d) continue;
+    ops.push({ op: 'del', col: 'inkitems', id });
+    const m = d.kind === 'image' && d.media ? String(d.media) : '';
+    const shared = m && Object.entries(c.inkitems ?? {}).some(([k, o]) => !gone.has(k) && o.media === m);
+    const md = m ? c.media?.[m] : undefined;
+    if (md && !shared) {
+      if (md.driveId && md.path) ops.push({ op: 'file', kind: 'trash', from: String(md.path), to: 'trash/' + String(md.path).split('/').pop(), driveId: String(md.driveId) });
+      ops.push({ op: 'del', col: 'media', id: m });
+    }
+  }
+  return ops;
+}
+
+/** A change from the lasso / text tool, as one undoable action. */
+export type InkChange = { set?: Stroke[]; del?: string[]; add?: Omit<Stroke, 'id'>[]; setItems?: InkItem[]; delItems?: string[]; addItems?: NewItem[] };
+export function changeOps(c: Collections, ch: InkChange): Op[] {
+  const ops: Op[] = [];
+  for (const s of ch.set ?? []) {
+    const { id, ...d } = s;
+    const doc: Record<string, unknown> = { ...(c.inks?.[id] ?? {}), ...d, pts: d.pts.map(r4) };
+    ops.push({ op: 'set', col: 'inks', id, doc });
+  }
+  ops.push(...deleteStrokesOps(ch.del ?? []));
+  for (const a of ch.add ?? []) ops.push(...addStrokeOps(a).ops);
+  for (const it of ch.setItems ?? []) ops.push({ op: 'set', col: 'inkitems', id: it.id, doc: { ...(c.inkitems?.[it.id] ?? {}), ...itemDoc(it) } });
+  ops.push(...deleteItemsOps(c, ch.delItems ?? []));
+  for (const it of ch.addItems ?? []) ops.push({ op: 'set', col: 'inkitems', id: shortId('i'), doc: itemDoc(it) });
+  return ops;
 }
 
 // ---- drawing ----------------------------------------------------------------------------------------------
