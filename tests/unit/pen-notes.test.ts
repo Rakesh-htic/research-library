@@ -123,3 +123,18 @@ describe('partial eraser and straight lines', () => {
     expect(straighten([0.1, 0.1, 0.5])).toEqual([0.1, 0.1, 0.5]);
   });
 });
+
+describe('ink quality (2.13.1)', () => {
+  it('a smooth curve through sparse points: passes through them, adds points between', async () => {
+    const { curveThrough, pressureCurve } = await import('../../src/modules/ink/ink');
+    const pts: [number, number, number][] = [[0, 0, 0.3], [20, 10, 0.4], [40, 0, 0.5], [60, 10, 0.4]];
+    const c = curveThrough(pts);
+    expect(c.length).toBeGreaterThan(30);
+    for (const p of pts) expect(c.some(q => q[0] === p[0] && q[1] === p[1])).toBe(true);
+    expect(curveThrough(pts.slice(0, 2))).toHaveLength(2);
+    // light pressure stays readable, hard pressure is bolder, never past 1
+    expect(pressureCurve(0.15)).toBeGreaterThan(0.4);
+    expect(pressureCurve(0.9)).toBeGreaterThan(pressureCurve(0.3));
+    expect(pressureCurve(2)).toBe(1);
+  });
+});

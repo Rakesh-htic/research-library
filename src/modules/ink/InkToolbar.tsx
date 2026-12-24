@@ -3,7 +3,10 @@
 // The choices are remembered on this device.
 import { ColorPicker } from '../../ui/ColorPicker';
 import { create } from 'zustand';
-import { Eraser, Feather, Hand, Highlighter, Ico, ImagePlus, LassoSelect, Pen, Pencil, PenTool, Type } from '../../ui/icons';
+import { Eraser, Feather, Hand, Highlighter, Ico, ImagePlus, LassoSelect, Pen, Pencil, PenTool, Shapes, Type } from '../../ui/icons';
+
+/** px on a 600 px wide page (= 210 mm) → mm, for titles */
+const mm = (v: number) => ((v * 210) / 600).toFixed(1);
 import { readStored } from '../../ui/stored';
 import { HL_COLORS, INK_COLORS, type InkTool, type PenKind } from './ink';
 import type { InkSettings } from './InkLayer';
@@ -12,13 +15,18 @@ import './ink.css';
 export type EraserMode = 'stroke' | 'part';
 /** Fingers on a touch screen: 'auto' = draw until an Apple Pencil / pen is used, then only scroll. */
 export type Fingers = 'auto' | 'draw' | 'scroll';
-type Prefs = { pen: string; hl: string; size: number; kind: PenKind; sizes: Record<PenKind | 'hl', number>; eraser: EraserMode; fingers: Fingers; penSeen: boolean };
+type Prefs = { pen: string; hl: string; size: number; kind: PenKind; sizes: Record<PenKind | 'hl', number>; eraser: EraserMode; fingers: Fingers; penSeen: boolean; shapes: boolean; v?: number };
 type InkUi = Prefs & { tool: InkTool | null; set(p: Partial<Omit<InkUi, 'set'>>): void };
 
 const KEY = 'rl-ink';
-const DEFAULTS: Prefs = { pen: INK_COLORS[0]!, hl: HL_COLORS[0]!, size: 4, kind: 'fountain', sizes: { fountain: 4, ball: 3, pencil: 3, hl: 4 }, eraser: 'stroke', fingers: 'auto', penSeen: false };
+// Sizes are px on a 600 px wide page = 210 mm, so 1 ≈ 0.35 mm. 2.13.1 (iPad feedback): finer default pens,
+// like a 0.5 mm pen (was 4 ≈ 1.4 mm); three presets per pen.
+const DEFAULTS: Prefs = { pen: INK_COLORS[0]!, hl: HL_COLORS[0]!, size: 1.6, kind: 'fountain', sizes: { fountain: 1.6, ball: 1.4, pencil: 1.4, hl: 4 }, eraser: 'stroke', fingers: 'auto', penSeen: false, shapes: true, v: 2 };
+export const PRESETS: Record<PenKind | 'hl', [number, number, number]> = { fountain: [1, 1.6, 2.6], ball: [0.9, 1.4, 2.2], pencil: [0.9, 1.4, 2.2], hl: [3, 4, 6] };
 const saved = readStored<Partial<Prefs>>(KEY, {});
-const start: Prefs = { ...DEFAULTS, ...saved, sizes: { ...DEFAULTS.sizes, ...(saved.sizes ?? {}) } };
+// saved before 2.13.1: keep colours and choices, take the new finer pen sizes
+const start: Prefs = { ...DEFAULTS, ...saved, sizes: saved.v === 2 ? { ...DEFAULTS.sizes, ...(saved.sizes ?? {}) } : { ...DEFAULTS.sizes, hl: saved.sizes?.hl ?? DEFAULTS.sizes.hl }, v: 2 };
+start.size = start.sizes[start.kind];
 
 export const useInk = create<InkUi>(set => ({
   ...start,
@@ -33,9 +41,9 @@ export const useInk = create<InkUi>(set => ({
     }),
 }));
 useInk.subscribe(s => {
-  const { pen, hl, size, kind, sizes, eraser, fingers, penSeen } = s;
+  const { pen, hl, size, kind, sizes, eraser, fingers, penSeen, shapes } = s;
   try {
-    localStorage.setItem(KEY, JSON.stringify({ pen, hl, size, kind, sizes, eraser, fingers, penSeen }));
+    localStorage.setItem(KEY, JSON.stringify({ pen, hl, size, kind, sizes, eraser, fingers, penSeen, shapes, v: 2 }));
   } catch {
     /* private mode */
   }
@@ -46,8 +54,8 @@ export const pencilOnly = (u: Pick<Prefs, 'fingers' | 'penSeen'>) => u.fingers =
 export const touchScreen = () => typeof navigator !== 'undefined' && (navigator.maxTouchPoints ?? 0) > 0;
 
 /** The settings a layer draws with. */
-export function inkSettings(u: Pick<InkUi, 'tool' | 'pen' | 'hl' | 'size' | 'kind' | 'eraser' | 'fingers' | 'penSeen'>): InkSettings {
-  return { tool: u.tool, color: u.tool === 'hl' ? u.hl : u.pen, size: u.tool === 'hl' ? u.size * 4 : u.size, pen: u.kind, eraser: u.eraser, pencilOnly: pencilOnly(u) };
+export function inkSettings(u: Pick<InkUi, 'tool' | 'pen' | 'hl' | 'size' | 'kind' | 'eraser' | 'fingers' | 'penSeen'> & { shapes?: boolean }): InkSettings {
+  return { tool: u.tool, color: u.tool === 'hl' ? u.hl : u.pen, size: u.tool === 'hl' ? u.size * 4 : u.size, pen: u.kind, eraser: u.eraser, pencilOnly: pencilOnly(u), shapes: u.shapes !== false };
 }
 
 const KINDS: { id: PenKind; label: string; icon: typeof Pen }[] = [
@@ -109,7 +117,21 @@ export function InkToolbar({ pencilSwitch, pages, onImage }: { /** show "Pencil 
       {u.tool && (u.tool === 'pen' || u.tool === 'hl' || u.tool === 'text') && (
         <>
           <ColorPicker label="Ink colour" value={cur} palette={colors} size={18} onChange={col => u.set(u.tool === 'hl' ? { hl: String(col) } : { pen: String(col) })} />
-          {u.tool !== 'text' && <input className="ink-size" type="range" min={1} max={12} step={1} value={u.size} aria-label="Pen size" onChange={e => u.set({ size: Number(e.target.value) })} />}
+          {u.tool !== 'text' && (
+            <>
+              <span className="ink-seg ink-sizes" role="radiogroup" aria-label="Pen width">
+                {PRESETS[u.tool === 'hl' ? 'hl' : u.kind].map((v, i) => (
+                  <button key={v} type="button" role="radio" aria-checked={Math.abs(u.size - v) < 0.01} aria-label={['Fine', 'Medium', 'Bold'][i]} title={`${['Fine', 'Medium', 'Bold'][i]} (${mm(u.tool === 'hl' ? v * 4 : v)} mm)`} onClick={() => u.set({ size: v })}>
+                    <span className="ink-dot" style={{ width: 4 + i * 3, height: 4 + i * 3 }} />
+                  </button>
+                ))}
+              </span>
+              <input className="ink-size" type="range" min={0.5} max={u.tool === 'hl' ? 10 : 6} step={0.1} value={u.size} aria-label="Pen size" title={`${mm(u.tool === 'hl' ? u.size * 4 : u.size)} mm`} onChange={e => u.set({ size: Number(e.target.value) })} />
+              <button type="button" className="tool ink-shapes" aria-pressed={u.shapes} aria-label="Snap shapes" title={u.shapes ? 'Hold the pen still at the end of a stroke to snap a clean shape (on)' : 'Shape snapping is off'} onClick={() => u.set({ shapes: !u.shapes })}>
+                <Ico icon={Shapes} size={15} />
+              </button>
+            </>
+          )}
         </>
       )}
       {(pencilSwitch || touchScreen() || u.penSeen) && (

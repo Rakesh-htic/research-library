@@ -48,6 +48,9 @@ describe('shape snapping', () => {
   it('a triangle → three straight sides', () => {
     expect(recognize(stroke([[0.5, 0.2], [0.8, 0.7], [0.2, 0.7], [0.5, 0.2]]))!.kind).toBe('triangle');
   });
+  it('a small loop (a letter o) is not a circle', () => {
+    expect(recognize(ring(0.5, 0.5, 0.012, 0.015, 30, 0.0005))).toBeNull();
+  });
   it('handwriting and tiny marks are left alone', () => {
     const scribble = stroke([[0.1, 0.5], [0.12, 0.45], [0.14, 0.52], [0.17, 0.44], [0.2, 0.53], [0.22, 0.45], [0.25, 0.52], [0.3, 0.46]], 6, 0.001);
     expect(recognize(scribble)).toBeNull();

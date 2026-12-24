@@ -59,6 +59,9 @@ function trace(vs: P[], closed: boolean, step: number): P[] {
   return out;
 }
 
+/** Closed shapes must be at least this big (page widths ≈ 10 mm on A4). */
+export const MIN_CLOSED = 0.05;
+
 export type ShapeKind = 'line' | 'polyline' | 'circle' | 'ellipse' | 'rectangle' | 'triangle' | 'polygon';
 
 /** The clean shape for a rough stroke, or null to leave it as drawn. */
@@ -79,6 +82,8 @@ export function recognize(pts: number[], aspect = 1): { kind: ShapeKind; pts: nu
   const step = 0.005;
   const out = (kind: ShapeKind, path: P[]) => ({ kind, pts: path.flatMap(p => [r4(p.x), r4(p.y / aspect), pressure]) });
   const closed = dist(ps[0]!, ps[ps.length - 1]!) < 0.2 * diag;
+  // 2.13.1: small closed loops are letters (o, a, e …), not shapes: at least ~10 mm across
+  if (closed && diag < MIN_CLOSED) return null;
 
   if (!closed) {
     const vs = dropStraight(simplify(ps, 0.06 * diag), false);

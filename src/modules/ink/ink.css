@@ -47,3 +47,9 @@
 .ink-tx { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.35; font-family: var(--font-ui); }
 .ink-txedit { position: absolute; z-index: 7; margin: 0; padding: 0; border: 1.5px dashed var(--accent); border-radius: 2px; background: transparent; resize: none; overflow: hidden; outline: none; line-height: 1.35; font-family: var(--font-ui); }
 .ink .ink-imgwait { fill: var(--surface-3); }
+/* 2.13.1: width presets; iPad: no text-selection loupe or callout while writing */
+.ink-sizes button { min-width: 26px; justify-content: center; }
+.ink-dot { display: inline-block; border-radius: 50%; background: currentColor; }
+.ink-shapes[aria-pressed='true'] { background: var(--accent-soft); color: var(--accent); }
+.ink.ink-on, .sk-page, .nb-scroll, .nb-side { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+.ink-txedit { -webkit-user-select: text; user-select: text; }

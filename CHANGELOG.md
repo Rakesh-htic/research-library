@@ -5,6 +5,14 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/); ve
 ## [Unreleased]
 Planned ideas live in [docs/TODO.md](docs/TODO.md).
 
+## [2.13.1] - 2026-12-24
+### Fixed (iPad feedback: handwriting lagged, looked jagged, lines too thick)
+- Writing no longer redraws the whole page for every Pencil point: the new stroke is drawn on its own, once per screen frame, and finished strokes are drawn once and remembered. On a slowed-down test browser (6×) the old version fell behind the pen; the new one keeps up.
+- Smoother handwriting: a smooth curve through the Pencil's points instead of straight joins, less smoothing lag so letters keep their shape, and lightly smoothed pressure (sensor noise made bumpy edges). Where the browser offers it, the tip is drawn slightly ahead of the pen.
+- Line width: finer default pens (about 0.5 mm, was about 1.4 mm), a gentler pressure response, and Fine / Medium / Bold presets beside the size slider (sizes shown in mm). Your colours and choices are kept; pen sizes saved before this version move to the new defaults.
+- Shapes: hold a little longer (0.6 s) to snap; loops smaller than about 1 cm (letters like o, a, e) are never turned into circles; a "Snap shapes" button turns it off.
+- iPad: long-pressing on a page no longer starts text selection or the magnifier.
+
 ## [2.13.0] - 2026-12-23
 ### Added
 - Pen notes: hold the pen still at the end of a stroke and a rough shape becomes a clean one: line, bent line, circle, ellipse, rectangle, triangle, other polygons. Handwriting is left as written.

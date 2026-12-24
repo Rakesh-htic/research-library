@@ -175,27 +175,72 @@ export function changeOps(c: Collections, ch: InkChange): Op[] {
 }
 
 // ---- drawing ----------------------------------------------------------------------------------------------
+// 2.13.1 (iPad feedback): less lag (lower streamline), smoother edges, and a gentler pressure curve so light
+// Apple Pencil writing isn't hairline-thin and pressure noise doesn't make bumpy edges.
 const PEN_FEEL: Record<PenKind | 'hl', { thinning: number; smoothing: number; streamline: number }> = {
-  fountain: { thinning: 0.6, smoothing: 0.5, streamline: 0.45 }, // thicker with pressure (the 2.1 pen)
-  ball: { thinning: 0.08, smoothing: 0.6, streamline: 0.5 }, // an even line
-  pencil: { thinning: 0.3, smoothing: 0.4, streamline: 0.35 },
-  hl: { thinning: 0, smoothing: 0.5, streamline: 0.45 },
+  fountain: { thinning: 0.5, smoothing: 0.62, streamline: 0.22 }, // thicker with pressure
+  ball: { thinning: 0.05, smoothing: 0.62, streamline: 0.22 }, // an even line
+  pencil: { thinning: 0.25, smoothing: 0.55, streamline: 0.2 },
+  hl: { thinning: 0, smoothing: 0.6, streamline: 0.3 },
 };
+/** Real pen pressure → width: light writing stays readable, hard pressing gets bolder, never extreme. */
+export const pressureCurve = (p: number) => 0.2 + 0.8 * Math.pow(Math.min(1, Math.max(0, p)), 0.6);
+
+/** A smooth curve through the sampled points (Catmull–Rom): the iPad reports fast writing as points a few px
+ *  apart; joining them with straight lines gave corners. Points are [x, y, pressure] in px. */
+export function curveThrough(pts: [number, number, number][], step = 1.5): [number, number, number][] {
+  if (pts.length < 3) return pts;
+  const out: [number, number, number][] = [];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[i - 1] ?? pts[i]!;
+    const p1 = pts[i]!;
+    const p2 = pts[i + 1]!;
+    const p3 = pts[i + 2] ?? p2;
+    out.push(p1);
+    const n = Math.min(16, Math.floor(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / step));
+    for (let k = 1; k < n; k++) {
+      const t = k / n;
+      const t2 = t * t;
+      const t3 = t2 * t;
+      const c = (a: number, b: number, d: number, e: number) => 0.5 * (2 * b + (-a + d) * t + (2 * a - 5 * b + 4 * d - e) * t2 + (-a + 3 * b - 3 * d + e) * t3);
+      out.push([c(p0[0], p1[0], p2[0], p3[0]), c(p0[1], p1[1], p2[1], p3[1]), p1[2] + (p2[2] - p1[2]) * t]);
+    }
+  }
+  out.push(pts[pts.length - 1]!);
+  return out;
+}
 
 /** SVG path of a stroke at a given page size (perfect-freehand outline). */
 export function strokePath(s: Pick<Stroke, 'pts' | 'size' | 'tool'> & { pen?: PenKind }, w: number, h: number): string {
   const pts: [number, number, number][] = [];
-  for (let i = 0; i + 1 < s.pts.length; i += 3) pts.push([s.pts[i]! * w, s.pts[i + 1]! * h, s.pts[i + 2] ?? 0.5]);
+  let simulated = true;
+  for (let i = 0; i + 1 < s.pts.length; i += 3) {
+    const p = s.pts[i + 2] ?? 0.5;
+    if (p !== 0.5) simulated = false;
+    pts.push([s.pts[i]! * w, s.pts[i + 1]! * h, p]);
+  }
+  if (!simulated) for (const q of pts) q[2] = pressureCurve(q[2]);
   const size = s.size * (w / 600); // sizes are for a 600 px wide page; scale with zoom
   const feel = PEN_FEEL[s.tool === 'hl' ? 'hl' : (s.pen ?? 'fountain')];
-  const outline = getStroke(pts, { size, ...feel, simulatePressure: pts.every(p => p[2] === 0.5), last: true });
+  const outline = getStroke(curveThrough(pts), { size, ...feel, simulatePressure: simulated, last: true });
   if (!outline.length) return '';
   const d = outline.reduce((acc, [x0, y0], i, arr) => {
     const [x1, y1] = arr[(i + 1) % arr.length]!;
-    acc.push(x0!.toFixed(1), y0!.toFixed(1), ((x0! + x1!) / 2).toFixed(1), ((y0! + y1!) / 2).toFixed(1));
+    acc.push(x0!.toFixed(2), y0!.toFixed(2), ((x0! + x1!) / 2).toFixed(2), ((y0! + y1!) / 2).toFixed(2));
     return acc;
-  }, ['M', ...outline[0]!.map(n => n.toFixed(1)), 'Q'] as string[]);
+  }, ['M', ...outline[0]!.map(n => n.toFixed(2)), 'Q'] as string[]);
   return d.join(' ') + ' Z';
+}
+
+/** strokePath, remembered per stroke (its points array) and size: a page redraws only what changed. */
+const pathCache = new WeakMap<number[], { key: string; d: string }>();
+export function cachedPath(s: Pick<Stroke, 'pts' | 'size' | 'tool'> & { pen?: PenKind }, w: number, h: number): string {
+  const key = `${w}|${h}|${s.size}|${s.tool}|${s.pen ?? ''}`;
+  const c = pathCache.get(s.pts);
+  if (c && c.key === key) return c.d;
+  const d = strokePath(s, w, h);
+  pathCache.set(s.pts, { key, d });
+  return d;
 }
 
 /** Distance² from (x, y) to the segment a–b. */

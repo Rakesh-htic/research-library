@@ -160,3 +160,28 @@ test('images: add to the page (not to the paper media), lasso deletes, undo rest
   await page.locator('tbody tr').first().locator('.c-title a.ptitle').click();
   await expect(page.getByTestId('details').locator('.mx-thumb')).toHaveCount(0);
 });
+
+test('2.13.1: fine pen by default, width presets, shape snapping can be turned off', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('rl-ink', JSON.stringify({ sizes: { fountain: 4, ball: 3, pencil: 3, hl: 4 }, size: 4 }))); // saved by 2.13.0
+  const nb = await openNotebook(page);
+  // old saved sizes are replaced by the finer pens
+  await expect(nb.getByRole('radio', { name: 'Medium' })).toHaveAttribute('aria-checked', 'true');
+  await nb.getByRole('radio', { name: 'Bold' }).click();
+  await expect(nb.getByRole('radio', { name: 'Bold' })).toHaveAttribute('aria-checked', 'true');
+  await nb.getByRole('radio', { name: 'Fine' }).click();
+  await path(page, ink(nb), [[0.2, 0.1], [0.5, 0.1]]);
+  const fine = await bbox(strokes(nb).first());
+  expect(fine.h).toBeLessThan(6); // a fine line, not a marker
+  // shapes off: a held box stays as drawn
+  await nb.getByRole('button', { name: 'Snap shapes' }).click();
+  await expect(nb.getByRole('button', { name: 'Snap shapes' })).toHaveAttribute('aria-pressed', 'false');
+  await path(page, ink(nb), [[0.2, 0.3], [0.5, 0.31], [0.49, 0.45], [0.21, 0.44], [0.2, 0.305]], 800);
+  const pts = await page.evaluate(async () => {
+    const api = (window as unknown as { RLAPI: { library: { open(id: string): Promise<{ engine: { collections: { inks: Record<string, { pts: number[] }> } } }> } } }).RLAPI;
+    const s = await api.library.open(location.hash.split('/')[2]!);
+    return Object.values(s.engine.collections.inks).map(k => k.pts.length / 3);
+  });
+  expect(Math.max(...pts)).toBeLessThan(60); // as drawn (a snapped box is traced with hundreds of points)
+  // the live stroke path is there, empty when not writing
+  await expect(ink(nb).getByTestId('ink-live')).toHaveAttribute('d', '');
+});

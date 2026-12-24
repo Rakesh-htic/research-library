@@ -8,6 +8,7 @@ export type { LucideIcon };
 export {
   ArrowLeft,
   ArrowLeftRight,
+  Shapes,
   ClipboardPaste,
   Copy,
   CopyPlus,

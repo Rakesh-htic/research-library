@@ -3,8 +3,8 @@
 // 2.12: pen kinds, partial eraser, "Pencil only" (fingers scroll; the Pencil never scrolls), two fingers never draw.
 // 2.13: hold still at the end of a stroke → a clean shape (line, circle, box, triangle …); lasso to move, resize,
 // recolour, copy, cut, duplicate, delete; text tool.
-import { useEffect, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from 'react';
-import { INK_COLORS, eraseSplit, hits, strokeLength, strokePath, type InkChange, type InkItem, type InkTool, type PenKind, type Stroke } from './ink';
+import { memo, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from 'react';
+import { INK_COLORS, cachedPath, eraseSplit, hits, strokeLength, strokePath, type InkChange, type InkItem, type InkTool, type PenKind, type Stroke } from './ink';
 import { recognize } from './shapes';
 import { NO_MOVE, bounds, caught, copyToClip, moveItem, moveStroke, pasteFromClip, type Xform } from './lasso';
 import { useInk } from './InkToolbar';
@@ -12,13 +12,21 @@ import type { EraserMode } from './InkToolbar';
 import { Copy, CopyPlus, Ico, Scissors, Trash2 } from '../../ui/icons';
 import './ink.css';
 
-export type InkSettings = { tool: InkTool | null; color: string; size: number; pen?: PenKind; eraser?: EraserMode; pencilOnly?: boolean };
+export type InkSettings = { tool: InkTool | null; color: string; size: number; pen?: PenKind; eraser?: EraserMode; pencilOnly?: boolean; /** hold to snap shapes (2.13.1; default on) */ shapes?: boolean };
 export type NewStroke = { tool: 'pen' | 'hl'; pen?: PenKind; color: string; size: number; pts: number[] };
 
-const HOLD_MS = 450; // hold the pen still this long at the end of a stroke → a clean shape
+const HOLD_MS = 600; // hold the pen still this long at the end of a stroke → a clean shape (2.13.1: was 450)
 const HOLD_MOVE = 0.006; // (page widths) moving less than this counts as holding still
-const MIN_SHAPE = 0.03; // shorter strokes don't snap
+const MIN_SHAPE = 0.05; // shorter strokes don't snap (2.13.1: was 0.03; letters were snapping)
 const HANDLE = 18; // px: the resize handle
+
+/** One finished stroke; redrawn only when it changes (its outline is cached). */
+const StrokeView = memo(
+  function StrokeView({ s, w, h, cls, faded, selected }: { s: Stroke; w: number; h: number; cls?: string; faded: boolean; selected: boolean }) {
+    return <path d={cachedPath(s, w, h)} fill={s.color} className={cls} opacity={faded ? 0.2 : undefined} data-stroke={s.id} data-selected={selected ? '' : undefined} />;
+  },
+  (a, b) => a.s.pts === b.s.pts && a.s.color === b.s.color && a.s.size === b.s.size && a.s.pen === b.s.pen && a.s.tool === b.s.tool && a.w === b.w && a.h === b.h && a.cls === b.cls && a.faded === b.faded && a.selected === b.selected,
+);
 
 /** The layer that was used last (keyboard paste goes there). */
 let activeLayer = '';
@@ -45,7 +53,10 @@ export function InkLayer(props: {
   const items = props.items ?? [];
   const svg = useRef<SVGSVGElement>(null);
   const key = props.target ? `${props.target.pid}|${props.target.where}|${props.target.page}` : '';
-  const [live, setLive] = useState<number[] | null>(null);
+  // the stroke being written is drawn straight into this path (no page redraw per point, 2.13.1)
+  const liveEl = useRef<SVGPathElement>(null);
+  const frame = useRef(0);
+  const lastP = useRef(0.5);
   // eraser in progress: whole strokes marked, or the pieces left of rubbed strokes
   const [erasing, setErasing] = useState<Set<string>>(new Set());
   const [cut, setCut] = useState<Map<string, number[][]>>(new Map());
@@ -151,12 +162,34 @@ export function InkLayer(props: {
       return next ?? prev;
     });
   };
+  const predicted = useRef<number[]>([]);
+  const paintLive = () => {
+    frame.current = 0;
+    const el = liveEl.current;
+    if (!el) return;
+    // where the browser can, draw a little ahead of the pen (predicted points, never saved)
+    const all = predicted.current.length && !hold.current.snapped ? [...pts.current, ...predicted.current] : pts.current;
+    el.setAttribute('d', all.length >= 3 ? strokePath({ pts: all, size: ink.size, tool: ink.tool === 'hl' ? 'hl' : 'pen', ...(ink.tool === 'pen' && ink.pen ? { pen: ink.pen } : {}) }, w, h) : '');
+  };
+  const showLive = () => {
+    if (!frame.current) frame.current = requestAnimationFrame(paintLive);
+  };
+  const clearLive = () => {
+    if (frame.current) cancelAnimationFrame(frame.current);
+    frame.current = 0;
+    liveEl.current?.setAttribute('d', '');
+  };
+  // the finished stroke stays drawn live until the page shows it (no flicker)
+  useLayoutEffect(() => {
+    if (drawing.current === null) clearLive();
+  }, [props.strokes]);
+  useEffect(() => () => cancelAnimationFrame(frame.current), []);
   const cancel = () => {
     window.clearTimeout(hold.current.timer);
     drawing.current = null;
     drag.current = null;
     pts.current = [];
-    setLive(null);
+    clearLive();
     setLoop(null);
     setXf(NO_MOVE);
     setErasing(new Set());
@@ -166,13 +199,14 @@ export function InkLayer(props: {
     window.clearTimeout(hold.current.timer);
     hold.current.x = x;
     hold.current.y = y;
+    if (ink.shapes === false) return;
     hold.current.timer = window.setTimeout(() => {
       if (drawing.current === null || hold.current.snapped || strokeLength(pts.current) < MIN_SHAPE) return;
       const shape = recognize(pts.current, h / w);
       if (!shape) return; // handwriting: leave it
       hold.current.snapped = shape.kind === 'line' ? 'line' : 'shape';
       pts.current = shape.pts;
-      setLive([...pts.current]);
+      showLive();
     }, HOLD_MS);
   };
 
@@ -215,8 +249,14 @@ export function InkLayer(props: {
     }
     if (ink.tool === 'eraser') return erase(x, y);
     hold.current.snapped = '';
+    lastP.current = p;
     pts.current = [x, y, p];
-    setLive([...pts.current]);
+    const el = liveEl.current;
+    if (el) {
+      el.setAttribute('fill', ink.color);
+      el.setAttribute('class', cls({ tool: ink.tool === 'hl' ? 'hl' : 'pen', ...(ink.tool === 'pen' && ink.pen ? { pen: ink.pen } : {}) }) ?? '');
+    }
+    showLive();
     armHold(x, y);
   };
   const move = (e: RPointerEvent<SVGSVGElement>) => {
@@ -237,11 +277,20 @@ export function InkLayer(props: {
       else if (hold.current.snapped === 'line') pts.current = recognize([pts.current[0]!, pts.current[1]!, pts.current[2]!, x, y, p], h / w)?.pts ?? pts.current;
       else if (hold.current.snapped === 'shape') continue; // the shape stays as it snapped
       else {
-        pts.current.push(x, y, p);
+        // smooth the pressure a little: sensor noise made bumpy edges
+        const sp = p === 0.5 ? p : (lastP.current = lastP.current + 0.4 * (p - lastP.current));
+        pts.current.push(x, y, Math.round(sp * 1000) / 1000);
         if (Math.hypot(x - hold.current.x, y - hold.current.y) > HOLD_MOVE) armHold(x, y);
       }
     }
-    if (ink.tool !== 'eraser') setLive([...pts.current]);
+    if (ink.tool !== 'eraser') {
+      const pr = e.nativeEvent.getPredictedEvents?.() ?? [];
+      predicted.current = pr.slice(0, 2).flatMap(ev => {
+        const [x, y] = at(ev);
+        return [x, y, lastP.current];
+      });
+      showLive();
+    }
   };
   const up = (e: RPointerEvent<SVGSVGElement>) => {
     touches.current.delete(e.pointerId);
@@ -278,12 +327,13 @@ export function InkLayer(props: {
       return;
     }
     const p = pts.current;
+    predicted.current = [];
+    if (frame.current || p.length >= 6) paintLive(); // draw the real end (no prediction) before the page takes over
     pts.current = [];
-    setLive(null);
+    if (p.length < 6) clearLive();
     if (p.length >= 6) props.onAdd({ tool: ink.tool === 'hl' ? 'hl' : 'pen', ...(ink.tool === 'pen' && ink.pen ? { pen: ink.pen } : {}), color: ink.color, size: ink.size, pts: p });
   };
   const cls = (s: { tool: string; pen?: PenKind }) => (s.tool === 'hl' ? 'ink-hl' : s.pen === 'pencil' ? 'ink-pencil' : undefined);
-  const livePen = ink.tool === 'pen' ? ink.pen : undefined;
   const isSel = (id: string) => !!sel?.strokes.includes(id);
   const moving = xf.dx || xf.dy || xf.k !== 1;
 
@@ -310,9 +360,9 @@ export function InkLayer(props: {
           const pieces = cut.get(s.id);
           if (pieces) return pieces.map((p, i) => <path key={`${s.id}.${i}`} d={strokePath({ ...s, pts: p }, w, h)} fill={s.color} className={cls(s)} data-stroke={s.id} />);
           const shown = isSel(s.id) && moving ? moveStroke(s, xf) : s;
-          return <path key={s.id} d={strokePath(shown, w, h)} fill={s.color} className={cls(s)} opacity={erasing.has(s.id) ? 0.2 : undefined} data-stroke={s.id} data-selected={isSel(s.id) ? '' : undefined} />;
+          return <StrokeView key={s.id} s={shown} w={w} h={h} cls={cls(s)} faded={erasing.has(s.id)} selected={isSel(s.id)} />;
         })}
-        {live && <path d={strokePath({ pts: live, size: ink.size, tool: ink.tool === 'hl' ? 'hl' : 'pen', ...(livePen ? { pen: livePen } : {}) }, w, h)} fill={ink.color} className={cls({ tool: ink.tool === 'hl' ? 'hl' : 'pen', ...(livePen ? { pen: livePen } : {}) })} />}
+        <path ref={liveEl} className="ink-live" data-testid="ink-live" />
         {loop && loop.length >= 4 && <polygon className="ink-loop" points={loop.map((v, i) => (i % 2 ? v * h : v * w).toFixed(1)).join(' ')} />}
         {box && (
           <g className="ink-sel" data-testid="ink-selection">
